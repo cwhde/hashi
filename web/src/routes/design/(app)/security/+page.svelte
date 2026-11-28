@@ -1,5 +1,6 @@
 <script lang="ts">
 	import PageHeader from '#lib/components/hashi/PageHeader.svelte';
+	import { banSteps } from '#lib/bans.ts';
 	import Panel from '#lib/components/hashi/Panel.svelte';
 	import Tag from '#lib/components/hashi/Tag.svelte';
 	import Sparkline from '#lib/components/hashi/Sparkline.svelte';
@@ -274,15 +275,15 @@
 			description="Exponential: 15 min × 2 per earlier ban, at most 30 days"
 		>
 			<ol class="grid grid-cols-[3rem_1fr_4.5rem] items-center gap-x-2 gap-y-1.5 text-md">
-				{#each ['15 min', '30 min', '1 h', '2 h', '4 h', '8 h', '16 h', '1 d 8 h', '2 d 16 h', '5 d 8 h', '10 d 16 h', '21 d 8 h'] as t, i (i)}
+				{#each banSteps( { ban_function: 'exponential', ban_base_seconds: 900, ban_k: 2, ban_max_seconds: 30 * 86400, ban_permanent_after: 0 } ) as b, i (i)}
 					<li class="contents">
 						<span class="tnum text-muted-foreground">{i + 1}.</span><span
 							class="h-1.5 rounded-full bg-surface-2"
 							><span
-								class="block h-full rounded-full bg-bad/60"
-								style="width:{((i + 1) / 12) * 100}%"
+								class="block h-full min-w-1.5 rounded-full bg-bad/60"
+								style="width:{b.share * 100}%"
 							></span></span
-						><span class="tnum text-right">{t}</span>
+						><span class="tnum text-right">{b.text}</span>
 					</li>
 				{/each}
 			</ol>

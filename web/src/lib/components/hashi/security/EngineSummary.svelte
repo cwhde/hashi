@@ -13,6 +13,7 @@
 	import { Pencil } from '@lucide/svelte';
 	import { api, problemText, type Schemas } from '#lib/api/client.ts';
 	import { withReauth } from '#lib/auth/reauth.ts';
+	import { banSteps, span } from '#lib/bans.ts';
 
 	// The abuse engine's numbers (06 §10), as the mock shows them. Editing saves with the passkey; the firewall and the
 	// Traefik hosts are planned again (Pending changes).
@@ -140,31 +141,7 @@
 		else e = r.data;
 	});
 
-	function span(s: number): string {
-		if (s % 86400 === 0) return `${s / 86400} d`;
-		if (s >= 86400) return `${Math.floor(s / 86400)} d ${Math.round((s % 86400) / 3600)} h`;
-		if (s % 3600 === 0) return `${s / 3600} h`;
-		if (s >= 120 || s % 60 === 0) return `${Math.round(s / 60)} min`;
-		return `${s} s`;
-	}
-	const bans = $derived.by(() => {
-		if (!e) return [];
-		const out: string[] = [];
-		for (let c = 1; c <= 12; c++) {
-			if (e.ban_permanent_after > 0 && c >= e.ban_permanent_after) {
-				out.push('permanent');
-				break;
-			}
-			const raw =
-				e.ban_function === 'constant'
-					? e.ban_base_seconds
-					: e.ban_function === 'linear'
-						? e.ban_base_seconds * (1 + e.ban_k * (c - 1))
-						: e.ban_base_seconds * Math.pow(e.ban_k, c - 1);
-			out.push(span(Math.min(raw, e.ban_max_seconds)));
-		}
-		return out;
-	});
+	const bans = $derived(e ? banSteps(e) : []);
 </script>
 
 {#if e}
@@ -227,15 +204,16 @@
 				)}"
 			>
 				<ol class="grid grid-cols-[3rem_1fr_4.5rem] items-center gap-x-2 gap-y-1.5 text-md">
-					{#each bans as t, i (i)}
+					<!-- Each bar at its true share of the longest ban (bug 203); a short one stays a dot. -->
+					{#each bans as b, i (i)}
 						<li class="contents">
 							<span class="tnum text-muted-foreground">{i + 1}.</span><span
 								class="h-1.5 rounded-full bg-surface-2"
 								><span
-									class="block h-full rounded-full bg-bad/60"
-									style="width:{((i + 1) / bans.length) * 100}%"
+									class="block h-full min-w-1.5 rounded-full bg-bad/60"
+									style="width:{b.share * 100}%"
 								></span></span
-							><span class="tnum text-right">{t}</span>
+							><span class="tnum text-right">{b.text}</span>
 						</li>
 					{/each}
 				</ol>
