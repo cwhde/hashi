@@ -229,6 +229,8 @@ Launcher of the entries with Apps on, enabled by default (setting), no admin con
 - Each card: app icon (§9.1), name, the public address; links to it. An entry with a check shows its state (§7.0) at
   the end of the address line, so the name keeps the full width. A paused entry stays listed with a grey dot and no
   word. No up/down counts in the header (bug 147).
+- Pointing at a card (or focusing it) tints it, gives it the accent border and lifts it 2 px with a soft shadow; a
+  press sets it down and shrinks it a little. The icon stays still. Reduced motion keeps the tint and border (bug 202).
 - Search field always shown (bug 146); sort selector "Sort: Group" (default: the groups
   and cards as the owner arranged them), Name, Status. Visitors never see the owner's wording ("Your order").
 - `GET /api/public/apps` (cached 15 s).

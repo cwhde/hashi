@@ -105,7 +105,7 @@
 				{#each g.apps as a (a.name + a.url)}
 					<a
 						href={a.url}
-						class="flex items-center gap-3 rounded-2xl border bg-card p-3.5 transition-colors hover:border-muted-foreground/40"
+						class="app flex items-center gap-3 rounded-2xl border bg-card p-3.5 outline-none"
 					>
 						<AppIcon
 							name={a.name}
@@ -133,3 +133,39 @@
 		</section>
 	{/each}
 </main>
+
+<style>
+	/* Bug 202, feel D (picked 2026-11-28): pointing at a card tints it, gives it the accent border and lifts it 2 px
+	   with a soft shadow; a press sets it down and shrinks it a little. The icon stays still (a moving icon read as a
+	   glitch). Reduced motion keeps the tint and border only. */
+	.app {
+		transition:
+			transform 150ms ease-out,
+			box-shadow 150ms ease-out,
+			border-color 120ms ease-out,
+			background-color 120ms ease-out;
+	}
+	.app:is(:hover, :focus-visible) {
+		border-color: color-mix(in oklab, var(--h-accent) 45%, transparent);
+		background-color: color-mix(in oklab, var(--h-accent) 5%, var(--color-card));
+		transform: translateY(-2px);
+		box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.3);
+	}
+	.app:focus-visible {
+		box-shadow:
+			0 8px 20px -8px rgb(0 0 0 / 0.3),
+			0 0 0 3px color-mix(in oklab, var(--h-focus) 50%, transparent);
+	}
+	.app:active {
+		transform: scale(0.98);
+		box-shadow: none;
+		transition-duration: 80ms;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.app,
+		.app:is(:hover, :focus-visible, :active) {
+			transform: none;
+			transition-property: border-color, background-color;
+		}
+	}
+</style>
