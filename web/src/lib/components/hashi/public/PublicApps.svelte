@@ -2,9 +2,8 @@
 	import { every } from '#lib/poll.ts';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
 	import { onMount } from 'svelte';
-	import PublicState from './PublicState.svelte';
+	import AppCard from './AppCard.svelte';
 	import PublicHeader from './PublicHeader.svelte';
-	import AppIcon from '#lib/components/hashi/AppIcon.svelte';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import * as Select from '#lib/components/ui/select/index.ts';
 	import { Search } from '@lucide/svelte';
@@ -103,69 +102,17 @@
 			{#if g.name}<h2 class="mb-3 text-md font-medium text-muted-foreground">{g.name}</h2>{/if}
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 				{#each g.apps as a (a.name + a.url)}
-					<a
+					<AppCard
 						href={a.url}
-						class="app flex items-center gap-3 rounded-2xl border bg-card p-3.5 outline-none"
-					>
-						<AppIcon
-							name={a.name}
-							icon={a.icon}
-							light={a.icon_light}
-							mark={a.mark}
-							class="size-10 rounded-xl text-lg"
-						/>
-						<!-- The state shares the address line, so the name keeps the full width (a cut address
-						     matters less than a cut name). -->
-						<span class="min-w-0 flex-1"
-							><span class="block truncate text-base font-medium">{a.name}</span><span
-								class="flex items-center gap-2"
-								><span class="min-w-0 flex-1 truncate text-sm text-muted-foreground"
-									>{domain(a.url)}</span
-								>{#if a.has_check}<PublicState
-										state={a.state}
-										class="shrink-0 text-sm"
-									/>{/if}</span
-							></span
-						>
-					</a>
+						name={a.name}
+						address={domain(a.url)}
+						icon={a.icon}
+						light={a.icon_light}
+						mark={a.mark}
+						state={a.has_check ? a.state : undefined}
+					/>
 				{/each}
 			</div>
 		</section>
 	{/each}
 </main>
-
-<style>
-	/* Bug 202, feel D (picked 2026-11-28): pointing at a card tints it, gives it the accent border and lifts it 2 px
-	   with a soft shadow; a press sets it down and shrinks it a little. The icon stays still (a moving icon read as a
-	   glitch). Reduced motion keeps the tint and border only. */
-	.app {
-		transition:
-			transform 150ms ease-out,
-			box-shadow 150ms ease-out,
-			border-color 120ms ease-out,
-			background-color 120ms ease-out;
-	}
-	.app:is(:hover, :focus-visible) {
-		border-color: color-mix(in oklab, var(--h-accent) 45%, transparent);
-		background-color: color-mix(in oklab, var(--h-accent) 5%, var(--color-card));
-		transform: translateY(-2px);
-		box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.3);
-	}
-	.app:focus-visible {
-		box-shadow:
-			0 8px 20px -8px rgb(0 0 0 / 0.3),
-			0 0 0 3px color-mix(in oklab, var(--h-focus) 50%, transparent);
-	}
-	.app:active {
-		transform: scale(0.98);
-		box-shadow: none;
-		transition-duration: 80ms;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.app,
-		.app:is(:hover, :focus-visible, :active) {
-			transform: none;
-			transition-property: border-color, background-color;
-		}
-	}
-</style>

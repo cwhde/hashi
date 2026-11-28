@@ -1,9 +1,8 @@
 <script lang="ts">
 	// Approved mock (07 §8, 2026-11-22): the apps page in the shared layout's order. Groups as headings in the
 	// owner's order, cards in the owner's order inside each; search always shown; sort: group, name or status.
-	// No up/down counts (bug 147), no admin controls.
-	import AppIcon from '#lib/components/hashi/AppIcon.svelte';
-	import PublicState from '#lib/components/hashi/public/PublicState.svelte';
+	// No up/down counts (bug 147), no admin controls. The cards are the real ones (bug 202); a tap here goes nowhere.
+	import AppCard from '#lib/components/hashi/public/AppCard.svelte';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import * as Select from '#lib/components/ui/select/index.ts';
 	import { Search } from '@lucide/svelte';
@@ -52,20 +51,13 @@
 			{#if g.name}<h2 class="mb-3 text-md font-medium text-muted-foreground">{g.name}</h2>{/if}
 			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 				{#each g.items as a (a.id)}
-					<a
+					<AppCard
 						href="https://{domain(a.name)}"
-						class="flex items-center gap-3 rounded-2xl border bg-card p-3.5 transition-colors hover:border-muted-foreground/40"
-					>
-						<AppIcon name={a.name} class="size-10 rounded-xl text-lg" />
-						<span class="min-w-0 flex-1"
-							><span class="block truncate text-base font-medium">{a.name}</span><span
-								class="flex items-center gap-2"
-								><span class="min-w-0 flex-1 truncate text-sm text-muted-foreground"
-									>{domain(a.name)}</span
-								>{#if a.check}<PublicState state={a.state} class="shrink-0 text-sm" />{/if}</span
-							></span
-						>
-					</a>
+						name={a.name}
+						address={domain(a.name)}
+						state={a.check ? a.state : undefined}
+						onclick={(e) => e.preventDefault()}
+					/>
 				{/each}
 			</div>
 		</section>
