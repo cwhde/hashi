@@ -356,6 +356,7 @@
 											name={e.name}
 											icon={e.icon}
 											light={e.icon_light}
+											mark={e.mark}
 											class="size-9 rounded-xl"
 										/>
 										<span class="min-w-0 flex-1">
@@ -399,6 +400,7 @@
 												name={e.name}
 												icon={e.icon}
 												light={e.icon_light}
+												mark={e.mark}
 												class="size-5 rounded text-[10px]"
 											/><span class="truncate">{e.name}</span></span
 										>

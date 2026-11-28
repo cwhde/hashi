@@ -19,7 +19,7 @@
 	}: {
 		samples: Health[];
 		/** What one bar is, for the screen reader's summary. */
-		unit?: 'day' | 'check';
+		unit?: 'day' | 'hour' | 'check';
 		detail: (i: number) => Detail;
 		from?: string;
 		to?: string;

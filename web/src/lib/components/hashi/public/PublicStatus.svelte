@@ -1,7 +1,8 @@
 <script lang="ts">
 	// The public status page (07 §7.1, approved mock design/public-status): group tiles on top, each group in a panel
-	// that folds, dense rows with the app icon, 90 days by default with a Last hour switch. Pointing at a bar says what
-	// happened then; a row opens the service page. Public fields only: names, states, history, uptime.
+	// that folds, dense rows with the app icon, and the ranges the owner offers (last hour, day, month, 90 days; bug
+	// 201). Pointing at a bar says what happened then; a row opens the service page. Public fields only: names, states,
+	// history, uptime.
 	import { every } from '#lib/poll.ts';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
@@ -19,6 +20,7 @@
 	import { publicSummary, uptimeText } from '#lib/monitor.ts';
 	import {
 		dayDetail,
+		hourDetail,
 		minuteDetail,
 		minuteHealth,
 		minuteUptime,
@@ -32,13 +34,24 @@
 	let data = $state<Schemas['PublicStatus'] | null>(null);
 	let failedSince = $state<Date | null>(null);
 	let now = $state(Date.now());
-	// The view is in the address (?view=hour), so a shared link or a reload shows the same one; 90 days leaves none.
-	let span = $state(page.url.searchParams.get('view') === 'hour' ? 'hour' : 'days');
-	function pick(v: string) {
-		span = v;
+	// The range is in the address (?view=day), so a shared link or a reload shows the same one; the one the page opens
+	// with leaves none, and one the owner no longer offers falls back to it.
+	type Range = Schemas['StatusRange'];
+	const RANGES: Record<Range, string> = {
+		hour: 'Last hour',
+		day: 'Last day',
+		month: 'Last month',
+		'90d': '90 days'
+	};
+	let wanted = $state(page.url.searchParams.get('view'));
+	const span = $derived<Range>(
+		data?.ranges.find((r) => r === wanted) ?? data?.default_range ?? '90d'
+	);
+	function pick(v: Range) {
+		wanted = v;
 		const u = new URL(page.url.href);
-		if (v === 'hour') u.searchParams.set('view', 'hour');
-		else u.searchParams.delete('view');
+		if (v === data?.default_range) u.searchParams.delete('view');
+		else u.searchParams.set('view', v);
 		replaceState(u, {});
 	}
 
@@ -111,7 +124,16 @@
 		bad: 'border-bad/30 bg-bad/10 text-bad-text'
 	};
 	const up = (list: Entry[]) => list.filter((e) => e.state === 'up').length;
+	const MONTH = 30;
 	const days = (e: Entry) => e.days.map((d) => d.state as Health);
+	const month = (e: Entry) => e.days.slice(-MONTH);
+	const uptime = (e: Entry) =>
+		({
+			hour: minuteUptime(e.minutes),
+			day: e.uptime_24h,
+			month: e.uptime_30d,
+			'90d': e.uptime_90d
+		})[span];
 </script>
 
 <svelte:head><title>Status · {data?.title ?? ''}</title></svelte:head>
@@ -176,17 +198,18 @@
 		</ul>
 	{/if}
 
-	{#if all.length}
+	{#if all.length && data && data.ranges.length > 1}
 		<div class="mt-6 flex justify-end">
 			<ToggleGroup.Root
 				type="single"
 				value={span}
-				onValueChange={(v) => v && pick(v)}
+				onValueChange={(v) => v && pick(v as Range)}
 				variant="outline"
 				size="sm"
 			>
-				<ToggleGroup.Item value="days">90 days</ToggleGroup.Item>
-				<ToggleGroup.Item value="hour">Last hour</ToggleGroup.Item>
+				{#each data.ranges as r (r)}
+					<ToggleGroup.Item value={r}>{RANGES[r]}</ToggleGroup.Item>
+				{/each}
 			</ToggleGroup.Root>
 		</div>
 	{/if}
@@ -236,7 +259,7 @@
 									<span class="flex min-w-0 items-center gap-2 text-md font-medium">
 										<AppIcon
 											name={e.name}
-											icon={e.mark ? data?.assets?.icon : e.icon}
+											icon={e.icon}
 											light={e.icon_light}
 											mark={e.mark}
 											class="size-6 rounded-md text-xs"
@@ -245,11 +268,26 @@
 									</span>
 									<!-- Word then dot, the dot on the same right edge as the group's (07 §7.1). -->
 									<PublicState state={e.state} class="sm:order-last" />
-									{#if span === 'days'}
+									{#if span === '90d'}
 										<DayStrip
 											samples={days(e)}
 											detail={(i) => dayDetail(e.days[i]!, i === e.days.length - 1, now)}
 											labels={false}
+											class="col-span-2 sm:col-span-1"
+										/>
+									{:else if span === 'month'}
+										<DayStrip
+											samples={month(e).map((d) => d.state as Health)}
+											detail={(i) => dayDetail(month(e)[i]!, i === MONTH - 1, now)}
+											labels={false}
+											class="col-span-2 sm:col-span-1"
+										/>
+									{:else if span === 'day'}
+										<DayStrip
+											samples={e.hours.map((h) => h.state as Health)}
+											detail={(i) => hourDetail(e.hours[i]!, i === e.hours.length - 1, now)}
+											labels={false}
+											unit="hour"
 											class="col-span-2 sm:col-span-1"
 										/>
 									{:else}
@@ -262,7 +300,7 @@
 										/>
 									{/if}
 									<span class="tnum hidden text-sm text-muted-foreground sm:block sm:text-right"
-										>{uptimeText(span === 'days' ? e.uptime_90d : minuteUptime(e.minutes))}</span
+										>{uptimeText(uptime(e))}</span
 									>
 								</a>
 							</li>

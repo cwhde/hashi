@@ -68,11 +68,13 @@
 	{#if icon}<AppIconPicker
 			app={icon}
 			onchange={oniconchange}
+			mark={e.mark}
 			size="size-5 text-[10px]"
 		/>{:else}<AppIcon
 			name={e.name}
 			icon={e.icon}
 			light={e.icon_light}
+			mark={e.mark}
 			class="size-5 text-[10px]"
 		/>{/if}
 	<span class="min-w-0 flex-1 truncate text-md font-medium">{e.name}</span>

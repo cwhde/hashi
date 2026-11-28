@@ -255,15 +255,33 @@ func (s *Server) GetDashboardSettings(ctx context.Context, _ gen.GetDashboardSet
 	if err != nil {
 		return nil, err
 	}
-	return gen.GetDashboardSettings200JSONResponse{DefaultSort: gen.DashboardSettingsDefaultSort(v.DefaultSort), NewServicesVisible: v.NewServicesVisible}, nil
+	return gen.GetDashboardSettings200JSONResponse(dashboardBody(v)), nil
+}
+
+func dashboardBody(v settings.Dashboard) gen.DashboardSettings {
+	return gen.DashboardSettings{DefaultSort: gen.DashboardSettingsDefaultSort(v.DefaultSort), NewServicesVisible: v.NewServicesVisible,
+		StatusRanges: statusRanges(v.Ranges()), StatusDefaultRange: gen.StatusRange(v.StatusDefault)}
+}
+
+func statusRanges(v []string) []gen.StatusRange {
+	out := make([]gen.StatusRange, 0, len(v))
+	for _, r := range v {
+		out = append(out, gen.StatusRange(r))
+	}
+	return out
 }
 
 func (s *Server) PutDashboardSettings(ctx context.Context, req gen.PutDashboardSettingsRequestObject) (gen.PutDashboardSettingsResponseObject, error) {
-	v := settings.Dashboard{DefaultSort: string(req.Body.DefaultSort), NewServicesVisible: req.Body.NewServicesVisible}
+	v := settings.Dashboard{DefaultSort: string(req.Body.DefaultSort), NewServicesVisible: req.Body.NewServicesVisible,
+		StatusDefault: string(req.Body.StatusDefaultRange)}
+	for _, r := range req.Body.StatusRanges {
+		v.StatusRanges = append(v.StatusRanges, string(r))
+	}
+	v.StatusRanges = v.Ranges()
 	if err := saveSetting(ctx, s, v, nil); err != nil {
 		return nil, err
 	}
-	return gen.PutDashboardSettings200JSONResponse(*req.Body), nil
+	return gen.PutDashboardSettings200JSONResponse(dashboardBody(v)), nil
 }
 
 func (s *Server) GetFirewallDefaultsSettings(ctx context.Context, _ gen.GetFirewallDefaultsSettingsRequestObject) (gen.GetFirewallDefaultsSettingsResponseObject, error) {

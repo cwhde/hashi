@@ -2,7 +2,7 @@
 	import { theme } from '#lib/theme.svelte.ts';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
 	// Settings → Public pages (07 §8.1, 10c §1.2, bug 65): the page-wide options. Each page on or off and where it is
-	// published (bug 64), how the apps page starts, and the look (§9). The order, the groups and what shows on each page
+	// published (bug 64), how the apps page starts, the status page's ranges (bug 201), and the look (§9). The order, the groups and what shows on each page
 	// are the Public pages editor's.
 	import { onMount } from 'svelte';
 	import Panel from '#lib/components/hashi/Panel.svelte';
@@ -18,6 +18,20 @@
 	import AssetSlots, { slotNames, type Pending, type SlotName } from './AssetSlots.svelte';
 
 	type D = Schemas['DashboardSettings'];
+	type Range = Schemas['StatusRange'];
+	const RANGES: [Range, string][] = [
+		['hour', 'Last hour'],
+		['day', 'Last day'],
+		['month', 'Last month'],
+		['90d', '90 days']
+	];
+	// The page offers at least one range, and opens with one it offers.
+	function offer(v: string[]) {
+		if (!d || !v.length) return;
+		d.status_ranges = RANGES.map(([r]) => r).filter((r) => v.includes(r));
+		if (!d.status_ranges.includes(d.status_default_range))
+			d.status_default_range = d.status_ranges.at(-1)!;
+	}
 	let pages = $state<{ dashboard: boolean; status: boolean } | null>(null);
 	let d = $state<D | null>(null);
 	// Where each page is published (bug 64): the services that point at it.
@@ -176,6 +190,38 @@
 			<label class="flex items-center justify-between gap-3 text-md"
 				>New services show on the dashboard<Switch bind:checked={d.new_services_visible} /></label
 			>
+		</div>
+	</Panel>
+	<Panel title="Status page">
+		<div class="space-y-4">
+			<div class="space-y-1.5">
+				<span class="block text-md font-medium">Ranges</span>
+				<ToggleGroup.Root
+					type="multiple"
+					variant="outline"
+					value={d.status_ranges}
+					onValueChange={offer}
+					aria-label="Ranges"
+				>
+					{#each RANGES as [r, label] (r)}
+						<ToggleGroup.Item value={r}>{label}</ToggleGroup.Item>
+					{/each}
+				</ToggleGroup.Root>
+			</div>
+			<div class="space-y-1.5">
+				<span class="block text-md font-medium">Opens with</span>
+				<ToggleGroup.Root
+					type="single"
+					variant="outline"
+					value={d.status_default_range}
+					onValueChange={(v) => v && (d!.status_default_range = v as Range)}
+					aria-label="Opens with"
+				>
+					{#each RANGES.filter(([r]) => d!.status_ranges.includes(r)) as [r, label] (r)}
+						<ToggleGroup.Item value={r}>{label}</ToggleGroup.Item>
+					{/each}
+				</ToggleGroup.Root>
+			</div>
 		</div>
 	</Panel>
 	{#if assets}

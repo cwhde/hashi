@@ -11,7 +11,7 @@ import (
 )
 
 const getAppIcon = `-- name: GetAppIcon :one
-SELECT app, service_id, dns_record_id, mode, library_ref, content_type, etag, light_type, light_etag, found, checked_at FROM app_icons WHERE app = ?
+SELECT app, service_id, dns_record_id, endpoint_id, mode, library_ref, content_type, etag, light_type, light_etag, found, checked_at FROM app_icons WHERE app = ?
 `
 
 func (q *Queries) GetAppIcon(ctx context.Context, app string) (AppIcon, error) {
@@ -21,6 +21,7 @@ func (q *Queries) GetAppIcon(ctx context.Context, app string) (AppIcon, error) {
 		&i.App,
 		&i.ServiceID,
 		&i.DnsRecordID,
+		&i.EndpointID,
 		&i.Mode,
 		&i.LibraryRef,
 		&i.ContentType,
@@ -34,7 +35,7 @@ func (q *Queries) GetAppIcon(ctx context.Context, app string) (AppIcon, error) {
 }
 
 const listAppIcons = `-- name: ListAppIcons :many
-SELECT app, service_id, dns_record_id, mode, library_ref, content_type, etag, light_type, light_etag, found, checked_at FROM app_icons ORDER BY app
+SELECT app, service_id, dns_record_id, endpoint_id, mode, library_ref, content_type, etag, light_type, light_etag, found, checked_at FROM app_icons ORDER BY app
 `
 
 func (q *Queries) ListAppIcons(ctx context.Context) ([]AppIcon, error) {
@@ -50,6 +51,7 @@ func (q *Queries) ListAppIcons(ctx context.Context) ([]AppIcon, error) {
 			&i.App,
 			&i.ServiceID,
 			&i.DnsRecordID,
+			&i.EndpointID,
 			&i.Mode,
 			&i.LibraryRef,
 			&i.ContentType,
@@ -73,8 +75,8 @@ func (q *Queries) ListAppIcons(ctx context.Context) ([]AppIcon, error) {
 }
 
 const upsertAppIcon = `-- name: UpsertAppIcon :exec
-INSERT INTO app_icons (app, service_id, dns_record_id, mode, library_ref, content_type, etag, light_type, light_etag, found, checked_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO app_icons (app, service_id, dns_record_id, endpoint_id, mode, library_ref, content_type, etag, light_type, light_etag, found, checked_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (app) DO UPDATE SET mode = excluded.mode, library_ref = excluded.library_ref,
     content_type = excluded.content_type, etag = excluded.etag, light_type = excluded.light_type,
     light_etag = excluded.light_etag, found = excluded.found, checked_at = excluded.checked_at
@@ -84,6 +86,7 @@ type UpsertAppIconParams struct {
 	App         string
 	ServiceID   sql.NullString
 	DnsRecordID sql.NullString
+	EndpointID  sql.NullString
 	Mode        string
 	LibraryRef  string
 	ContentType string
@@ -99,6 +102,7 @@ func (q *Queries) UpsertAppIcon(ctx context.Context, arg UpsertAppIconParams) er
 		arg.App,
 		arg.ServiceID,
 		arg.DnsRecordID,
+		arg.EndpointID,
 		arg.Mode,
 		arg.LibraryRef,
 		arg.ContentType,

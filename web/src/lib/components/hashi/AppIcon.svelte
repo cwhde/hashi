@@ -1,6 +1,7 @@
 <script lang="ts">
 	// An app's icon tile (07 §9.1): its icon, the white variant on dark themes when there is one, or its first letter.
-	// mark: Hashi itself, drawn as its tab icon, the 橋 mark in the theme's accent.
+	// mark: Hashi itself without a custom icon: the 橋 mark in the visitor's theme (accent fill and text), so it follows
+	// light and dark (bug 199).
 	import { cn } from '#lib/utils.ts';
 
 	let {

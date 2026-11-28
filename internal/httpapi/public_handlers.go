@@ -74,10 +74,14 @@ func (i iconSet) entryBody(e monitor.PublicEntry) gen.PublicStatusEntry {
 	for _, m := range e.Minutes {
 		minutes = append(minutes, gen.PublicMinute{At: m.At.UTC(), State: gen.PublicMinuteState(m.State), LatencyMs: m.LatencyMs})
 	}
+	hours := make([]gen.PublicHour, 0, len(e.Hours))
+	for _, h := range e.Hours {
+		hours = append(hours, gen.PublicHour{At: h.At.UTC(), State: gen.PublicHourState(h.State), Uptime: h.Uptime, Spells: spellBody(h.Spells)})
+	}
 	b := gen.PublicStatusEntry{Name: e.Name, Slug: e.Slug, State: gen.MonitorState(e.State), Since: e.Since.UTC(),
-		Minutes: minutes, Days: dayBody(e.Days), Uptime24h: e.Uptime24, Uptime90d: e.Uptime90}
+		Minutes: minutes, Hours: hours, Days: dayBody(e.Days), Uptime24h: e.Uptime24, Uptime30d: e.Uptime30, Uptime90d: e.Uptime90}
 	b.Icon, b.IconLight = i.urls(e.IconType, e.IconID)
-	b.Mark = boolIf(e.IconType == monitor.IconHashi)
+	b.Mark = boolIf(e.Mark)
 	return b
 }
 
@@ -94,8 +98,12 @@ func (s *Server) GetPublicStatus(ctx context.Context, _ gen.GetPublicStatusReque
 	if err != nil {
 		return nil, err
 	}
+	d, err := settings.Get[settings.Dashboard](ctx, s.Store.R)
+	if err != nil {
+		return nil, err
+	}
 	out := gen.GetPublicStatus200JSONResponse{Title: title, Assets: shown, Theme: look.Theme, CustomTheme: look.CustomTheme, UpdatedAt: nonZero(v.UpdatedAt),
-		Groups: make([]gen.PublicStatusGroup, 0, len(v.Groups))}
+		Ranges: statusRanges(d.Ranges()), DefaultRange: gen.StatusRange(d.StatusDefault), Groups: make([]gen.PublicStatusGroup, 0, len(v.Groups))}
 	for _, g := range v.Groups {
 		entries := make([]gen.PublicStatusEntry, 0, len(g.Entries))
 		for _, e := range g.Entries {
@@ -160,7 +168,7 @@ func (s *Server) GetPublicApps(ctx context.Context, _ gen.GetPublicAppsRequestOb
 	for _, g := range v.Groups {
 		apps := make([]gen.PublicApp, 0, len(g.Apps))
 		for _, a := range g.Apps {
-			app := gen.PublicApp{Name: a.Name, Url: a.URL, State: gen.MonitorState(a.State), HasCheck: a.HasCheck}
+			app := gen.PublicApp{Name: a.Name, Url: a.URL, State: gen.MonitorState(a.State), HasCheck: a.HasCheck, Mark: boolIf(a.Mark)}
 			app.Icon, app.IconLight = icons.urls(a.IconType, a.IconID)
 			apps = append(apps, app)
 		}
@@ -192,10 +200,11 @@ func (s *Server) layoutBody(ctx context.Context, l monitor.Layout) (gen.PublicLa
 		for _, e := range g.Entries {
 			b := gen.PublicLayoutEntry{Key: e.Key, Name: e.Name, Type: gen.PublicLayoutEntryType(e.Type), Apps: e.Apps, Status: e.Status,
 				CanApps: e.CanApps, CanStatus: e.CanStatus, Url: emptyNil(e.URL), Slug: e.Slug}
-			if e.IconType != "" && e.IconType != monitor.IconHashi { // Hashi's mark is not an app icon to pick
+			if e.IconType != "" { // every entry's icon can be changed (bug 200)
 				k := appicons.Key(e.IconType, e.IconID)
 				b.IconApp = &k
 			}
+			b.Mark = boolIf(e.Mark)
 			b.Icon, b.IconLight = icons.urls(e.IconType, e.IconID)
 			if ep := e.Endpoint(); ep != nil {
 				st := gen.MonitorState(ep.State)

@@ -4417,17 +4417,21 @@ export interface components {
             since: string;
             /** @description The last hour's rounds, oldest first */
             minutes: components["schemas"]["PublicMinute"][];
+            /** @description The last 24 hours, oldest first; the last one is the current hour */
+            hours: components["schemas"]["PublicHour"][];
             /** @description 90 days, oldest first, in Hashi's time zone */
             days: components["schemas"]["PublicDay"][];
             /** Format: double */
             uptime_24h?: number;
+            /** Format: double */
+            uptime_30d?: number;
             /** Format: double */
             uptime_90d?: number;
             /** @description Hashi's address of the app's icon; missing: show the letter */
             icon?: string;
             /** @description Its white variant for dark themes */
             icon_light?: string;
-            /** @description Hashi itself: show the page's own tab icon */
+            /** @description Hashi itself: without an icon, draw Hashi's mark in the visitor's theme */
             mark?: boolean;
         };
         PublicMinute: {
@@ -4449,6 +4453,22 @@ export interface components {
             /** Format: double */
             uptime?: number;
             /** @description Downtimes and slow spells that touch the day */
+            spells: components["schemas"]["PublicSpell"][];
+        };
+        PublicHour: {
+            /**
+             * Format: date-time
+             * @description The hour's start
+             */
+            at: string;
+            /**
+             * @description unknown: no data that hour
+             * @enum {string}
+             */
+            state: "up" | "degraded" | "down" | "unknown";
+            /** Format: double */
+            uptime?: number;
+            /** @description Downtimes and slow spells that touch the hour */
             spells: components["schemas"]["PublicSpell"][];
         };
         PublicSpell: {
@@ -4517,10 +4537,12 @@ export interface components {
             can_status: boolean;
             url?: string;
             slug: string;
-            /** @description The app icon's key (app icon picker); missing for entries without one */
+            /** @description The entry's icon key (icon picker); every entry has one */
             icon_app?: string;
             icon?: string;
             icon_light?: string;
+            /** @description Hashi itself: without an icon, draw Hashi's mark in the visitor's theme */
+            mark?: boolean;
             state?: components["schemas"]["MonitorState"];
             /** @description For the status page preview */
             days?: components["schemas"]["PublicDay"][];
@@ -4636,6 +4658,9 @@ export interface components {
             /** Format: date-time */
             updated_at?: string;
             assets?: components["schemas"]["PublicPageAssets"];
+            /** @description The ranges the page offers, shortest first */
+            ranges: components["schemas"]["StatusRange"][];
+            default_range: components["schemas"]["StatusRange"];
             /** @description In the layout's order; only groups with an entry shown */
             groups: components["schemas"]["PublicStatusGroup"][];
         };
@@ -4649,6 +4674,8 @@ export interface components {
             icon?: string;
             /** @description Its white variant for dark themes */
             icon_light?: string;
+            /** @description Hashi itself: without an icon, draw Hashi's mark in the visitor's theme */
+            mark?: boolean;
         };
         PublicApps: {
             title: string;
@@ -5545,7 +5572,15 @@ export interface components {
             default_sort: "name" | "group" | "status";
             /** @description New services show on the public dashboard */
             new_services_visible: boolean;
+            /** @description The ranges the status page offers */
+            status_ranges: components["schemas"]["StatusRange"][];
+            status_default_range: components["schemas"]["StatusRange"];
         };
+        /**
+         * @description A status page range: last hour, last day, last month, 90 days
+         * @enum {string}
+         */
+        StatusRange: "hour" | "day" | "month" | "90d";
         FirewallDefaultsSettings: {
             /**
              * @description NetBird mode a new firewall host starts with

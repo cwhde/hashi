@@ -12,10 +12,13 @@
 	let {
 		app,
 		onchange,
+		mark = false,
 		size = 'size-7 text-xs'
 	}: {
 		app: Schemas['AppIcon'];
 		onchange: (a: Schemas['AppIcon']) => void;
+		/** Hashi's own entry: without an icon, its mark in the visitor's theme (bug 199). */
+		mark?: boolean;
 		/** The trigger icon's size classes (a dense outline row uses a smaller one). */
 		size?: string;
 	} = $props();
@@ -97,7 +100,7 @@
 	onclick={() => start(true)}
 	aria-label="Icon of {app.name}"
 >
-	<AppIcon name={app.name} icon={app.icon} light={app.icon_light} class={size} />
+	<AppIcon name={app.name} icon={app.icon} light={app.icon_light} {mark} class={size} />
 </button>
 
 <Dialog.Root bind:open={() => open, start}>
@@ -106,7 +109,13 @@
 			<Dialog.Title>Icon of {app.name}</Dialog.Title>
 		</Dialog.Header>
 		<div class="flex items-center gap-3 text-md">
-			<AppIcon name={app.name} icon={app.icon} light={app.icon_light} class="size-10 text-lg" />
+			<AppIcon
+				name={app.name}
+				icon={app.icon}
+				light={app.icon_light}
+				{mark}
+				class="size-10 text-lg"
+			/>
 			<span class="min-w-0 flex-1 truncate text-muted-foreground">{from}</span>
 			<Button variant="outline" size="sm" disabled={busy} onclick={() => choose({ mode: 'auto' })}
 				><RefreshCw />{app.mode === 'auto' && app.checked_at

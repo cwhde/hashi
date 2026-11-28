@@ -39,6 +39,8 @@ var consumerTests = map[string]string{
 
 	"dashboard.default_sort":         "web/e2e/setup-and-login.spec.ts::the dashboard starts sorted by name",
 	"dashboard.new_services_visible": "web/e2e/setup-and-login.spec.ts::new services start hidden from it",
+	"dashboard.status_ranges":        "internal/httpapi/public_entries_test.go::TestStatusRangesSetting",
+	"dashboard.status_default_range": "internal/httpapi/public_entries_test.go::TestStatusRangesSetting",
 
 	"firewall_defaults.netbird_mode": "web/e2e/setup-and-login.spec.ts::'The host is a NetBird peer'",
 	"firewall_defaults.mss_clamp":    "internal/firewall/render_test.go::TestRenderMSSClampSetting",

@@ -321,7 +321,7 @@ func TestPublicStatusSkipsPausedAndKeepsCheckSettings(t *testing.T) {
 		for _, g := range p.Groups {
 			for _, e := range g.Entries {
 				lamp = lamp || e.Name == "Lamp"
-				hashiMark = hashiMark || (e.Name == "Hashi" && e.IconType == IconHashi)
+				hashiMark = hashiMark || (e.Name == "Hashi" && e.Mark)
 			}
 		}
 		return lamp, hashiMark

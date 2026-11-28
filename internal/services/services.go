@@ -430,6 +430,7 @@ func EnsureSystem(ctx context.Context, q *db.Queries, now time.Time) (Service, b
 		return cur, false, nil
 	}
 	want.ID = cur.ID
+	want.DashboardVisible = cur.DashboardVisible // the owner's Apps switch for Hashi's own entry (07 §7, bug 199)
 	if err := update(ctx, q, want, now); err != nil {
 		return Service{}, false, err
 	}

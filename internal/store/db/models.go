@@ -109,6 +109,7 @@ type AppIcon struct {
 	App         string
 	ServiceID   sql.NullString
 	DnsRecordID sql.NullString
+	EndpointID  sql.NullString
 	Mode        string
 	LibraryRef  string
 	ContentType string

@@ -120,7 +120,7 @@
 		<header class="flex flex-wrap items-center gap-3">
 			<AppIcon
 				name={e.name}
-				icon={e.mark ? data.assets?.icon : e.icon}
+				icon={e.icon}
 				light={e.icon_light}
 				mark={e.mark}
 				class="size-11 rounded-xl text-lg"

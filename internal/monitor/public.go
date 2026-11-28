@@ -34,14 +34,25 @@ type PublicDay struct {
 	Spells []PublicSpell
 }
 
+// PublicHour is one bar of the last day (07 §7.1, bug 201): the last 23 closed hours and the current one.
+type PublicHour struct {
+	At     time.Time // the hour's start
+	State  string    // down, degraded, up or unknown (no data)
+	Uptime *float64
+	Spells []PublicSpell
+}
+
 // PublicEntry is one row of the status page.
 type PublicEntry struct {
 	Name, Slug, State  string
 	Since              time.Time
 	Minutes            []PublicMinute
+	Hours              []PublicHour
 	Days               []PublicDay
 	Uptime24, Uptime90 *float64
+	Uptime30           *float64
 	IconType, IconID   string
+	Mark               bool // Hashi's own entry (bug 199)
 
 	endpoint *db.MonitorEndpoint
 }
@@ -63,6 +74,7 @@ type PublicApp struct {
 	Name, URL, State string
 	HasCheck         bool
 	IconType, IconID string
+	Mark             bool // Hashi's own entry (bug 199)
 }
 
 // PublicAppGroup is a group with at least one app.
@@ -77,14 +89,40 @@ type PublicApps struct {
 	UpdatedAt time.Time
 }
 
-const publicDays = 90
+const (
+	publicDays  = 90
+	publicHours = 24
+	monthDays   = 30
+)
 
 // history is what the public pages show of one endpoint's past.
 type history struct {
-	minutes            []PublicMinute
-	days               []PublicDay
-	spells             []PublicSpell
-	uptime24, uptime90 *float64
+	minutes                      []PublicMinute
+	hours                        []PublicHour
+	days                         []PublicDay
+	spells                       []PublicSpell
+	uptime24, uptime30, uptime90 *float64
+}
+
+type tally struct{ ok, total int64 }
+
+// within returns the spells that touch [start, end) and the worst state among them ("" for none); a spell still
+// running lasts until now.
+func within(spells []PublicSpell, start, end, now time.Time) ([]PublicSpell, string) {
+	out, worst := []PublicSpell{}, ""
+	for _, sp := range spells {
+		stop := sp.End
+		if stop.IsZero() {
+			stop = now
+		}
+		if sp.Start.Before(end) && stop.After(start) {
+			out = append(out, sp)
+			if sp.State == StateDown || worst != StateDown {
+				worst = sp.State
+			}
+		}
+	}
+	return out, worst
 }
 
 func share(ok, total int64) *float64 {
@@ -113,12 +151,28 @@ func (s *Service) publicHistory(ctx context.Context, q *db.Queries, eps map[stri
 	if err != nil {
 		return nil, fmt.Errorf("read rounds: %w", err)
 	}
+	// The last day: 23 closed hours from the rollups, the current hour from its rounds (rollups hold closed hours only).
+	hourNow := now.Truncate(time.Hour)
+	firstHour := hourNow.Add(-(publicHours - 1) * time.Hour)
+	perHour := map[string]*[publicHours]tally{}
+	hourOf := func(id string) *[publicHours]tally {
+		if perHour[id] == nil {
+			perHour[id] = &[publicHours]tally{}
+		}
+		return perHour[id]
+	}
 	for _, r := range rounds {
 		if h := out[r.EndpointID]; h != nil {
 			h.minutes = append(h.minutes, PublicMinute{At: time.UnixMilli(r.At).UTC(), State: r.Verdict, LatencyMs: r.LatencyMs})
+			if r.At >= hourNow.UnixMilli() {
+				t := &hourOf(r.EndpointID)[publicHours-1]
+				t.total++
+				if r.Verdict != StateDown {
+					t.ok++
+				}
+			}
 		}
 	}
-	type tally struct{ ok, total int64 }
 	perDay := map[string]*[publicDays]tally{}
 	day24, all90 := map[string]*tally{}, map[string]*tally{}
 	rollups, err := q.ListHourlyRoundRollupsSince(ctx, db.ListHourlyRoundRollupsSinceParams{Endpoint: one, Since: first.UnixMilli()})
@@ -147,6 +201,10 @@ func (s *Service) publicHistory(ctx context.Context, q *db.Queries, eps map[stri
 			day24[r.EndpointID].ok += r.OkCount
 			day24[r.EndpointID].total += r.Count
 		}
+		if j := int((r.Bucket - firstHour.UnixMilli()) / time.Hour.Milliseconds()); r.Bucket >= firstHour.UnixMilli() && j < publicHours-1 {
+			hourOf(r.EndpointID)[j].ok += r.OkCount
+			hourOf(r.EndpointID)[j].total += r.Count
+		}
 	}
 	events, err := q.ListMonitorEventsSince(ctx, first.UnixMilli())
 	if err != nil {
@@ -159,29 +217,49 @@ func (s *Service) publicHistory(ctx context.Context, q *db.Queries, eps map[stri
 	for id, h := range out {
 		h.spells = spells(byEP[id], eps[id].State, first)
 		if t := all90[id]; t != nil {
-			h.uptime90, h.uptime24 = share(t.ok, t.total), share(day24[id].ok, day24[id].total)
+			h.uptime90 = share(t.ok, t.total)
 		}
+		// The last 24 hours count the current hour's rounds too, as its bar does (rollups hold closed hours only).
+		var d tally
+		if t := day24[id]; t != nil {
+			d = *t
+		}
+		if t := perHour[id]; t != nil {
+			d.ok += t[publicHours-1].ok
+			d.total += t[publicHours-1].total
+		}
+		h.uptime24 = share(d.ok, d.total)
 		h.days = make([]PublicDay, publicDays)
+		var month tally
 		for i := range publicDays {
 			start := first.AddDate(0, 0, i)
-			end := start.AddDate(0, 0, 1)
-			day := PublicDay{Date: start.Format(time.DateOnly), State: "unknown", Spells: []PublicSpell{}}
+			day := PublicDay{Date: start.Format(time.DateOnly), State: "unknown"}
 			if t := perDay[id]; t != nil && t[i].total > 0 {
 				day.State, day.Uptime = StateUp, share(t[i].ok, t[i].total)
+				if i >= publicDays-monthDays {
+					month.ok += t[i].ok
+					month.total += t[i].total
+				}
 			}
-			for _, sp := range h.spells {
-				stop := sp.End
-				if stop.IsZero() {
-					stop = now
-				}
-				if sp.Start.Before(end) && stop.After(start) {
-					day.Spells = append(day.Spells, sp)
-					if sp.State == StateDown || day.State != StateDown {
-						day.State = sp.State
-					}
-				}
+			var worst string
+			if day.Spells, worst = within(h.spells, start, start.AddDate(0, 0, 1), now); worst != "" {
+				day.State = worst
 			}
 			h.days[i] = day
+		}
+		h.uptime30 = share(month.ok, month.total)
+		h.hours = make([]PublicHour, publicHours)
+		for i := range publicHours {
+			start := firstHour.Add(time.Duration(i) * time.Hour)
+			hour := PublicHour{At: start.UTC(), State: "unknown"}
+			if t := perHour[id]; t != nil && t[i].total > 0 {
+				hour.State, hour.Uptime = StateUp, share(t[i].ok, t[i].total)
+			}
+			var worst string
+			if hour.Spells, worst = within(h.spells, start, start.Add(time.Hour), now); worst != "" {
+				hour.State = worst
+			}
+			h.hours[i] = hour
 		}
 	}
 	return out, nil
@@ -263,8 +341,8 @@ func (s *Service) publicEntries(ctx context.Context, q *db.Queries) ([]PublicSta
 			}
 			ep, h := e.endpoint, hist[e.endpoint.ID]
 			pg.Entries = append(pg.Entries, PublicEntry{Name: e.Name, Slug: e.Slug, State: shownState(*ep),
-				Since: time.UnixMilli(ep.StateSince).UTC(), Minutes: h.minutes,
-				Days: h.days, Uptime24: h.uptime24, Uptime90: h.uptime90, IconType: e.IconType, IconID: e.IconID, endpoint: ep})
+				Since: time.UnixMilli(ep.StateSince).UTC(), Minutes: h.minutes, Hours: h.hours,
+				Days: h.days, Uptime24: h.uptime24, Uptime30: h.uptime30, Uptime90: h.uptime90, IconType: e.IconType, IconID: e.IconID, Mark: e.Mark, endpoint: ep})
 		}
 		if len(pg.Entries) > 0 {
 			out = append(out, pg)
@@ -287,7 +365,7 @@ func (s *Service) PublicApps(ctx context.Context) (PublicApps, error) {
 				if !e.Apps || !e.CanApps {
 					continue
 				}
-				app := PublicApp{Name: e.Name, URL: e.URL, State: StateUnknown, IconType: e.IconType, IconID: e.IconID}
+				app := PublicApp{Name: e.Name, URL: e.URL, State: StateUnknown, IconType: e.IconType, IconID: e.IconID, Mark: e.Mark}
 				if ep := e.endpoint; ep != nil {
 					app.State, app.HasCheck = shownState(*ep), true
 					if ep.LastCheckAt.Valid {

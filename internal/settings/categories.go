@@ -75,6 +75,24 @@ const (
 type Dashboard struct {
 	DefaultSort        string `json:"default_sort"`
 	NewServicesVisible bool   `json:"new_services_visible"`
+	// StatusRanges are the ranges the public status page offers, shortest first; StatusDefault the one it opens with
+	// (07 §7.1, bug 201).
+	StatusRanges  []string `json:"status_ranges"`
+	StatusDefault string   `json:"status_default_range"`
+}
+
+// StatusRanges is every status page range, shortest first.
+var StatusRanges = []string{"hour", "day", "month", "90d"}
+
+// Ranges returns the offered ranges in the page's order, shortest first, whatever order they were saved in.
+func (d Dashboard) Ranges() []string {
+	var out []string
+	for _, r := range StatusRanges {
+		if slices.Contains(d.StatusRanges, r) {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // PublicAssets: the public pages' icon, logos and background (07 §9). Source is the owner's asset folder (empty: none);
@@ -232,7 +250,7 @@ func defaults(c Category) Category {
 	case Monitoring:
 		return Monitoring{IntervalSeconds: 60, TimeoutSeconds: 10, CodeMin: 200, CodeMax: 399, RetentionDays: 30}
 	case Dashboard:
-		return Dashboard{DefaultSort: SortGroup, NewServicesVisible: true}
+		return Dashboard{DefaultSort: SortGroup, NewServicesVisible: true, StatusRanges: slices.Clone(StatusRanges), StatusDefault: "90d"}
 	case StatusPage:
 		return StatusPage{Order: []string{}, Hidden: []string{}}
 	case PublicAssets:
@@ -557,6 +575,17 @@ func (m Monitoring) Validate() error {
 func (d Dashboard) Validate() error {
 	if d.DefaultSort != SortName && d.DefaultSort != SortGroup && d.DefaultSort != SortStatus {
 		return invalid("sort by name, group or status")
+	}
+	for _, r := range d.StatusRanges {
+		if !slices.Contains(StatusRanges, r) {
+			return invalid("unknown status page range %q", r)
+		}
+	}
+	if len(d.Ranges()) == 0 {
+		return invalid("the status page needs at least one range")
+	}
+	if !slices.Contains(d.StatusRanges, d.StatusDefault) {
+		return invalid("the status page opens with one of its ranges")
 	}
 	return nil
 }

@@ -1402,6 +1402,30 @@ func (e PublicDayState) Valid() bool {
 	}
 }
 
+// Defines values for PublicHourState.
+const (
+	PublicHourStateDegraded PublicHourState = "degraded"
+	PublicHourStateDown     PublicHourState = "down"
+	PublicHourStateUnknown  PublicHourState = "unknown"
+	PublicHourStateUp       PublicHourState = "up"
+)
+
+// Valid indicates whether the value is a known member of the PublicHourState enum.
+func (e PublicHourState) Valid() bool {
+	switch e {
+	case PublicHourStateDegraded:
+		return true
+	case PublicHourStateDown:
+		return true
+	case PublicHourStateUnknown:
+		return true
+	case PublicHourStateUp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PublicLayoutEntryType.
 const (
 	PublicLayoutEntryTypeCheck PublicLayoutEntryType = "check"
@@ -2257,6 +2281,30 @@ func (e SetupStepStatus) Valid() bool {
 	case SetupStepStatusInProgress:
 		return true
 	case SetupStepStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StatusRange.
+const (
+	Day   StatusRange = "day"
+	Hour  StatusRange = "hour"
+	Month StatusRange = "month"
+	N90d  StatusRange = "90d"
+)
+
+// Valid indicates whether the value is a known member of the StatusRange enum.
+func (e StatusRange) Valid() bool {
+	switch e {
+	case Day:
+		return true
+	case Hour:
+		return true
+	case Month:
+		return true
+	case N90d:
 		return true
 	default:
 		return false
@@ -3515,6 +3563,12 @@ type DashboardSettings struct {
 
 	// NewServicesVisible New services show on the public dashboard
 	NewServicesVisible bool `json:"new_services_visible"`
+
+	// StatusDefaultRange A status page range: last hour, last day, last month, 90 days
+	StatusDefaultRange StatusRange `json:"status_default_range"`
+
+	// StatusRanges The ranges the status page offers
+	StatusRanges []StatusRange `json:"status_ranges"`
 }
 
 // DashboardSettingsDefaultSort Order of the public app dashboard
@@ -4588,10 +4642,13 @@ type PublicApp struct {
 	Icon *string `json:"icon,omitempty"`
 
 	// IconLight Its white variant for dark themes
-	IconLight *string      `json:"icon_light,omitempty"`
-	Name      string       `json:"name"`
-	State     MonitorState `json:"state"`
-	Url       string       `json:"url"`
+	IconLight *string `json:"icon_light,omitempty"`
+
+	// Mark Hashi itself: without an icon, draw Hashi's mark in the visitor's theme
+	Mark  *bool        `json:"mark,omitempty"`
+	Name  string       `json:"name"`
+	State MonitorState `json:"state"`
+	Url   string       `json:"url"`
 }
 
 // PublicAppGroup defines model for PublicAppGroup.
@@ -4676,6 +4733,22 @@ type PublicDay struct {
 // PublicDayState unknown: no data that day
 type PublicDayState string
 
+// PublicHour defines model for PublicHour.
+type PublicHour struct {
+	// At The hour's start
+	At time.Time `json:"at"`
+
+	// Spells Downtimes and slow spells that touch the hour
+	Spells []PublicSpell `json:"spells"`
+
+	// State unknown: no data that hour
+	State  PublicHourState `json:"state"`
+	Uptime *float64        `json:"uptime,omitempty"`
+}
+
+// PublicHourState unknown: no data that hour
+type PublicHourState string
+
 // PublicLayout defines model for PublicLayout.
 type PublicLayout struct {
 	// Groups Named groups in order, then Other (no id)
@@ -4697,12 +4770,15 @@ type PublicLayoutEntry struct {
 	Days *[]PublicDay `json:"days,omitempty"`
 	Icon *string      `json:"icon,omitempty"`
 
-	// IconApp The app icon's key (app icon picker); missing for entries without one
+	// IconApp The entry's icon key (icon picker); every entry has one
 	IconApp   *string `json:"icon_app,omitempty"`
 	IconLight *string `json:"icon_light,omitempty"`
 
 	// Key kind:id, the entry's identity
-	Key    string                `json:"key"`
+	Key string `json:"key"`
+
+	// Mark Hashi itself: without an icon, draw Hashi's mark in the visitor's theme
+	Mark   *bool                 `json:"mark,omitempty"`
 	Name   string                `json:"name"`
 	Slug   string                `json:"slug"`
 	State  *MonitorState         `json:"state,omitempty"`
@@ -4825,11 +4901,17 @@ type PublicStatus struct {
 	// CustomTheme The admin's palette (10-ui §2); the other roles are derived. Refused when text is unreadable.
 	CustomTheme *CustomTheme `json:"custom_theme,omitempty"`
 
+	// DefaultRange A status page range: last hour, last day, last month, 90 days
+	DefaultRange StatusRange `json:"default_range"`
+
 	// Groups In the layout's order; only groups with an entry shown
-	Groups    []PublicStatusGroup `json:"groups"`
-	Theme     string              `json:"theme"`
-	Title     string              `json:"title"`
-	UpdatedAt *time.Time          `json:"updated_at,omitempty"`
+	Groups []PublicStatusGroup `json:"groups"`
+
+	// Ranges The ranges the page offers, shortest first
+	Ranges    []StatusRange `json:"ranges"`
+	Theme     string        `json:"theme"`
+	Title     string        `json:"title"`
+	UpdatedAt *time.Time    `json:"updated_at,omitempty"`
 }
 
 // PublicStatusEntry defines model for PublicStatusEntry.
@@ -4837,13 +4919,16 @@ type PublicStatusEntry struct {
 	// Days 90 days, oldest first, in Hashi's time zone
 	Days []PublicDay `json:"days"`
 
+	// Hours The last 24 hours, oldest first; the last one is the current hour
+	Hours []PublicHour `json:"hours"`
+
 	// Icon Hashi's address of the app's icon; missing: show the letter
 	Icon *string `json:"icon,omitempty"`
 
 	// IconLight Its white variant for dark themes
 	IconLight *string `json:"icon_light,omitempty"`
 
-	// Mark Hashi itself: show the page's own tab icon
+	// Mark Hashi itself: without an icon, draw Hashi's mark in the visitor's theme
 	Mark *bool `json:"mark,omitempty"`
 
 	// Minutes The last hour's rounds, oldest first
@@ -4855,6 +4940,7 @@ type PublicStatusEntry struct {
 	Slug      string       `json:"slug"`
 	State     MonitorState `json:"state"`
 	Uptime24h *float64     `json:"uptime_24h,omitempty"`
+	Uptime30d *float64     `json:"uptime_30d,omitempty"`
 	Uptime90d *float64     `json:"uptime_90d,omitempty"`
 }
 
@@ -5901,6 +5987,9 @@ type SetupSystemService struct {
 	State           SetupState `json:"state"`
 	TraefikPlan     *SyncPlan  `json:"traefik_plan,omitempty"`
 }
+
+// StatusRange A status page range: last hour, last day, last month, 90 days
+type StatusRange string
 
 // SyncPlan defines model for SyncPlan.
 type SyncPlan struct {

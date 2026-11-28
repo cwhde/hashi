@@ -111,6 +111,7 @@
 							name={a.name}
 							icon={a.icon}
 							light={a.icon_light}
+							mark={a.mark}
 							class="size-10 rounded-xl text-lg"
 						/>
 						<!-- The state shares the address line, so the name keeps the full width (a cut address

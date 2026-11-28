@@ -111,6 +111,18 @@ export async function publicPagesEditor(page: Page, base: string) {
 	await page.getByRole('button', { name: 'Undo' }).click();
 	await expect.poll(async () => groupOf(await layout(page, base), key)).toBe(from);
 
+	// Hashi itself can go on the apps page (bug 199), and every entry, apps or not, has an icon to change (bug 200).
+	const all: { name: string; can_apps: boolean; mark?: boolean; icon_app?: string }[] = (
+		await (await page.request.get(`${base}/api/public-layout`)).json()
+	).groups.flatMap((g: { entries: unknown[] }) => g.entries);
+	const hashi = all.find((e) => e.mark)!;
+	expect(hashi.can_apps, 'Hashi has a web address').toBe(true);
+	expect(all.filter((e) => !e.icon_app).map((e) => e.name)).toEqual([]);
+	const notApp = all.find((e) => !e.can_apps)!;
+	await expect(
+		outline.getByRole('button', { name: `Icon of ${notApp.name}`, exact: true })
+	).toHaveCount(1);
+
 	// A fast release: Chrome hands a held-back move and the release over in one go. Every item settles into its place and
 	// keeps no lifted look (on prod the frame queued by that move put the lift back for good). Undo restores the order.
 	const c = await centre(
@@ -242,9 +254,20 @@ export async function publicPagesSeen(
 			await page.screenshot({ path: `test-results/13-12-${file}-${w}.png`, fullPage: true });
 		}
 	}
-	// The status page's view too.
+	// The status page's ranges (bug 201): shortest first, in the address, the default leaves none.
 	await page.goto(`${statusURL}/?view=hour`);
 	await expect(page.getByRole('radio', { name: 'Last hour' })).toBeChecked();
+	await expect(page.getByRole('radio')).toHaveText([
+		'Last hour',
+		'Last day',
+		'Last month',
+		'90 days'
+	]);
+	await page.getByRole('radio', { name: 'Last day' }).click();
+	await expect(page).toHaveURL(/\?view=day$/);
+	await page.screenshot({ path: 'test-results/201-status-day.png', fullPage: true });
+	await page.getByRole('radio', { name: 'Last month' }).click();
+	await expect(page).toHaveURL(/\?view=month$/);
 	await page.getByRole('radio', { name: '90 days' }).click();
 	await expect(page).toHaveURL(new RegExp(`${statusURL}/?$`));
 	// The service page's range is in the address: a shared link opens the same range, picking one updates it.

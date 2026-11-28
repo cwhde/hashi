@@ -4337,19 +4337,21 @@ components:
     PublicStatusEntry:
       type: object
       additionalProperties: false
-      required: [name, slug, state, since, minutes, days]
+      required: [name, slug, state, since, minutes, hours, days]
       properties:
         name: { type: string }
         slug: { type: string, description: "The service page's address part: /s/{slug}" }
         state: { $ref: "#/components/schemas/MonitorState" }
         since: { type: string, format: date-time }
         minutes: { type: array, items: { $ref: "#/components/schemas/PublicMinute" }, description: "The last hour's rounds, oldest first" }
+        hours: { type: array, items: { $ref: "#/components/schemas/PublicHour" }, description: "The last 24 hours, oldest first; the last one is the current hour" }
         days: { type: array, items: { $ref: "#/components/schemas/PublicDay" }, description: "90 days, oldest first, in Hashi's time zone" }
         uptime_24h: { type: number, format: double }
+        uptime_30d: { type: number, format: double }
         uptime_90d: { type: number, format: double }
         icon: { type: string, description: "Hashi's address of the app's icon; missing: show the letter" }
         icon_light: { type: string, description: "Its white variant for dark themes" }
-        mark: { type: boolean, description: "Hashi itself: show the page's own tab icon" }
+        mark: { type: boolean, description: "Hashi itself: without an icon, draw Hashi's mark in the visitor's theme" }
     PublicMinute:
       type: object
       additionalProperties: false
@@ -4367,6 +4369,15 @@ components:
         state: { type: string, enum: [up, degraded, down, unknown], description: "unknown: no data that day" }
         uptime: { type: number, format: double }
         spells: { type: array, items: { $ref: "#/components/schemas/PublicSpell" }, description: "Downtimes and slow spells that touch the day" }
+    PublicHour:
+      type: object
+      additionalProperties: false
+      required: [at, state, spells]
+      properties:
+        at: { type: string, format: date-time, description: "The hour's start" }
+        state: { type: string, enum: [up, degraded, down, unknown], description: "unknown: no data that hour" }
+        uptime: { type: number, format: double }
+        spells: { type: array, items: { $ref: "#/components/schemas/PublicSpell" }, description: "Downtimes and slow spells that touch the hour" }
     PublicSpell:
       type: object
       additionalProperties: false
@@ -4430,9 +4441,10 @@ components:
         can_status: { type: boolean, description: "It has a check" }
         url: { type: string }
         slug: { type: string }
-        icon_app: { type: string, description: "The app icon's key (app icon picker); missing for entries without one" }
+        icon_app: { type: string, description: "The entry's icon key (icon picker); every entry has one" }
         icon: { type: string }
         icon_light: { type: string }
+        mark: { type: boolean, description: "Hashi itself: without an icon, draw Hashi's mark in the visitor's theme" }
         state: { $ref: "#/components/schemas/MonitorState" }
         days: { type: array, items: { $ref: "#/components/schemas/PublicDay" }, description: "For the status page preview" }
     PublicLayoutSave:
@@ -4552,13 +4564,15 @@ components:
     PublicStatus:
       type: object
       additionalProperties: false
-      required: [title, theme, groups]
+      required: [title, theme, ranges, default_range, groups]
       properties:
         title: { type: string }
         theme: { type: string }
         custom_theme: { $ref: "#/components/schemas/CustomTheme" }
         updated_at: { type: string, format: date-time }
         assets: { $ref: "#/components/schemas/PublicPageAssets" }
+        ranges: { type: array, items: { $ref: "#/components/schemas/StatusRange" }, description: "The ranges the page offers, shortest first" }
+        default_range: { $ref: "#/components/schemas/StatusRange" }
         groups: { type: array, items: { $ref: "#/components/schemas/PublicStatusGroup" }, description: "In the layout's order; only groups with an entry shown" }
     PublicApp:
       type: object
@@ -4571,6 +4585,7 @@ components:
         has_check: { type: boolean, description: "Without a check the state means nothing: no dot" }
         icon: { type: string, description: "Hashi's address of the app's icon; missing: show the letter" }
         icon_light: { type: string, description: "Its white variant for dark themes" }
+        mark: { type: boolean, description: "Hashi itself: without an icon, draw Hashi's mark in the visitor's theme" }
     PublicApps:
       type: object
       additionalProperties: false
@@ -5437,10 +5452,13 @@ components:
         retention_days: { type: integer, description: "How long raw samples stay" }
     DashboardSettings:
       type: object
-      required: [default_sort, new_services_visible]
+      required: [default_sort, new_services_visible, status_ranges, status_default_range]
       properties:
         default_sort: { type: string, enum: [name, group, status], description: "Order of the public app dashboard" }
         new_services_visible: { type: boolean, description: "New services show on the public dashboard" }
+        status_ranges: { type: array, minItems: 1, maxItems: 4, items: { $ref: "#/components/schemas/StatusRange" }, description: "The ranges the status page offers" }
+        status_default_range: { $ref: "#/components/schemas/StatusRange" }
+    StatusRange: { type: string, enum: [hour, day, month, 90d], description: "A status page range: last hour, last day, last month, 90 days" }
     FirewallDefaultsSettings:
       type: object
       required: [netbird_mode, mss_clamp]

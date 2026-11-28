@@ -46,19 +46,19 @@ type LayoutEntry struct {
 	CanApps, CanStatus bool
 	URL                string // the address the apps page links to; "" when Apps is not possible
 	Slug               string // the service page's address part, unique within the layout
-	// IconType and IconID key the app icon (07 §9.1): a service or a DNS entry; empty for other entries.
+	// IconType and IconID key the entry's icon (07 §9.1): every entry has one (bug 200).
 	IconType, IconID string
+	// Mark is Hashi's own entry: without a custom icon the pages draw the 橋 mark in the visitor's theme (bug 199).
+	Mark bool
 
 	endpoint *db.MonitorEndpoint
+	// appsService is the service whose dashboard_visible is this entry's Apps switch: the service itself, or for
+	// Hashi's own entry the admin system service.
+	appsService string
 }
 
-// IconHashi marks Hashi's own entry: the public pages draw its tab icon, the 橋 mark in the theme's accent.
-const IconHashi = "hashi"
-
-func withIcon(e LayoutEntry, kind string) LayoutEntry {
-	e.IconType = kind
-	return e
-}
+// IconEndpoint keys the icon of an entry that is an endpoint of its own.
+const IconEndpoint = "endpoint"
 
 // Endpoint is the entry's check, if it has one.
 func (e LayoutEntry) Endpoint() *db.MonitorEndpoint { return e.endpoint }
@@ -92,10 +92,7 @@ func subjects(ctx context.Context, q *db.Queries) (map[string]LayoutEntry, error
 		default:
 			k := EntryEndpoint + ":" + e.ID
 			out[k] = LayoutEntry{Key: k, Kind: EntryEndpoint, ID: e.ID, Name: e.Name, Type: "check", CanStatus: true,
-				Status: e.Public == 1, endpoint: e}
-			if e.SourceType == SourceHashi {
-				out[k] = withIcon(out[k], IconHashi)
-			}
+				Status: e.Public == 1, IconType: IconEndpoint, IconID: e.ID, Mark: e.SourceType == SourceHashi, endpoint: e}
 		}
 	}
 	svcs, err := services.List(ctx, q)
@@ -104,11 +101,14 @@ func subjects(ctx context.Context, q *db.Queries) (map[string]LayoutEntry, error
 	}
 	for _, v := range svcs {
 		if v.System() {
+			if v.OwnerFeature == services.OwnerSetup && v.HostName != "" {
+				hashiApps(out, v)
+			}
 			continue
 		}
 		k := EntryService + ":" + v.ID
 		e := LayoutEntry{Key: k, Kind: EntryService, ID: v.ID, Name: v.Name, Type: "web", Slug: v.Slug,
-			IconType: SourceService, IconID: v.ID, endpoint: bySource[SourceService+"|"+v.ID]}
+			IconType: SourceService, IconID: v.ID, endpoint: bySource[SourceService+"|"+v.ID], appsService: v.ID}
 		switch v.Kind {
 		case services.KindTCP:
 			e.Type = "tcp"
@@ -143,6 +143,18 @@ func subjects(ctx context.Context, q *db.Queries) (map[string]LayoutEntry, error
 		out[k] = e
 	}
 	return out, nil
+}
+
+// hashiApps gives Hashi's own entry its web address, the admin address, and the admin system service's
+// dashboard_visible as its Apps switch (07 §7, bug 199).
+func hashiApps(out map[string]LayoutEntry, admin services.Service) {
+	for k, e := range out {
+		if e.Mark {
+			e.CanApps, e.Apps, e.appsService = true, admin.DashboardVisible, admin.ID
+			e.URL = "https://" + strings.TrimSuffix(admin.HostName, ".") + "/"
+			out[k] = e
+		}
+	}
 }
 
 // readLayout puts the subjects into the stored order. Entries not stored yet are left out; syncLayout adds them.
@@ -554,7 +566,7 @@ func setSwitches(ctx context.Context, q *db.Queries, e LayoutEntry, sw LayoutSwi
 		if e.Kind == EntryDNS {
 			err = q.SetDNSRecordDashboard(ctx, db.SetDNSRecordDashboardParams{Dashboard: flag(*sw.Apps), UpdatedAt: now, ID: e.ID})
 		} else {
-			_, err = q.SetServiceDashboard(ctx, db.SetServiceDashboardParams{DashboardVisible: flag(*sw.Apps), UpdatedAt: now, ID: e.ID})
+			_, err = q.SetServiceDashboard(ctx, db.SetServiceDashboardParams{DashboardVisible: flag(*sw.Apps), UpdatedAt: now, ID: e.appsService})
 		}
 		if err != nil {
 			return err

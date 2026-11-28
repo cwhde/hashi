@@ -5,6 +5,7 @@ import type { Schemas } from '#lib/api/client.ts';
 import type { Health } from '#lib/design/mock.ts';
 
 export type Day = Schemas['PublicDay'];
+export type Hour = Schemas['PublicHour'];
 export type Minute = Schemas['PublicMinute'];
 export type Spell = Schemas['PublicSpell'];
 export type Detail = { when: string; text: string; extra?: string };
@@ -40,7 +41,7 @@ export function when(iso: string, now = Date.now()): string {
 }
 
 /** What a strip says to a screen reader: how many bars hold data, and which of them were down or degraded. */
-export function stripText(samples: string[], unit: 'day' | 'check'): string {
+export function stripText(samples: string[], unit: 'day' | 'hour' | 'check'): string {
 	const real = samples.filter((s) => s !== 'unknown');
 	if (!real.length) return 'No data';
 	const down = real.filter((s) => s === 'down').length;
@@ -79,18 +80,27 @@ const pct = (v: number) => `${v >= 99.995 ? '100' : v.toFixed(2)}%`;
 
 /** What one bar of the 90-day strip says: the day, its worst spell with times, then the day's uptime. */
 export function dayDetail(day: Day, today: boolean, now = Date.now()): Detail {
-	const when = dayName(day.date, today);
-	if (day.state === 'unknown') return { when, text: 'No data' };
-	const uptime = day.uptime === undefined ? undefined : `Uptime ${pct(day.uptime)}`;
-	const worst = day.spells.filter((s) => s.state === 'down');
-	const list = worst.length ? worst : day.spells;
+	return barDetail(day, dayName(day.date, today), now);
+}
+
+/** What one bar of the last day says (bug 201): the hour ("14:00–15:00", "This hour"), then the same as a day. */
+export function hourDetail(hour: Hour, current: boolean, now = Date.now()): Detail {
+	const end = new Date(Date.parse(hour.at) + 60 * MIN).toISOString();
+	return barDetail(hour, current ? 'This hour' : `${when(hour.at, now)}–${clock(end)}`, now);
+}
+
+function barDetail(bar: Day | Hour, when: string, now: number): Detail {
+	if (bar.state === 'unknown') return { when, text: 'No data' };
+	const uptime = bar.uptime === undefined ? undefined : `Uptime ${pct(bar.uptime)}`;
+	const worst = bar.spells.filter((s) => s.state === 'down');
+	const list = worst.length ? worst : bar.spells;
 	const first = list[0];
-	// Single failed checks that never added up to an outage still lower the day's uptime: say so rather than "No
+	// Single failed checks that never added up to an outage still lower the bar's uptime: say so rather than "No
 	// downtime" next to 98.96 %.
 	if (!first)
 		return {
 			when,
-			text: day.uptime !== undefined && day.uptime < 99.995 ? 'Some checks failed' : 'No downtime',
+			text: bar.uptime !== undefined && bar.uptime < 99.995 ? 'Some checks failed' : 'No downtime',
 			extra: uptime
 		};
 	const t = spellText(first, now);

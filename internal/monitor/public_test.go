@@ -84,3 +84,75 @@ func TestPublicHistoryDays(t *testing.T) {
 		t.Fatalf("21 Nov: %+v", quiet)
 	}
 }
+
+// The last day (07 §7.1, bug 201): 24 hours, the 23 closed ones from the rollups and the current one from its rounds;
+// a downtime still going makes the current hour down; uptime over 30 days counts the last 30 days only.
+func TestPublicHistoryHours(t *testing.T) {
+	s, st, _, _ := fixture(t)
+	ctx := t.Context()
+	now := time.Date(2026, 11, 22, 13, 42, 0, 0, time.UTC)
+	s.now = func() time.Time { return now }
+	id, err := s.CreateUser(ctx, "Home", "Home", CheckSpec{Type: TypeTCP, Target: "127.0.0.1:1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.Q.InsertMonitorEvent(ctx, db.InsertMonitorEventParams{ID: ulid.Make().String(), EndpointID: id,
+		At: now.Add(-6 * time.Minute).UnixMilli(), FromState: StateUp, ToState: StateDown}); err != nil {
+		t.Fatal(err)
+	}
+	for back := 1; back <= 40*24; back++ {
+		ok := int64(60)
+		if back == 3 {
+			ok = 30 // 10:00, half its rounds down
+		}
+		if back == 5 {
+			continue // 08:00, no data
+		}
+		if err := st.Q.UpsertMonitorRollup(ctx, db.UpsertMonitorRollupParams{EndpointID: id, CheckID: "", Resolution: 3600,
+			Bucket: now.Truncate(time.Hour).Add(-time.Duration(back) * time.Hour).UnixMilli(), Count: 60, OkCount: ok}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, x := range []struct {
+		min     int
+		verdict string
+	}{{5, StateUp}, {20, StateDegraded}, {40, StateDown}} {
+		ok := int64(1)
+		if x.verdict == StateDown {
+			ok = 0
+		}
+		if err := st.Q.InsertMonitorSample(ctx, db.InsertMonitorSampleParams{EndpointID: id,
+			At: now.Truncate(time.Hour).Add(time.Duration(x.min) * time.Minute).UnixMilli(), Verdict: x.verdict, Ok: ok}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ep, err := st.R.GetMonitorEndpoint(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ep.State = StateDown
+	h, err := s.publicHistory(ctx, st.R, map[string]*db.MonitorEndpoint{id: &ep})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hours := h[id].hours
+	if len(hours) != publicHours || !hours[0].At.Equal(time.Date(2026, 11, 21, 14, 0, 0, 0, time.UTC)) || !hours[23].At.Equal(now.Truncate(time.Hour)) {
+		t.Fatalf("%d hours from %v to %v", len(hours), hours[0].At, hours[len(hours)-1].At)
+	}
+	if c := hours[23]; c.State != StateDown || c.Uptime == nil || *c.Uptime < 66 || *c.Uptime > 67 || len(c.Spells) != 1 {
+		t.Fatalf("current hour %+v, want down, 2 of 3 rounds up", c)
+	}
+	if half := hours[20]; half.State != StateUp || half.Uptime == nil || *half.Uptime != 50 {
+		t.Fatalf("10:00 %+v", half)
+	}
+	if empty := hours[18]; empty.State != "unknown" || empty.Uptime != nil {
+		t.Fatalf("08:00 %+v, want no data", empty)
+	}
+	// 22 closed hours since 13:42 yesterday (08:00 has no data), one at half, plus this hour's 3 rounds, 2 of them up.
+	if u := h[id].uptime24; u == nil || *u < 97.65 || *u > 97.67 {
+		t.Fatalf("24-hour uptime %v, want 1292 of 1323", u)
+	}
+	if u := h[id].uptime30; u == nil || *u > 99.99 || *u < 99.9 {
+		t.Fatalf("30-day uptime %v, want only the 30 days' rollups counted", u)
+	}
+}

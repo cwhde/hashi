@@ -53,25 +53,37 @@ func found(b []byte, from string) (Found, error) {
 	return Found{Data: b, ContentType: ct, From: from}, nil
 }
 
-// App is one app that can be on the dashboard: a web service with a public name, or a DNS entry shown there.
+// App is one entry of the public layout that can carry an icon (07 §9.1, bug 200): a service, a DNS entry on the
+// dashboard or monitored, or an endpoint of its own (a user monitor, a host, an agent, Hashi). Public is empty for an
+// entry without a web address: it has no automatic icon.
 type App struct {
-	Key       string // service-<id> or dns-<id>; names its files and its icon address
-	Name      string
-	Public    string
-	Upstream  string
-	ServiceID string
-	DNSID     string
+	Key        string // service-<id>, dns-<id> or endpoint-<id>; names its files and its icon address
+	Name       string
+	Public     string
+	Upstream   string
+	ServiceID  string
+	DNSID      string
+	EndpointID string
 }
+
+// Sources of an icon, as the monitor names an endpoint's source.
+const (
+	SourceDNS      = "dns_record"
+	SourceEndpoint = "endpoint"
+)
 
 // Key names an app's icon.
 func Key(source, id string) string {
-	if source == "dns_record" {
+	switch source {
+	case SourceDNS:
 		return "dns-" + id
+	case SourceEndpoint:
+		return "endpoint-" + id
 	}
 	return "service-" + id
 }
 
-var keyForm = regexp.MustCompile(`^(service|dns)-[A-Za-z0-9_-]{1,64}$`)
+var keyForm = regexp.MustCompile(`^(service|dns|endpoint)-[A-Za-z0-9_-]{1,64}$`)
 
 // Service keeps the icons.
 type Service struct {
@@ -100,10 +112,15 @@ func (s *Service) Apps(ctx context.Context) ([]App, error) {
 	}
 	var out []App
 	for _, v := range svcs {
-		if v.System() || v.HostName == "" || v.Stream() {
+		if v.System() {
 			continue
 		}
-		a := App{Key: Key("service", v.ID), Name: v.Name, Public: "https://" + strings.TrimSuffix(v.HostName, ".") + "/", ServiceID: v.ID}
+		a := App{Key: Key("service", v.ID), Name: v.Name, ServiceID: v.ID}
+		if v.HostName == "" || v.Stream() { // no web address: a custom icon or the letter
+			out = append(out, a)
+			continue
+		}
+		a.Public = "https://" + strings.TrimSuffix(v.HostName, ".") + "/"
 		if v.Target.Address != "" && v.Target.Port > 0 {
 			scheme := "http"
 			if v.Kind == services.KindHTTPS {
@@ -113,7 +130,7 @@ func (s *Service) Apps(ctx context.Context) ([]App, error) {
 		}
 		out = append(out, a)
 	}
-	recs, err := s.st.R.ListDashboardDNSRecords(ctx)
+	recs, err := s.st.R.ListLayoutDNSRecords(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -126,7 +143,17 @@ func (s *Service) Apps(ctx context.Context) ([]App, error) {
 		if name == "" {
 			name = host
 		}
-		out = append(out, App{Key: Key("dns_record", r.ID), Name: name, Public: "https://" + host + "/", DNSID: r.ID})
+		out = append(out, App{Key: Key(SourceDNS, r.ID), Name: name, Public: "https://" + host + "/", DNSID: r.ID})
+	}
+	eps, err := s.st.R.ListMonitorEndpoints(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range eps {
+		if e.SourceType == "service" || e.SourceType == SourceDNS { // their entry is the service's or DNS entry's
+			continue
+		}
+		out = append(out, App{Key: Key(SourceEndpoint, e.ID), Name: e.Name, EndpointID: e.ID})
 	}
 	return out, nil
 }
@@ -180,9 +207,12 @@ func etag(b []byte) string {
 // save stores the files and the row. dark nil means no icon (the letter shows).
 func (s *Service) save(ctx context.Context, a App, mode, ref string, dark, light *Found) (db.AppIcon, error) {
 	row := db.AppIcon{App: a.Key, Mode: mode, LibraryRef: ref, CheckedAt: s.now().UnixMilli()}
-	if a.ServiceID != "" {
+	switch {
+	case a.ServiceID != "":
 		row.ServiceID = sql.NullString{String: a.ServiceID, Valid: true}
-	} else {
+	case a.EndpointID != "":
+		row.EndpointID = sql.NullString{String: a.EndpointID, Valid: true}
+	default:
 		row.DnsRecordID = sql.NullString{String: a.DNSID, Valid: true}
 	}
 	for _, f := range []struct {
@@ -255,6 +285,9 @@ func (s *Service) Auto(ctx context.Context, key string) (db.AppIcon, error) {
 }
 
 func (s *Service) auto(ctx context.Context, a App) (db.AppIcon, error) {
+	if a.Public == "" && a.Upstream == "" { // nothing to ask: the letter
+		return s.save(ctx, a, ModeAuto, "", nil, nil)
+	}
 	f, err := s.Find.Find(ctx, Target{Public: a.Public, Upstream: a.Upstream})
 	if err != nil {
 		if !errors.Is(err, ErrNone) {

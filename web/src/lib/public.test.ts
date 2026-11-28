@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import {
 	dayDetail,
 	dayName,
+	hourDetail,
 	duration,
 	minuteDetail,
 	minuteHealth,
@@ -156,4 +157,26 @@ test('the Last hour view states the hour’s uptime, not the day’s (bug 165)',
 			...Array.from({ length: 60 }, (_, i) => m(i, 'up'))
 		])
 	).toBe(100);
+});
+
+test('an hour of the last day names its span, or "This hour", then says what happened (bug 201)', () => {
+	const at = new Date(2026, 10, 22, 14, 0).toISOString();
+	const now = new Date(2026, 10, 22, 16, 30).getTime();
+	expect(hourDetail({ at, state: 'up', uptime: 100, spells: [] }, false, now)).toEqual({
+		when: '14:00–15:00',
+		text: 'No downtime',
+		extra: 'Uptime 100%'
+	});
+	expect(hourDetail({ at, state: 'unknown', spells: [] }, true, now)).toEqual({
+		when: 'This hour',
+		text: 'No data'
+	});
+	const down = {
+		state: 'down' as const,
+		start: new Date(2026, 10, 22, 14, 10).toISOString(),
+		end: new Date(2026, 10, 22, 14, 12).toISOString()
+	};
+	expect(hourDetail({ at, state: 'down', uptime: 96, spells: [down] }, false, now).text).toBe(
+		'Down 14:10–14:12 (2 min)'
+	);
 });
