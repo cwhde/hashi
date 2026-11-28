@@ -109,11 +109,17 @@ removed one leaves. An entry has two switches:
 
 | Switch | Possible when | New entries |
 | --- | --- | --- |
-| Apps | it has a web address (web service, DNS entry with one) | on for services, off for the rest |
+| Apps | it has a web address (web service, DNS entry with one, Hashi itself) | on for services, off for the rest |
 | Status | it has a check | off |
 
 A switch that is not possible is shown disabled with its reason ("No web address", "No check"). The entry's display name
 is the service's or DNS entry's name, else the endpoint's.
+
+**Hashi itself** (bug 199) is the entry of Hashi's own check. Its web address is the admin address (the setup system
+service), and its Apps switch is that system service's `dashboard_visible`, off until the owner turns it on (no other
+system service is ever an entry). Its icon is Hashi's 橋 mark in the visitor's theme (accent fill, accent text, so it
+follows light and dark), unless the owner gives it a custom icon (§9.1); the owner's site icon (§9) is the page's, not
+Hashi's.
 
 **Groups.** Named by the owner, ordered by the owner. "Other" holds entries without a group, has no name to edit and is
 always last; an empty "Other" is not shown. A group is deleted only when empty. The admin Status page groups by the same
@@ -161,19 +167,23 @@ error text or admin links.
   (about 200 ms, none with reduced motion); folded rows are out of the tab order. Only a folded or moving panel clips
   its rows, so the bar details of a group's first row show above it.
 - **Rows** (dense): icon (the app icon of §9.1, else the letter; always shown), name, history bar, uptime for the
-  bar's span, and the state last, on the same right edge as the group's dot. Bars: 90 days, one per day, by default; a 90 days / Last hour switch above the groups shows
-  the last 60 minutes, one per minute, instead (`?view=hour` in the address, so a shared link shows it). No caption
-  explains the bars; the details are on hover.
+  bar's span, and the state last, on the same right edge as the group's dot. **Ranges** (bug 201), shortest left: Last
+  hour (60 bars, one per check), Last day (24, one per hour), Last month (30, one per day), 90 days (90, one per day).
+  Settings → Public pages picks which the page offers (at least one; a switch above the groups only when more than one)
+  and which it opens with (default: all four, opening with 90 days). The range is in the address (`?view=hour|day|month|90d`,
+  none for the one it opens with), so a shared link shows it; a range the owner turned off falls back to the default.
+  No caption explains the bars; the details are on hover.
 - **Bar details**: pointing at a bar (or tapping it, or arrow keys on the focused bar) raises that bar, dims the rest
   and shows a bubble with what happened then. A day: the date, then each downtime with its times and length ("Down
   19:55–19:56 (1 min)"), each degraded spell ("Degraded 14:10–14:30 (20 min)"), else "No downtime", and that day's uptime;
-  today says "Down since 13:36" while it lasts. A minute: the time, Up with its response time, Degraded with it, Down, or
+  today says "Down since 13:36" while it lasts. An hour: its time ("14:00–15:00"), then the same as a day. A minute: the time, Up with its response time, Degraded with it, Down, or
   No data. The strip stays one drawing per state (13.11); the raised bar is one extra element.
 - The row opens the service page.
 - Failed refresh shows a visible "data may be stale since …" banner rather than silently showing empty or stale data.
 - Phone: tiles in two columns, rows stack name over bar, nothing wider than the screen.
-- `GET /api/public/status` (cached 15 s): groups and entries in order, state, 60 one-minute and 90 one-day samples,
-  uptime 24 h / 90 d. Days come from the 1 h rollups (01 §4.3 keeps them 2 years); a day without data is "no data".
+- `GET /api/public/status` (cached 15 s): the offered ranges and the default, groups and entries in order, state, 60
+  one-minute, 24 one-hour (the last 23 closed hours from the rollups, the current hour from its checks) and 90 one-day
+  samples, uptime 24 h / 30 d / 90 d. Days come from the 1 h rollups (01 §4.3 keeps them 2 years); a day without data is "no data".
   Each day and minute carries what its bubble needs: the downtimes and degraded spells in it (start, end), the uptime, and
   for a minute the response time. Spells come from the state changes already stored (§4); nothing new is recorded.
 
@@ -226,7 +236,8 @@ Launcher of the entries with Apps on, enabled by default (setting), no admin con
 ### 8.1 Public pages editor (admin `/public-pages`, renamed from App display)
 
 The page holds the layout only. A gear in the header opens Settings → Public pages (10c §1.1, §6), which holds the
-page-wide options: each page on or off, where it is published (bug 64), the apps page's default sort, the pages' title and
+page-wide options: each page on or off, where it is published (bug 64), the apps page's default sort, the status page's
+ranges and the one it opens with (§7.1), the pages' title and
 the asset slots of §9. No tabs, no description, no help sentences.
 
 - **Outline** (left): one 28 px line per entry, about 30 on a 1080 px screen. Rows: grip, checkbox, icon, name, kind,
@@ -271,7 +282,11 @@ Each slot is empty, downloaded or uploaded; Settings → Public pages sets them.
 
 ### 9.1 App icons (bug 149)
 
-Each dashboard app's icon is, in order: (1) custom, uploaded or picked from the selfh.st icon collection
+Every entry of the layout can carry an icon and have it changed in the editor, whether or not it is on the apps page
+(bug 200): services (TCP and UDP too), DNS entries and endpoints (user monitors, hosts, agents, Hashi). An entry
+without a web address has no automatic icon: it shows its custom one or its letter.
+
+Each entry's icon is, in order: (1) custom, uploaded or picked from the selfh.st icon collection
 (`https://cdn.jsdelivr.net/gh/selfhst/icons@main`: `index.json`, files at `/{svg,png,webp}/<reference>[-light].<ext>`;
 the index is cached 24 h, a search returns at most 30, ranked exact, prefix, contains, tag; the `-light` file is used on
 dark themes when it exists; the picker credits "Icons by selfh.st, CC BY 4.0"); (2) automatic, fetched by Hashi from
