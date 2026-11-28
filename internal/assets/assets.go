@@ -139,7 +139,7 @@ func (s *Store) Open(slot Slot) (*os.File, error) {
 
 func (s *Store) path(slot Slot) string { return filepath.Join(s.dir, string(slot)) }
 
-// Source reads the owner's asset source: a plain web server with folder listings (captured: Apache autoindex).
+// Source reads the owner's asset source: a plain web server with folder listings (captured: Apache autoindex, Caddy browse).
 type Source struct {
 	Client *http.Client
 }
@@ -248,13 +248,14 @@ var (
 	scripts = regexp.MustCompile(`(?is)<(script|style)\b.*?</(script|style)\s*>`)
 )
 
-// ParseListing takes a folder listing page (Apache or nginx autoindex) and keeps the entries inside this folder:
+// ParseListing takes a folder listing page (Apache or nginx autoindex, Caddy browse) and keeps the entries inside this folder:
 // subfolders, and files with an image extension. Sort links (`?C=N;O=D`), parent and absolute links are left out.
 func ParseListing(page []byte) Listing {
 	var l Listing
 	seen := map[string]bool{}
 	for _, m := range href.FindAllSubmatch(scripts.ReplaceAll(page, nil), -1) {
 		h, err := url.PathUnescape(string(m[1]))
+		h = strings.TrimPrefix(h, "./") // Caddy writes "./name"; what is left still has to be a plain name
 		if err != nil || seen[h] || h == "" || strings.ContainsAny(h, "?#:") || strings.HasPrefix(h, "/") ||
 			strings.HasPrefix(h, ".") {
 			continue

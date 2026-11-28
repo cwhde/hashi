@@ -36,7 +36,7 @@ host-A firewall script. Their current configuration is reference material only, 
 | nftables dynamic sets (host link) | bans, staging drain | 2026-11-02 on the Debian dev target: `testdata/contracts/nft/dynamic_sets.txt` |
 | Blocklist feeds (Feodo, Spamhaus DROP/DROPv6, DShield, FireHOL Level 1) | feed IP sets | 2026-11-02, one GET each: `testdata/contracts/feeds/` |
 | Gitea (`git.juzo.io`) | repo, act_runner CI, container registry | — |
-| Asset source (any web server with a folder listing; the owner's is Apache 2 autoindex) | public page icon, logos, background (07 §9) | 2026-11-20 read-only: `testdata/contracts/assets/` |
+| Asset source (any web server with a folder listing; the owner's is Caddy 2 browse since 2026-11-28, Apache 2 autoindex before) | public page icon, logos, background (07 §9) | 2026-11-20 and 2026-11-28 read-only: `testdata/contracts/assets/` |
 | selfh.st icons via jsDelivr | app icon picker (07 §9.1) | 2026-11-20 read-only: `testdata/contracts/selfhst/` (index subset, file paths) |
 | Dashboard apps' own pages | automatic app icons (07 §9.1) | 2026-11-20 read-only, 54 apps: `testdata/contracts/appicons/` |
 | OpenWrt 25.12 (procd, uclient-fetch, sysupgrade keep lists) | Pulse agent on routers (08 §1, bug 21) | 2026-11-21 read-only on the owner's router: `testdata/contracts/openwrt/` |

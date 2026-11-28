@@ -45,6 +45,27 @@ func TestParseListingFromTheCapturedSource(t *testing.T) {
 	}
 }
 
+// Caddy's file server writes every entry as "./name" (the owner's source moved to it on 2026-11-28, and every folder
+// came back empty).
+func TestParseListingFromCaddy(t *testing.T) {
+	if l := ParseListing(contract(t, "caddy-listing-logo.html")); !slices.Equal(l.Dirs, []string{"2k", "4k"}) || len(l.Files) != 0 {
+		t.Fatalf("logo: %+v", l)
+	}
+	l := ParseListing(contract(t, "caddy-listing-logo-2k.html"))
+	if len(l.Dirs) != 0 || len(l.Files) != 32 || !slices.Contains(l.Files, "logo_w_bd.webp") || !slices.Contains(l.Files, "logo_b_xb_bloom.png") {
+		t.Fatalf("logo/2k: %+v", l)
+	}
+	l = ParseListing(contract(t, "caddy-listing-icon-default.html"))
+	if len(l.Dirs) != 0 || len(l.Files) != 26 || !slices.Contains(l.Files, "icon-128.ico") || !slices.Contains(l.Files, "icon-1024.webp") {
+		t.Fatalf("icon/default: %+v", l)
+	}
+	l = ParseListing([]byte(`<a href="./">Here</a><a href="..">Up</a><a href="./../">Up</a><a href="./../a.png">a</a><a href="./.hidden.png">h</a>` +
+		`<a href="././b.png">b</a><a href="./sub/c.png">c</a><a href="./%2e%2e/">Up</a><a href="./ok.png">ok</a><a href="ok.png">again</a>`))
+	if len(l.Dirs) != 0 || !slices.Equal(l.Files, []string{"ok.png"}) {
+		t.Fatalf("filtering: %+v", l)
+	}
+}
+
 func TestSniffTakesOnlyImages(t *testing.T) {
 	for name, c := range map[string]struct {
 		data []byte
