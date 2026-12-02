@@ -317,12 +317,12 @@ func (s traefikSub) Apply(ctx context.Context, connID string, items []hsync.Item
 		return "", m.health(ctx, connID, err)
 	}
 	_ = m.health(ctx, connID, nil)
-	sum := fmt.Sprintf("%s applied on %s and verified through the Traefik API", words.Count(len(items), "change", "changes"), row.Name)
+	sum := words.Count(len(items), "change", "changes")
 	if len(checks) > 0 {
-		sum += fmt.Sprintf("; %s served with the expected fingerprint", words.Count(len(checks), "certificate", "certificates"))
+		sum += " · " + words.Count(len(checks), "certificate", "certificates")
 	}
 	if out.Restarted {
-		sum += "; Traefik restarted"
+		sum += " · restarted"
 	}
 	return sum, nil
 }

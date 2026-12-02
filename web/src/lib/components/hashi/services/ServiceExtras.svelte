@@ -51,7 +51,7 @@
 					id="sx-entry"
 					bind:value={entryHost}
 					options={[
-						{ value: '', label: 'The host it runs on' },
+						{ value: '', label: 'Default' },
 						...hosts.map((h) => ({ value: h.id, label: h.name }))
 					]}
 				/>

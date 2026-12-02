@@ -178,7 +178,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(page.getByText('traefik binary')).toBeVisible();
 	await page.getByRole('button', { name: 'Approve and run' }).click();
 	await expect(page.getByText('Installed and verified')).toBeVisible();
-	await expect(page.getByText(/certificates? served with the expected fingerprint/)).toBeVisible();
+	await expect(page.getByText(/\d+ certificates?/)).toBeVisible();
 	await page.getByRole('button', { name: 'Continue' }).click();
 
 	// Step 6: the firewall host (fake answering the captured probe): key compared and pinned, validation only reads, the
@@ -214,13 +214,13 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('button', { name: 'Plan the first apply' }).click();
 	await expect(page.getByRole('heading', { name: 'Firewall on edge-a' })).toBeVisible();
 	await page.getByRole('button', { name: 'Approve and run' }).click();
-	await expect(page.getByText(/rescue timer disarmed/)).toBeVisible();
+	await expect(page.getByText(/rescue timer off/)).toBeVisible();
 	await page.getByRole('button', { name: 'Continue' }).click();
 
 	// Step 7: the Hashi admin service; its deeper name re-issues the certificate first, then the plan is shown.
 	await expect(page.getByRole('heading', { name: 'Publish Hashi' })).toBeVisible();
 	await page.getByRole('button', { name: 'Prepare' }).click();
-	await expect(page.getByText(/Certificate: Applied: issued example.com \(3 names/)).toBeVisible();
+	await expect(page.getByText(/Certificate: Applied · issued example.com \(3 names/)).toBeVisible();
 	await expect(page.getByText('10-hashi-http-services.yml')).toBeVisible();
 	await page.getByRole('button', { name: 'Approve and run' }).click();
 	// Opening ports 80/443 is the step's last part: it stays open until approved (step 8 needs them).
@@ -364,7 +364,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByLabel('Values', { exact: true }).fill('192.0.2.11');
 	await page.getByRole('button', { name: 'Save · creates a plan' }).click();
 	await expect(page.getByRole('status')).toContainText(
-		'b._hashi-test A saved. Applied: 1 created, verified'
+		'b._hashi-test A saved. Applied · 1 created, verified'
 	);
 	// Bug 151: while the plans load, Recent runs claims nothing; "No plan has finished yet" only once loaded.
 	let releasePlans = () => {};
@@ -408,9 +408,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(certs).toContainText('served by 0 of 1 host'); // the new one is not on the host yet
 	await page.getByRole('tab', { name: 'Hosts' }).click();
 	await page.getByRole('button', { name: 'Check and sync' }).click();
-	await expect(page.getByRole('status')).toContainText(
-		'1 certificate served with the expected fingerprint'
-	);
+	await expect(page.getByRole('status')).toContainText('1 certificate');
 	await page.getByRole('tab', { name: 'Certificates' }).click();
 	await expect(certs).toContainText('served by 1 of 1 host');
 

@@ -145,7 +145,13 @@
 						<Tag tone={tone(r)}>{r.status}</Tag>
 					</div>
 					<div class="text-sm break-words text-muted-foreground">
-						{fmtTime(r.finished_at ?? r.created_at)} · {outcomeText(r)}
+						<!-- The tag says applied (bug 206): only what changed follows the time. -->
+						{[
+							fmtTime(r.finished_at ?? r.created_at),
+							r.status === 'applied' ? r.result : outcomeText(r)
+						]
+							.filter(Boolean)
+							.join(' · ')}
 					</div>
 				</li>
 			{/each}

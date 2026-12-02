@@ -61,7 +61,7 @@ export const triggerText = (p: Plan) => `${triggers[p.trigger]} · ${fmtTime(p.c
 export function outcomeText(p: Plan): string {
 	switch (p.status) {
 		case 'applied':
-			return p.result ? `Applied: ${p.result}` : 'Applied';
+			return p.result ? `Applied · ${p.result}` : 'Applied';
 		case 'failed':
 			return `Failed: ${p.error}`;
 		case 'discarded':
@@ -88,11 +88,7 @@ export function stakes(p: Plan): string[] {
 				.map((n) => n.trim())
 				.filter(Boolean)
 		)
-	].map((n) => n.charAt(0).toUpperCase() + n.slice(1) + '.');
+	].map((n) => n.charAt(0).toUpperCase() + n.slice(1));
 	if (p.subsystem !== 'firewall') return reasons;
-	return [
-		...reasons,
-		`Afterwards Hashi logs in to ${p.target_name} over a new SSH connection and checks that NetBird still reaches its management server.`,
-		'If either check fails, the host puts its previous rules back by itself after 3 minutes.'
-	];
+	return [...reasons, 'Rescue timer: 3 min'];
 }

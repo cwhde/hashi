@@ -570,15 +570,15 @@ func TableRisk(old, new []byte, g Guard) []string {
 	o, err1 := listed(old)
 	n, err2 := listed(new)
 	if err1 != nil || err2 != nil {
-		return []string{"the rules on the host can't be read, so this change can't be checked line by line"}
+		return []string{"rules unreadable"}
 	}
 	var why []string
 	if structure(old) != structure(new) {
-		why = append(why, "the structure of the rules changes (chains or address lists)")
+		why = append(why, "structure changes")
 	}
 	for _, p := range []string{"pub_tcp", "pub_udp", "metered_udp"} {
 		if !slices.Equal(o.ports[p], n.ports[p]) {
-			why = append(why, "public ports open or close")
+			why = append(why, "ports change")
 			break
 		}
 	}
@@ -589,7 +589,7 @@ func TableRisk(old, new []byte, g Guard) []string {
 			}
 			name := set + suffix(a.Is4())
 			if o.sets[name].Contains(a) && !n.sets[name].Contains(a) {
-				why = append(why, fmt.Sprintf("%s loses its access (%s), and it is your current address or the host's rescue address", a, name))
+				why = append(why, fmt.Sprintf("%s loses access (%s)", a, name))
 			}
 		}
 	}
@@ -621,7 +621,7 @@ func TableRisk(old, new []byte, g Guard) []string {
 			}
 		}
 		if wide != "" {
-			why = append(why, fmt.Sprintf("%s is newly blocked (%s): nothing there can reach this host or the services behind it, and this host gets no answers from it either", wide, name))
+			why = append(why, fmt.Sprintf("%s blocked (%s)", wide, name))
 		}
 	}
 	return why

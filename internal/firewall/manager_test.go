@@ -161,7 +161,7 @@ func TestInvariant_7_FirewallChangesOnlyThroughApprovedPlans(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if done.Status != hsync.StatusApplied || !strings.Contains(done.Result, "rescue timer disarmed") {
+	if done.Status != hsync.StatusApplied || !strings.Contains(done.Result, "rescue timer off") {
 		t.Fatalf("applied %+v", done)
 	}
 	ran := strings.Join(e.host.ran, "\n")
@@ -240,7 +240,7 @@ func TestBindingsFoldAndLockOutGuard(t *testing.T) {
 	_ = e.m.PutHostAccess(ctx, "admin", "", h.ID, nil)
 	plans, _ = e.m.PlanAll(ctx, e.eng, "admin")
 	if len(plans) != 1 || plans[0].Risk != hsync.High || plans[0].Status != hsync.StatusPending ||
-		!strings.Contains(plans[0].Items[0].Note, "10.32.0.6 loses its access (host_access4)") {
+		!strings.Contains(plans[0].Items[0].Note, "10.32.0.6 loses access (host_access4)") {
 		t.Fatalf("removing the rescue address: %+v", plans)
 	}
 }

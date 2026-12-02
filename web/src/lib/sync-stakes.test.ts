@@ -18,9 +18,8 @@ const plan = (over: Partial<Plan>): Plan =>
 
 // Bug 35: the owner approved a high-risk firewall plan without knowing what it would do.
 describe('stakes', () => {
-	it('says what a high-risk firewall plan does and how it is undone', () => {
-		const note =
-			'10.99.0.0/16 is newly blocked (block4): nothing there can reach this host; public ports open or close';
+	it('lists what a high-risk firewall plan changes and its rescue timer', () => {
+		const note = '10.99.0.0/16 blocked (block4); ports change';
 		const p = plan({
 			items: [
 				{ action: 'update', object: 'table inet hashi', risk: 'high', note },
@@ -28,10 +27,9 @@ describe('stakes', () => {
 			] as Plan['items']
 		});
 		expect(stakes(p)).toEqual([
-			'10.99.0.0/16 is newly blocked (block4): nothing there can reach this host.',
-			'Public ports open or close.',
-			'Afterwards Hashi logs in to edge-a over a new SSH connection and checks that NetBird still reaches its management server.',
-			'If either check fails, the host puts its previous rules back by itself after 3 minutes.'
+			'10.99.0.0/16 blocked (block4)',
+			'Ports change',
+			'Rescue timer: 3 min'
 		]);
 	});
 	it('is empty for a low-risk plan', () => {
@@ -44,6 +42,6 @@ describe('stakes', () => {
 				{ action: 'delete', object: 'a.example.com', risk: 'high', note: 'deletes a record' }
 			] as Plan['items']
 		});
-		expect(stakes(p)).toEqual(['Deletes a record.']);
+		expect(stakes(p)).toEqual(['Deletes a record']);
 	});
 });

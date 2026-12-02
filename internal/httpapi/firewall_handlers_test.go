@@ -159,7 +159,7 @@ func TestSetupStep6FirewallAPI(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r := ran.(gen.RunSetupFirewallPlan200JSONResponse); r.Status != "applied" || !strings.Contains(r.Result, "rescue timer disarmed") {
+	if r := ran.(gen.RunSetupFirewallPlan200JSONResponse); r.Status != "applied" || !strings.Contains(r.Result, "rescue timer off") {
 		t.Fatalf("run: %+v", r)
 	}
 	if !strings.Contains(string(host.Loaded()), `"name": "hashi"`) {

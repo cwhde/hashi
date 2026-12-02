@@ -238,9 +238,9 @@ func (s fwSub) Apply(ctx context.Context, id string, items []hsync.Item) (string
 		LastAppliedAt: sql.NullInt64{Int64: now, Valid: true}, UpdatedAt: now, ID: id}); err != nil {
 		return "", err
 	}
-	summary := fmt.Sprintf("%s applied on %s; table verified", words.Count(len(items), "change", "changes"), row.Name)
+	summary := words.Count(len(items), "change", "changes")
 	if diff.Risk == hsync.High {
-		summary += "; confirmed over a new SSH connection, rescue timer disarmed"
+		summary += " · rescue timer off"
 	}
 	return summary, nil
 }
