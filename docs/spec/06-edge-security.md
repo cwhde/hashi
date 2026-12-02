@@ -332,6 +332,8 @@ block* → kernel + A1; used in a rule's `applies_to` → that rule only.
   timeout, Hashi user agent, ETag/Last-Modified. Validate the URL, every DNS answer, every redirect target **and the
   final dialed IP** (custom `net.Dialer.Control` hook) against denied ranges: loopback, RFC 1918, link-local, multicast,
   ULA, IPv6 link-local, cloud metadata ranges, Docker bridge ranges (unless dev mode).
+- A feed's ranges apply without approval, wide ones included (05 §4.4): the feed was added on purpose and reserved
+  ranges are already rejected above.
 - Refresh every `feeds.refresh_interval`. A failed refresh keeps the last-known-good entries and marks the set `partial`;
   after `feeds.stale_expiry_ttl` without success the set resolves empty and Overview shows the stale feed. Fetch runs are
   kept (counts parsed/added/removed/unchanged/rejected, content hash).

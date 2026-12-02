@@ -231,7 +231,7 @@ All external state changes flow through one engine.
 | Risk | Examples | Default |
 | --- | --- | --- |
 | Low | create/update Hashi-owned record, rewrite Hashi Traefik dynamic file, update folded `allow`/`block`/`host_access` elements | auto-apply |
-| High | delete any record, prune imported records, open a new public port, close a port, change static Traefik config, first firewall apply, a new block of /16 (IPv6 /32) or larger, removing an allowed range that contains the admin's session address or a rescue source, structural firewall change on a host whose rescue path is NetBird (05-firewall.md §4.4) | approval |
+| High | delete any record, prune imported records, open a new public port, close a port, change static Traefik config, first firewall apply, a new block of /16 (IPv6 /32) or larger that doesn't come from a feed, removing an allowed range that contains the admin's session address or a rescue source, structural firewall change on a host whose rescue path is NetBird (05-firewall.md §4.4) | approval |
 | Not a plan | engine-made dynamic set entries (bans, unbans, staging drain) — security events via the host link (invariant 7) | immediate |
 | Forbidden | NS/SOA change, touching unowned objects, flushing foreign chains | never planned |
 

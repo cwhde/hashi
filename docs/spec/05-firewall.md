@@ -178,7 +178,7 @@ the warning "allow covers more than a /24 (IPv4) / /48 (IPv6) or a whole country
 | --- | --- |
 | `allow` / `block` / `host_access` element updates | low (auto-apply), except: |
 | — an allowed or host-access range that contains the current admin session's address or the host's rescue source is removed | high |
-| — a newly blocked range of /16 or larger (IPv6 /32) | high |
+| — a newly blocked range of /16 or larger (IPv6 /32), unless every address in it comes from a feed (06 §8) | high |
 | Chain/structure change, port open/close, first apply | high, under the rescue timer |
 | Meter threshold change | low on hosts whose rescue path is not NetBird, else high |
 | Dynamic entries (engine bans, unbans, staging drain) | not a plan: security events via the host link (invariant 7) |
