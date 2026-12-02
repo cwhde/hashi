@@ -19,6 +19,14 @@ Sync:
   manual runs.
 - Manual runs execute over SSH; stdout/stderr captured (capped, e.g. 1 MB), redacted (known secret values replaced), stored.
 
+Hosts: scripts run on firewall hosts with an SSH login: a `managed` host always has one, a host behind a router may
+(05 §1.1). Adding a login plans the scripts that belong there (high risk, approved as usual). Removing a host's login,
+or deleting the host, first takes Hashi's scripts off it. The confirmation lists each script it touches: a script whose
+only listed host it is turns off, a script that lists other hosts too drops it from its list, a script for every host
+stops running there. Hashi then disables the timers, removes the files and the manifest over SSH, and checks the manifest
+is gone; open script plans for the host are superseded. A host Hashi can't reach is not cleared silently: the removal
+stops, and goes ahead only when the admin confirms that the files stay on the host (audited).
+
 Safety: saving or running requires reauth + `scripts.manage`; UI shows target hosts and diff before applying; scripts
 cannot run when needed credentials are locked; every run is audited.
 
