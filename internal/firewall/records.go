@@ -275,20 +275,19 @@ func (m *Manager) Publication(ctx context.Context, resolve services.TargetResolv
 	}
 	switch {
 	case !s.Enabled:
-		p.Reason = "Not published while the service is turned off."
+		p.Reason = "Off"
 	case !s.Renderable():
 		p.Reason = "Not published: " + s.InvalidReason
 	case s.HostName == "":
-		p.Reason = "It has no public name."
+		p.Reason = "No public name"
 	case !matched && len(p.Records) == 0:
-		p.Reason = "No firewall host has this upstream among its addresses or managed networks, so Hashi doesn't know " +
-			"which entry it sits behind: no public record and no AdGuard rewrite. Add the host it runs behind, or its network."
+		p.Reason = "Upstream behind no firewall host: no record, no rewrite"
 	case matched && len(p.Records) == 0:
-		p.Reason = home.Row.Name + " has no public address yet: nothing to point the record at."
+		p.Reason = home.Row.Name + ": no public address"
 	case !matched:
-		p.Reason = "No firewall host has this upstream, so it gets no AdGuard rewrite; the public record points at its public address."
+		p.Reason = "Upstream behind no firewall host: no rewrite"
 	case s.AdGuardRewrite && p.Rewrite == "" && !s.Stream(): // streams never get one (bug 137)
-		p.Reason = home.Row.Name + " has no internal Traefik address, so there is no AdGuard rewrite."
+		p.Reason = home.Row.Name + ": no internal Traefik address, no rewrite"
 	}
 	return p, nil
 }

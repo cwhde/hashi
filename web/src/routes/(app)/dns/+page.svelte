@@ -137,7 +137,7 @@
 			saved = 'Decisions saved.';
 			if (prune.data?.plan) {
 				outcome = {
-					text: `${prune.data.plan.items.length} records are marked for removal. Removing them needs your approval.`,
+					text: `${prune.data.plan.items.length} to remove · pending`,
 					review: true
 				};
 			}
@@ -155,15 +155,15 @@
 		const p = res.plan;
 		if (res.plan_error) {
 			outcome = {
-				text: `${verb}, but the change is not applied yet: ${res.plan_error} The next sync tries again.`,
+				text: `${verb} · not applied: ${res.plan_error}`,
 				review: false
 			};
 		} else if (!p) {
-			outcome = { text: `${verb}. Nothing changes at the provider.`, review: false };
+			outcome = { text: verb, review: false };
 		} else if (p.status === 'pending') {
-			outcome = { text: `${verb}. Deleting it at the provider needs your approval.`, review: true };
+			outcome = { text: `${verb} · pending`, review: true };
 		} else {
-			outcome = { text: `${verb}. ${outcomeText(p)}`, review: false };
+			outcome = { text: `${verb} · ${outcomeText(p)}`, review: false };
 		}
 	}
 
@@ -226,7 +226,7 @@
 			const res = await api.POST('/api/dns/probe', { body: { zone_id: zone.id } });
 			if (res.error) throw res.error;
 			outcome = {
-				text: 'Write test planned: once you approve, Hashi creates a _hashi-test TXT record, reads it back and deletes it again.',
+				text: 'Write test pending',
 				review: true
 			};
 			await pendingPlans.refresh();
@@ -448,7 +448,7 @@
 			</div>
 			<ImportTable rows={importRows} bind:decisions />
 			{#if Object.values(decisions).includes('prune')}<p class="mt-2 text-sm text-warn-text">
-					Removing records is a high-risk plan you approve with your passkey.
+					Needs approval
 				</p>{/if}
 		</Tabs.Content>
 	</Tabs.Root>

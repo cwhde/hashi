@@ -71,10 +71,7 @@
 	<div class="flex items-center gap-1">
 		<Label for="ssh-via-{id}">Hashi connects to</Label>
 		<HelpTip topic="where Hashi connects">
-			<p>
-				With a Pulse agent, Hashi uses the agent's main address; with an IP set, its first address.
-				A new address then doesn't break the connection. The SSH address above stays the fallback.
-			</p>
+			<p>Agent: its main address. IP set: its first address. Fallback: the SSH address.</p>
 		</HelpTip>
 	</div>
 	<Choice

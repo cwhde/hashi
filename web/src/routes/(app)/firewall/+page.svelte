@@ -82,7 +82,7 @@
 {:else}
 	<Panel title="Global policy" class="mb-4">
 		{#snippet help()}<HelpTip topic="overlapping addresses"
-				><p>Where allow and block overlap, the longer prefix wins; on a tie, block.</p></HelpTip
+				><p>Longer prefix wins; tie: block.</p></HelpTip
 			>{/snippet}
 		<div class="grid gap-6 md:grid-cols-2">
 			{#each [{ key: 'allow', label: 'Always allow' }, { key: 'block', label: 'Block' }] as side (side.key)}

@@ -214,7 +214,7 @@
 {#if rs}<ConfirmDelete
 		bind:open={confirming}
 		title="Delete {rs.slug}?"
-		body="Its rules are deleted with it; this cannot be undone."
+		body="Permanent"
 		verb="Delete rule set"
 		onconfirm={remove}
 	/>{/if}

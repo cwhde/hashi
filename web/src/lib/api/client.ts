@@ -43,11 +43,11 @@ api.use(csrfMiddleware, sessionEndedMiddleware, unreachableMiddleware);
 export function problemText(e: unknown): string {
 	// A passkey prompt cancelled during a reauth retry (withReauth) is the browser's error, not Hashi's (R4-004).
 	if (e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'AbortError')) {
-		return 'The passkey prompt was closed or timed out. Nothing was changed; try again.';
+		return 'Passkey prompt closed';
 	}
 	const p = e as Partial<Problem> | undefined;
 	if (p && typeof p === 'object' && (p.detail || p.title)) return p.detail || p.title || '';
-	return 'Hashi did not answer as expected. Nothing was changed; reload and try again.';
+	return 'Unexpected answer, nothing changed';
 }
 
 export function isProblem(e: unknown, type: string): boolean {

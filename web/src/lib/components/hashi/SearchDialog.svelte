@@ -137,7 +137,7 @@
 				Searching…
 			</p>{/if}
 		{#if failed}<p class="px-4 py-2 text-xs text-bad-text" role="status">
-				Stored objects couldn't be searched. Pages and settings still are.
+				Objects not searchable
 			</p>{/if}
 		{#if nothing}<p class="px-4 py-6 text-center text-md text-muted-foreground">
 				Nothing matches <Mono>{q}</Mono>.

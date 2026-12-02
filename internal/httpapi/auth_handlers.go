@@ -63,7 +63,7 @@ func (s *Server) BootstrapLogin(ctx context.Context, req gen.BootstrapLoginReque
 		return nil, err
 	}
 	if done {
-		return nil, forbidden("Setup is complete; sign in with your passkey.")
+		return nil, forbidden("Setup done: sign in")
 	}
 	sec, err := settings.Get[settings.Security](ctx, s.Store.R)
 	if err != nil {
@@ -357,7 +357,7 @@ func (s *Server) PasskeyLoginOptions(ctx context.Context, _ gen.PasskeyLoginOpti
 func (s *Server) PasskeyLoginVerify(ctx context.Context, req gen.PasskeyLoginVerifyRequestObject) (gen.PasskeyLoginVerifyResponseObject, error) {
 	ri := info(ctx)
 	if !ri.ip.IsValid() {
-		return nil, badRequest("Hashi cannot determine your IP address; check the trusted proxy settings.")
+		return nil, badRequest("Client address unknown: check trusted proxies")
 	}
 	cred, err := credentialBytes(req.Body.Credential)
 	if err != nil {

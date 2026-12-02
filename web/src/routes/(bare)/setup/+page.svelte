@@ -330,9 +330,7 @@
 
 			{#if step.n === 1}
 				<h1 class="mt-1 text-title font-semibold">Sign in with the bootstrap login</h1>
-				<p class="mt-1 max-w-[62ch] text-md text-muted-foreground">
-					The username and password are in Hashi's container log from its first start.
-				</p>
+				<p class="mt-1 max-w-[62ch] text-md text-muted-foreground">From the container log</p>
 				<section class="mt-6 rounded-3xl border bg-card p-6">
 					{#if isSetupSession}
 						<p class="flex items-center gap-2 text-md">
@@ -373,7 +371,7 @@
 			{:else if step.n === 2}
 				<h1 class="mt-1 text-title font-semibold">Base settings</h1>
 				<p class="mt-1 max-w-[62ch] text-md text-muted-foreground">
-					Passkeys are bound to the root domain, so it cannot change after setup.
+					Root domain is fixed after setup
 				</p>
 				<section class="mt-6 rounded-3xl border bg-card p-6">
 					<div class="grid gap-4 md:grid-cols-2">
@@ -449,7 +447,7 @@
 					>
 				</div>
 			{:else if step.n === 3}
-				<h1 class="mt-1 text-title font-semibold">Connect your DNS provider</h1>
+				<h1 class="mt-1 text-title font-semibold">DNS provider</h1>
 				<section class="mt-6 rounded-3xl border bg-card p-6">
 					{#if dnsZone && !changingToken}
 						<div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-md">
@@ -482,7 +480,7 @@
 									type="password"
 									bind:value={dnsForm.token}
 									autocomplete="off"
-									placeholder={dnsZone ? 'Leave empty to keep the stored token' : ''}
+									placeholder={dnsZone ? 'Unchanged' : ''}
 									class="h-10 font-mono"
 								/>
 							</div>
@@ -497,7 +495,7 @@
 								/>
 							</div>
 							<p class="text-sm text-muted-foreground md:col-span-3">
-								A Hetzner Cloud project token with read and write access.
+								Hetzner Cloud token, read and write
 							</p>
 							{#if zoneChoices.length > 0}
 								<fieldset class="md:col-span-3">
@@ -628,7 +626,7 @@
 			{:else if step.n === 9}
 				<h1 class="mt-1 text-title font-semibold">Passkey and recovery key</h1>
 				<p class="mt-1 max-w-[62ch] text-md text-muted-foreground">
-					Keep the recovery key in your password manager.
+					Recovery key → password manager
 				</p>
 				<section class="mt-6 rounded-3xl border bg-card p-6">
 					<h2 class="text-base font-semibold">1. Passkey</h2>
@@ -639,10 +637,7 @@
 								: 's'} registered
 						</p>
 					{:else if !passkeysSupported()}
-						<p class="mt-2 text-md text-warn-text">
-							This page is not on HTTPS, so the browser cannot create a passkey here. Open Hashi at
-							its admin domain to finish this step.
-						</p>
+						<p class="mt-2 text-md text-warn-text">Needs HTTPS: open the admin domain</p>
 					{:else}
 						<div class="mt-3 flex flex-wrap items-end gap-3">
 							<div class="space-y-1.5">
@@ -725,7 +720,7 @@
 			{:else if step.n === 11}
 				<h1 class="mt-1 text-title font-semibold">Finish setup</h1>
 				<p class="mt-1 max-w-[62ch] text-md text-muted-foreground">
-					Finishing deletes the bootstrap login and signs you out.
+					Deletes the bootstrap login, signs out
 				</p>
 				<section class="mt-6 rounded-3xl border bg-card p-6">
 					<ul class="space-y-1.5 text-md">

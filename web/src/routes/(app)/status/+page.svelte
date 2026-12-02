@@ -133,7 +133,7 @@
 	{/if}
 	{#if loaded && groups.length === 0}
 		<p class="text-md text-muted-foreground">
-			{query ? 'No endpoint matches your search.' : 'Checks start within a few seconds.'}
+			{query ? 'No match' : 'No checks yet'}
 		</p>
 	{/if}
 	<div class="space-y-6">

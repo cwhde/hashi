@@ -26,7 +26,7 @@
 		if (parts.length < 2) return;
 		e.preventDefault();
 		value.address = parts[0] ?? '';
-		pasteNote = `Kept ${parts[0]}. For more than one address, put them in an IP set.`;
+		pasteNote = `Kept ${parts[0]} · several: IP set`;
 	}
 </script>
 

@@ -191,8 +191,7 @@
 				<p class="p-4 text-md text-muted-foreground">Nothing recorded yet.</p>
 			{:else if shown.length === 0}
 				<p class="p-4 text-md text-muted-foreground">
-					No loaded entry matches the filter.{#if cursor}{' '}
-						Older entries are searched once you load them.{/if}
+					{cursor ? 'No match · older entries not loaded' : 'No match'}
 				</p>
 			{:else}
 				<Table.Root

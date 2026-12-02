@@ -605,9 +605,7 @@
 							>{yaml}</code
 						></pre>
 				{:else}
-					<p data-state class="px-4 py-3 text-md text-muted-foreground">
-						Traefik gets nothing for this service until it is valid.
-					</p>
+					<p data-state class="px-4 py-3 text-md text-muted-foreground">Invalid: not published</p>
 				{/if}
 			</Panel>
 		</Tabs.Content>
@@ -617,9 +615,7 @@
 		<AlertDialog.Content>
 			<AlertDialog.Header>
 				<AlertDialog.Title>Delete {svc.name}?</AlertDialog.Title>
-				<AlertDialog.Description
-					>It disappears from every Traefik host right away.</AlertDialog.Description
-				>
+				<AlertDialog.Description>Gone from every Traefik host</AlertDialog.Description>
 			</AlertDialog.Header>
 			<AlertDialog.Footer>
 				<AlertDialog.Cancel>Keep it</AlertDialog.Cancel>

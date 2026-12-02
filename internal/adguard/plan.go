@@ -9,10 +9,10 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strconv"
 
 	"git.juzo.io/juzo/hashi/internal/store/db"
 	hsync "git.juzo.io/juzo/hashi/internal/sync"
+	"git.juzo.io/juzo/hashi/internal/words"
 )
 
 // Subsystem is the plan's subsystem name (01 §5.3).
@@ -69,7 +69,7 @@ func diff(desired []Desired, owned []db.AdguardRewritesOwned, remote []Rewrite, 
 	duplicates := func(o db.AdguardRewritesOwned) []hsync.Item {
 		var items []hsync.Item
 		for range max(count[key{o.Domain, o.Answer}]-1, 0) {
-			items = append(items, hsync.Item{Action: hsync.ActionDelete, Object: o.Domain, Risk: hsync.High, Note: "duplicate of a rewrite Hashi owns",
+			items = append(items, hsync.Item{Action: hsync.ActionDelete, Object: o.Domain, Risk: hsync.High, Note: "duplicate",
 				Before: value(itemValue{Domain: o.Domain, Answer: o.Answer, Duplicate: true})})
 		}
 		return items
@@ -81,7 +81,7 @@ func diff(desired []Desired, owned []db.AdguardRewritesOwned, remote []Rewrite, 
 		after := value(itemValue{Domain: d.Domain, Answer: d.Answer, Origin: d.Origin})
 		if o, ok := own[k]; ok {
 			if count[k] == 0 {
-				items = append(items, hsync.Item{Action: hsync.ActionCreate, Object: d.Domain, After: after, Risk: hsync.Low, Note: "was removed from AdGuard"})
+				items = append(items, hsync.Item{Action: hsync.ActionCreate, Object: d.Domain, After: after, Risk: hsync.Low, Note: "removed in AdGuard"})
 			}
 			items = append(items, duplicates(o)...)
 			if d.Origin != o.Origin && count[k] > 0 {
@@ -104,7 +104,7 @@ func diff(desired []Desired, owned []db.AdguardRewritesOwned, remote []Rewrite, 
 		}
 		switch {
 		case foreign:
-			items = append(items, hsync.Item{Action: hsync.ActionConflict, Object: d.Domain, After: after, Risk: hsync.Low, Note: "a rewrite Hashi does not own exists for this name; left alone"})
+			items = append(items, hsync.Item{Action: hsync.ActionConflict, Object: d.Domain, After: after, Risk: hsync.Low, Note: "not Hashi's, left alone"})
 		case stale != nil && count[key{stale.Domain, stale.Answer}] > 0:
 			replaced[key{stale.Domain, stale.Answer}] = true
 			items = append(items, hsync.Item{Action: hsync.ActionUpdate, Object: d.Domain, Risk: hsync.Low,
@@ -317,7 +317,7 @@ func (x sub) Apply(ctx context.Context, id string, items []hsync.Item) (string, 
 			return "", fmt.Errorf("%w: %s → %s is there %d times, expected %d", ErrVerify, k.domain, k.answer, got[k], n)
 		}
 	}
-	return strconv.Itoa(done) + " rewrites changed", nil
+	return words.Count(done, "change", "changes"), nil
 }
 
 // Errors of an apply.

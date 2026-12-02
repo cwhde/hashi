@@ -77,9 +77,7 @@
 				>
 			{/each}
 		</ToggleGroup.Root>
-		{#if usedAsTarget}<p class="text-sm text-muted-foreground">
-				This set is a DNS value or upstream, so it can only hold single addresses.
-			</p>{/if}
+		{#if usedAsTarget}<p class="text-sm text-muted-foreground">Single addresses only</p>{/if}
 		{#if unavailable.length}<p class="text-sm text-muted-foreground">
 				{unavailable.join(' ')}
 			</p>{/if}

@@ -49,7 +49,7 @@ func TestPublication(t *testing.T) {
 		t.Fatalf("behind edge-a: %+v %v", p, err)
 	}
 	p, err = e.m.Publication(ctx, resolve, mk("nas", "10.99.0.5"))
-	if err != nil || p.HostID != "" || len(p.Records) != 0 || !strings.Contains(p.Reason, "doesn't know which entry") {
+	if err != nil || p.HostID != "" || len(p.Records) != 0 || !strings.Contains(p.Reason, "behind no firewall host: no record") {
 		t.Fatalf("behind no host: %+v %v", p, err)
 	}
 	// Bug 137: TCP and UDP services never get a rewrite (they're reached on their public port), so the page must not

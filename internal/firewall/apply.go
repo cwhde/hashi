@@ -220,7 +220,7 @@ func (d Diff) Items() []hsync.Item {
 	note := strings.Join(d.Reasons, "; ")
 	if d.InstallNft != "" {
 		items = append(items, hsync.Item{Action: hsync.ActionCreate, Object: "package nftables", Risk: hsync.High,
-			After: raw(map[string]string{"command": d.InstallNft}), Note: "the nftables.service unit stays disabled"})
+			After: raw(map[string]string{"command": d.InstallNft}), Note: "unit stays disabled"})
 	}
 	for _, f := range d.Files {
 		it := hsync.Item{Action: hsync.ActionCreate, Object: f.Path, Risk: hsync.Low,

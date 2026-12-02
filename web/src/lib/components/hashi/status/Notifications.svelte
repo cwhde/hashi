@@ -71,7 +71,7 @@
 				params: { path: { id } }
 			});
 			if (r.error) throw r.error;
-		}, 'Test sent. Its result is on the Status page under Notifications.');
+		}, 'Test sent');
 	const remove = (id: string) =>
 		act(async () => {
 			await withReauth(() =>
@@ -134,7 +134,7 @@
 			if (r.error || !r.data) throw r.error;
 			chats = r.data.chats;
 			if (chats.length) f.chat_id = chats[0]!.id;
-			else addError = 'No messages found. Send the bot any message in Telegram, then try again.';
+			else addError = 'No messages: message the bot first';
 		} catch (e) {
 			addError = problemText(e);
 		} finally {
@@ -248,7 +248,7 @@
 				/>
 			</label>
 			{#if !route.provider_id}
-				<p class="text-warn-text">No alerts are sent until you choose a provider here.</p>
+				<p class="text-warn-text">No provider: no alerts</p>
 			{/if}
 			<div class="flex justify-end">
 				<Button size="sm" onclick={saveRoute} disabled={busy || !draft.dirty}>Save route</Button>

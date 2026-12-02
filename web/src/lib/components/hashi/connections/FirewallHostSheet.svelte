@@ -160,9 +160,7 @@
 						>
 						{#if key}<p>
 								The host says it is <Mono class="break-all">{key.fingerprint}</Mono>.
-								{key.fingerprint === host.host_key_fingerprint
-									? 'The same machine.'
-									: 'Not the key Hashi knows: another machine, whose ruleset is read again.'}
+								{key.fingerprint === host.host_key_fingerprint ? 'Same machine' : 'Another machine'}
 							</p>{/if}
 					{/if}
 				{/if}

@@ -55,28 +55,22 @@
 		run(
 			'remove',
 			() => withReauth(() => api.DELETE('/api/vault/unlockers/{id}', { params: { path: { id } } })),
-			'Removed. That passkey no longer unlocks the vault.'
+			'Removed'
 		);
 	const setMode = (mode: 'service' | 'strict') =>
 		run(
 			'mode',
 			() => withReauth(() => api.PUT('/api/vault/mode', { body: { mode } })),
 			mode === 'strict'
-				? 'Strict mode is on. Remove the master key from the deployment; Hashi starts locked from the next restart.'
-				: 'Service mode is on. Hashi unlocks with the master key file at every start again.'
+				? 'Strict mode on · remove hashi_master_key from the deployment'
+				: 'Service mode on'
 		);
 </script>
 
 <Panel title="Vault">
 	{#snippet help()}<HelpTip topic="vault modes"
-			><p>
-				Service mode unlocks secrets with the deployment's master key, so syncs keep running after a
-				restart.
-			</p>
-			<p>
-				Strict mode keeps the master key off the disk: after every restart Hashi stays locked until
-				you unlock it with a passkey or the recovery key.
-			</p></HelpTip
+			><p>Service: master key file, unlocks at start.</p>
+			<p>Strict: starts locked, passkey or recovery key unlocks.</p></HelpTip
 		>{/snippet}
 	<div class="space-y-4 text-md">
 		<div class="flex flex-wrap items-start gap-3">
@@ -158,20 +152,12 @@
 			<AlertDialog.Description>
 				<span class="block space-y-2 text-left">
 					<span class="block"
-						>After every restart or update Hashi starts locked. Until you unlock it, DNS, Traefik,
-						firewall, AdGuard, certificate and script changes wait, and so do notifications.</span
+						>Starts locked after every restart. While locked: syncs, scripts and alerts wait.</span
 					>
-					<span class="block"
-						>Monitoring, public pages, sign-ins, Pulse agents, CAPTCHA passes and signed-in visitors
-						of protected apps keep working.</span
-					>
-					<span class="block"
-						>Unlock with a passkey listed here or with the recovery key. Then remove
-						<Mono>hashi_master_key</Mono> from the deployment: strict mode ignores it, and a stolen disk
-						or backup no longer opens your secrets.</span
-					>
+					<span class="block">Monitoring, public pages, sign-ins and agents keep working.</span>
+					<span class="block">Then remove <Mono>hashi_master_key</Mono> from the deployment.</span>
 					{#if vault.unlockers.length === 0}<span class="block font-medium text-warn-text"
-							>No passkey can unlock yet: only the recovery key will.</span
+							>Recovery key only: no passkey unlocks yet</span
 						>{/if}
 				</span>
 			</AlertDialog.Description>
@@ -191,12 +177,9 @@
 			<AlertDialog.Title>Switch to service mode?</AlertDialog.Title>
 			<AlertDialog.Description>
 				{#if vault.master_key_file}
-					Hashi will unlock with the master key file at every start, so syncs run after a restart
-					without you. The passkey unlockers are removed.
+					Unlocks with the master key file at every start. Passkey unlockers are removed.
 				{:else}
-					Install the master key as <Mono>hashi_master_key</Mono> (HASHI_MASTER_KEY_FILE) first. Service
-					mode needs that file at every start, so Hashi checks it holds this vault's key before switching.
-					If installing it restarted Hashi, unlock once more, then switch.
+					Install <Mono>hashi_master_key</Mono> (HASHI_MASTER_KEY_FILE) first.
 				{/if}
 			</AlertDialog.Description>
 		</AlertDialog.Header>

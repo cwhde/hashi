@@ -49,9 +49,7 @@
 		<div class="grid gap-4 md:grid-cols-2">
 			<div class="space-y-1.5">
 				<Label for="rd">Root domain</Label><Input id="rd" value={g.root_domain} disabled />
-				<p class="text-xs text-muted-foreground">
-					Fixed after setup: your passkeys are bound to it.
-				</p>
+				<p class="text-xs text-muted-foreground">Fixed: passkeys bind to it</p>
 			</div>
 			<div class="space-y-1.5">
 				<Label for="ad">Admin domain</Label><Input id="ad" bind:value={g.admin_domain} />

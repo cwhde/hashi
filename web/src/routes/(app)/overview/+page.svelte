@@ -205,9 +205,7 @@
 		<p role="alert" class="text-md text-bad-text">{failed[id]}</p>
 	{:else if id === 'changes'}
 		{#if !plans}{@render waiting()}
-		{:else if plans.length === 0}<p class="text-md text-muted-foreground">
-				Nothing waits for your approval.
-			</p>
+		{:else if plans.length === 0}<p class="text-md text-muted-foreground">None</p>
 		{:else}
 			<ul class="divide-y">
 				{#each plans.slice(0, 5) as p (p.id)}
@@ -231,7 +229,7 @@
 		{/if}
 	{:else if id === 'attention'}
 		{#if !attention}{@render waiting()}
-		{:else if attention.length === 0}<p class="text-md text-muted-foreground">Nothing needs you.</p>
+		{:else if attention.length === 0}<p class="text-md text-muted-foreground">None</p>
 		{:else}
 			<ul class="divide-y">
 				{#each attention.slice(0, 6) as r (r.key)}
@@ -394,9 +392,7 @@
 	</div>
 {:else if shown.length === 0}
 	<p data-state class="text-md text-muted-foreground">
-		Every widget is hidden. <a href="/settings?category=appearance" class="underline"
-			>Show some in Appearance</a
-		>
+		All hidden · <a href="/settings?category=appearance" class="underline">Appearance</a>
 	</p>
 {:else}
 	<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

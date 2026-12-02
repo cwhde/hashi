@@ -33,7 +33,7 @@
 				if (!r.data) throw r.error;
 				f = r.data;
 			},
-			'Saved. Each host gets the change as a plan on Pending changes.',
+			'Saved',
 			draft
 		);
 </script>
@@ -44,8 +44,7 @@
 		<div class="space-y-1.5">
 			<span class="flex items-center gap-1"
 				><Label for="fw-nb-default">When Hashi finds NetBird on a new host</Label><HelpTip
-					topic="the NetBird default"
-					><p>Only where a new host starts. Each host's own page can change it.</p></HelpTip
+					topic="the NetBird default"><p>New hosts only.</p></HelpTip
 				></span
 			>
 			<Choice

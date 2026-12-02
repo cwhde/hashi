@@ -71,7 +71,7 @@ export function actionText(action: string): string {
 
 /** Who did it: every session is the one user. */
 export function actorText(actor: string): string {
-	if (actor.startsWith('session:')) return 'You';
+	if (actor.startsWith('session:')) return 'Admin';
 	return (
 		{ system: 'Hashi', console: 'Server console', anonymous: 'Unknown visitor' }[actor] ?? actor
 	);

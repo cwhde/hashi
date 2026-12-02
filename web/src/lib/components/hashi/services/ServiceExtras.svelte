@@ -31,16 +31,11 @@
 			<div class="space-y-1.5">
 				<Label for="sx-port">Public port</Label>
 				<Input id="sx-port" bind:value={publicPort} inputmode="numeric" class="max-w-32" required />
-				{#if publicPort}<p class="text-xs text-warn-text">
-						Opening a port is a high-risk change: it waits for your approval.
-					</p>{/if}
+				{#if publicPort}<p class="text-xs text-warn-text">Needs approval</p>{/if}
 			</div>
 			{#if kind === 'tcp'}
 				<div class="flex items-center justify-between gap-3">
-					<Label for="sx-proxy">Send the visitor's address with PROXY protocol</Label><Switch
-						id="sx-proxy"
-						bind:checked={proxy}
-					/>
+					<Label for="sx-proxy">PROXY protocol</Label><Switch id="sx-proxy" bind:checked={proxy} />
 				</div>
 			{/if}
 		{/if}

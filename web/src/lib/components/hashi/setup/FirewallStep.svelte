@@ -155,7 +155,7 @@
 			{/if}
 		{:else}
 			<p class="max-w-[62ch] text-md">
-				Forward the public ports on your router to <Mono>{host.internal_traefik_ip}</Mono>.
+				Router forwards to <Mono>{host.internal_traefik_ip}</Mono>.
 			</p>
 		{/if}
 	</section>
@@ -179,9 +179,7 @@
 	{#if step?.status === 'done' && host.edge_mode === 'managed'}
 		<section class="mt-8">
 			<h2 class="text-lg font-semibold">First apply</h2>
-			<p class="mt-1 mb-3 max-w-[70ch] text-md text-muted-foreground">
-				Rolls back by itself if Hashi can't log in again within 3 minutes.
-			</p>
+			<p class="mt-1 mb-3 max-w-[70ch] text-md text-muted-foreground">Rescue timer: 3 min</p>
 			{#if plan}
 				<PlanReview
 					title={plan.title}

@@ -623,7 +623,7 @@ func knownMiddlewares(ctx context.Context, q *db.Queries, s Service) error {
 	check := func(field string, ns []string) error {
 		for i, n := range ns {
 			if !f.Has(n) {
-				return invalid(fmt.Sprintf("%s[%d]", field, i), "%s is not defined in %s (Traefik → Your middlewares)", n, usermw.FileName)
+				return invalid(fmt.Sprintf("%s[%d]", field, i), "%s is not in %s", n, usermw.FileName)
 			}
 		}
 		return nil

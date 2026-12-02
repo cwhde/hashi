@@ -250,7 +250,7 @@ func (s *Server) TestCaptcha(ctx context.Context, _ gen.TestCaptchaRequestObject
 	}
 	secret, err := s.captchaSecret(ctx)
 	if errors.Is(err, sql.ErrNoRows) || c.SiteKey == "" || c.VerifyURL == "" {
-		return gen.TestCaptcha200JSONResponse{Ok: false, Message: "Set the site key, the secret key and the verify address first."}, nil
+		return gen.TestCaptcha200JSONResponse{Ok: false, Message: "Site key, secret key and verify address missing"}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -260,5 +260,5 @@ func (s *Server) TestCaptcha(ctx context.Context, _ gen.TestCaptchaRequestObject
 	if err := captcha.Test(tctx, http.DefaultClient, c.VerifyURL, c.SiteKey, secret); err != nil {
 		return gen.TestCaptcha200JSONResponse{Ok: false, Message: err.Error()}, nil
 	}
-	return gen.TestCaptcha200JSONResponse{Ok: true, Message: "Cap accepts the site key and secret key."}, nil
+	return gen.TestCaptcha200JSONResponse{Ok: true, Message: "Keys accepted"}, nil
 }

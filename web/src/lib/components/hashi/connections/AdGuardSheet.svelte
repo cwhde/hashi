@@ -22,8 +22,8 @@
 	onMount(() => void targetNames.load());
 
 	const modes: Record<string, string> = {
-		read_only: 'Read-only: only looks, changes nothing',
-		active: 'Active: Hashi manages its own rewrites',
+		read_only: 'Read-only',
+		active: 'Active',
 		disabled: 'Disabled: not contacted'
 	};
 	const blank = () => ({

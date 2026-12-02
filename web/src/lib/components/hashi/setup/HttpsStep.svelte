@@ -3,7 +3,6 @@
 	// page there sends the link's nonce back; Hashi accepts it only through its own Traefik and signs this browser in on
 	// the HTTPS address, where passkeys (step 9) work.
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import Mono from '#lib/components/hashi/Mono.svelte';
 	import { Check, CircleAlert, ExternalLink } from '@lucide/svelte';
 	import { api, problemText, type Schemas } from '#lib/api/client.ts';
 
@@ -42,17 +41,17 @@
 <section class="mt-6 rounded-3xl border bg-card p-6">
 	{#if step?.status === 'done' && here}
 		<p class="flex items-center gap-2 text-md">
-			<Check class="size-4 text-ok-text" />This page came through Hashi's Traefik over HTTPS.
+			<Check class="size-4 text-ok-text" />HTTPS through Traefik
 		</p>
 	{:else if step?.status === 'done'}
 		<p class="flex items-center gap-2 text-md">
-			<Check class="size-4 text-ok-text" />Done. Continue on <Mono>https://{admin}</Mono>.
+			<Check class="size-4 text-ok-text" />Done
 		</p>
 		<Button class="mt-4" onclick={open} disabled={busy}><ExternalLink />Open https://{admin}</Button
 		>
 	{:else}
 		<ul class="space-y-1.5 text-md text-muted-foreground">
-			<li>Your computer must reach the Traefik host and resolve {admin} to it.</li>
+			<li>{admin} must resolve to the Traefik host</li>
 		</ul>
 		<Button class="mt-4" onclick={open} disabled={busy}
 			><ExternalLink />{busy ? 'Opening…' : `Open https://${admin}`}</Button

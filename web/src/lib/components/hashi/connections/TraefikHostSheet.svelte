@@ -129,10 +129,7 @@
 				{#if key}<p>
 						The host says it is <Mono class="break-all">{key.fingerprint}</Mono>.
 					</p>{/if}
-				{#if otherMachine}<p role="status" class="text-warn-text">
-						This is not the key Hashi knows, so it is another machine: Hashi checks it and takes it
-						over again.
-					</p>{/if}
+				{#if otherMachine}<p role="status" class="text-warn-text">Another machine</p>{/if}
 			{/if}
 			{#if error}<p role="alert" class="text-bad-text">{error}</p>{/if}
 		</div>

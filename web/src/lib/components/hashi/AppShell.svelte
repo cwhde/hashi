@@ -345,9 +345,7 @@
 					class="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3 text-md"
 				>
 					<Lock class="size-4 text-warn-text" />
-					<span class="min-w-0 flex-1"
-						><span class="font-medium">Vault locked.</span> Syncs, scripts and notifications are paused.</span
-					>
+					<span class="min-w-0 flex-1"><span class="font-medium">Vault locked</span></span>
 					<Button size="sm" onclick={() => (unlockOpen = true)}><Fingerprint />Unlock</Button>
 				</div>
 			{/if}

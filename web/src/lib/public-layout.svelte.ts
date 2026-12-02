@@ -185,7 +185,7 @@ export class LayoutState implements DragHost {
 		this.again = false;
 		const stale = r.response?.status === 409;
 		this.error = stale
-			? 'The layout was changed elsewhere. This is the latest one; make your change again.'
+			? 'Changed elsewhere: reloaded'
 			: `Not saved: ${this.io.explain?.(r.error) ?? 'the server refused it'}. This is the saved layout.`;
 		this.last = null;
 		const fresh = await this.io.get().catch((): Answer => ({}));

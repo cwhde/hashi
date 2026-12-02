@@ -32,7 +32,7 @@ export const sourceText: Record<string, string> = {
 	hashi: 'Hashi',
 	adguard: 'AdGuard',
 	pulse: 'Pulse agent',
-	user: 'Your check'
+	user: 'Manual'
 };
 
 export const stateOrder: Record<string, number> = {

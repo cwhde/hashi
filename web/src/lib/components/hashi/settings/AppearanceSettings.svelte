@@ -33,13 +33,13 @@
 				})
 			);
 			theme.apply(a);
-		}, 'Saved. Your theme is in use here, on the public pages and in alert mails.');
+		}, 'Saved');
 	};
 	const useBuiltIn = async (id: ThemeId) => {
 		await saver.run(async () => {
 			await theme.save(id);
 			a = { ...a!, theme: id };
-		}, 'Switched back. Your custom theme stays saved.');
+		}, 'Switched back');
 	};
 	const solid = (on: boolean) => saver.run(() => theme.saveSolid(on), '');
 

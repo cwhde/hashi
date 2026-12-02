@@ -67,7 +67,7 @@ export function outcomeText(p: Plan): string {
 		case 'discarded':
 			return 'Discarded';
 		case 'superseded':
-			return p.result ? `Replaced: ${p.result}` : 'Replaced by a newer plan';
+			return 'Replaced';
 		default:
 			return p.status;
 	}

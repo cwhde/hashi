@@ -40,11 +40,7 @@
 {#if error}<p role="alert" class="mb-3 text-md text-bad-text">{error}</p>{/if}
 <Panel
 	title="Recent notifications"
-	description={!loaded
-		? ''
-		: target
-			? `Alerts go to ${target}.`
-			: 'No alerts are sent until you choose a provider.'}
+	description={!loaded ? '' : target ? `Alerts go to ${target}.` : 'No provider: no alerts'}
 >
 	{#snippet actions()}<Button variant="outline" size="sm" href="/settings?category=monitoring"
 			><Settings />Notification settings</Button

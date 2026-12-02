@@ -47,8 +47,8 @@ func csrfRefused() *Problem {
 }
 
 func reauthRequired() *Problem {
-	return &Problem{Type: "/problems/reauth-required", Title: "Confirm with your passkey", Status: http.StatusForbidden,
-		Detail: "This action needs a passkey confirmation from the last five minutes."}
+	return &Problem{Type: "/problems/reauth-required", Title: "Passkey needed", Status: http.StatusForbidden,
+		Detail: "Confirm with a passkey"}
 }
 
 func conflict(detail string) *Problem {
@@ -61,5 +61,5 @@ func notFound(detail string) *Problem {
 
 func vaultLocked() *Problem {
 	return &Problem{Type: "/problems/vault-locked", Title: "Vault locked", Status: http.StatusLocked,
-		Detail: "Secrets are locked until you unlock the vault with a passkey or the recovery key."}
+		Detail: "Vault locked"}
 }

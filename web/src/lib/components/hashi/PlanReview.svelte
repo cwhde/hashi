@@ -130,8 +130,8 @@
 	</ol>
 
 	{#if stakes.length}
-		<section class="border-t bg-warn/[0.04] px-4 py-3" aria-label="If you approve">
-			<h4 class="mb-1.5 text-md font-medium">If you approve</h4>
+		<section class="border-t bg-warn/[0.04] px-4 py-3" aria-label="Effects">
+			<h4 class="mb-1.5 text-md font-medium">Effects</h4>
 			<ul class="list-disc space-y-1 pl-5 text-md">
 				{#each stakes as line, i (i)}<li>{line}</li>{/each}
 			</ul>
@@ -153,7 +153,7 @@
 			class="flex flex-wrap items-center justify-end gap-2 border-t bg-surface-2/50 px-4 py-3"
 		>
 			<p class="mr-auto text-sm text-muted-foreground">
-				{#if risk === 'high'}Approving asks for your passkey.{:else}Will apply on the next sync.{/if}
+				{#if risk === 'high'}Passkey{:else}Next sync{/if}
 			</p>
 			<Button variant="ghost" size="sm">Discard</Button>
 			<Button size="sm">

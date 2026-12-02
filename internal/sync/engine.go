@@ -206,7 +206,7 @@ func (e *Engine) store(ctx context.Context, q *db.Queries, sub Subsystem, target
 		if open.Status == StatusApplying && approvedHigh == nil {
 			return "", ErrLocked
 		}
-		if err := e.finish(ctx, q, open.ID, StatusSuperseded, "replaced by a newer plan", ""); err != nil {
+		if err := e.finish(ctx, q, open.ID, StatusSuperseded, "", ""); err != nil {
 			return "", err
 		}
 	}

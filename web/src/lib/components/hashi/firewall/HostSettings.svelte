@@ -109,10 +109,7 @@
 		<span class="flex items-center gap-1"
 			><Label for="fs-drop">Block all other inbound connections</Label><HelpTip
 				topic="blocking other connections"
-				><p>
-					Without this, anything listening on the host, such as SSH or Proxmox, stays reachable from
-					the internet. The host access list and NetBird can still connect.
-				</p></HelpTip
+				><p>Off: SSH, Proxmox and the rest stay public.</p></HelpTip
 			></span
 		>
 		<Switch id="fs-drop" bind:checked={drop} />

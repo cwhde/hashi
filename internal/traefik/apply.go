@@ -153,7 +153,7 @@ func (d Diff) Items() []hsync.Item {
 	var items []hsync.Item
 	if d.InstallBinary {
 		it := hsync.Item{Action: hsync.ActionCreate, Object: "traefik binary", Risk: hsync.High,
-			After: raw(map[string]string{"version": Version}), Note: "download, verify the release checksum, upload"}
+			After: raw(map[string]string{"version": Version}), Note: "checksum verified"}
 		if d.InstalledVersion != "" {
 			it.Action, it.Before = hsync.ActionUpdate, raw(map[string]string{"version": d.InstalledVersion})
 		}
@@ -173,7 +173,7 @@ func (d Diff) Items() []hsync.Item {
 	}
 	for _, b := range d.Backup {
 		items = append(items, hsync.Item{Action: hsync.ActionCreate, Object: "backup " + b, Risk: hsync.High,
-			After: raw(map[string]string{"to": StateDir + "/backup/<time>/"}), Note: "existing configuration, kept before Hashi takes over"})
+			After: raw(map[string]string{"to": StateDir + "/backup/<time>/"}), Note: "backup"})
 	}
 	file := func(c FileChange, risk hsync.Risk) hsync.Item {
 		it := hsync.Item{Action: hsync.ActionCreate, Object: c.File.Path, Risk: risk,

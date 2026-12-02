@@ -82,13 +82,12 @@
 		const dom = e instanceof DOMException ? e.name : '';
 		if (at === 'confirm' && (dom === 'NotAllowedError' || dom === 'AbortError'))
 			return `No known passkey answered. Use one Hashi already has (${known}), not the new device: it holds nothing for Hashi yet.`;
-		if (at === 'create' && dom === 'InvalidStateError')
-			return 'This device already holds a passkey for Hashi. Pick it in the vault list instead, or use another device.';
+		if (at === 'create' && dom === 'InvalidStateError') return 'Already a passkey for Hashi';
 		if (at === 'create' && (dom === 'NotAllowedError' || dom === 'AbortError'))
 			return 'The prompt was closed before a passkey was created. Nothing was saved; try again.';
 		if (at === 'link' && (dom === 'NotAllowedError' || dom === 'AbortError'))
 			return `The prompt was closed, or a different device answered. Use ${linkName()}.`;
-		return e instanceof Error ? e.message : 'That step failed. Nothing was changed.';
+		return e instanceof Error ? e.message : 'Failed, nothing changed';
 	}
 
 	async function act(at: Step, f: () => Promise<void>) {
@@ -149,14 +148,12 @@
 
 	const copy: Record<Exclude<Step, 'choose' | 'done'>, { title: string; body: () => string }> = {
 		confirm: {
-			title: 'Confirm it’s you',
-			body: () =>
-				`Use a passkey Hashi already knows: ${known}. Not the new device yet, it holds nothing for Hashi.`
+			title: 'Confirm',
+			body: () => `Known passkey: ${known}`
 		},
 		create: {
 			title: 'Create the passkey on the new device',
-			body: () =>
-				'Your browser or password manager asks where to save it. For a USB security key pick “security key” or “another device”, then touch the key and enter its PIN.'
+			body: () => ''
 		},
 		link: {
 			title: 'Let it unlock the vault',
@@ -203,9 +200,7 @@
 				</label>
 			</fieldset>
 			{#if purpose === 'vault'}
-				<p class="text-xs text-muted-foreground">
-					Passkeys kept in a password manager often can’t unlock the vault.
-				</p>
+				<p class="text-xs text-muted-foreground">Password managers often can’t</p>
 			{/if}
 			<Dialog.Footer>
 				<Button variant="ghost" onclick={() => (open = false)}>Cancel</Button>
@@ -265,9 +260,9 @@
 								>
 							</p>
 							{#if st !== 'done'}
-								<p class="text-muted-foreground">{copy[s].body()}</p>
+								{#if copy[s].body()}<p class="text-muted-foreground">{copy[s].body()}</p>{/if}
 							{:else if s === 'confirm'}
-								<p class="text-muted-foreground">Confirmed.</p>
+								<p class="text-muted-foreground">Confirmed</p>
 							{:else if s === 'create' && created}
 								<p class="text-muted-foreground">
 									“{created.name}” created
@@ -296,7 +291,7 @@
 
 			{#if step === 'done'}
 				<p role="status" class="rounded-[10px] bg-surface-2 px-3 py-2.5 text-md text-ok-text">
-					{#if linked}{linked} can unlock the vault now.{:else}Passkey added. You can sign in with “{created?.name}”.{/if}
+					{#if linked}{linked} unlocks the vault{:else}“{created?.name}” added{/if}
 				</p>
 			{/if}
 			<Dialog.Footer>

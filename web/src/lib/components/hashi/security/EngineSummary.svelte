@@ -75,7 +75,7 @@
 				{
 					label: 'Attempts before a ban',
 					boxes: [{ key: 'challenge_max_failed', unit: 'attempts' }],
-					note: 'Never within a minute of the challenge'
+					note: 'Not in the first minute'
 				},
 				{
 					label: 'CAPTCHA pass lasts',
@@ -110,7 +110,7 @@
 				{
 					label: 'Permanent after',
 					boxes: [{ key: 'ban_permanent_after', unit: 'bans' }],
-					note: 'Leave at 0 to never ban permanently'
+					note: '0 = never'
 				},
 				{
 					label: 'Forget one offence after',
@@ -149,14 +149,8 @@
 		<div class="space-y-4">
 			<Panel title="Abuse engine">
 				{#snippet help()}<HelpTip topic="the abuse engine"
-						><p>
-							Addresses in the firewall's allow list and signed-in users never trigger the request
-							limit.
-						</p>
-						<p>
-							Error answers are the 4xx answers an address gets, including for names no service has.
-							Scanners collect many; people using their apps collect a few.
-						</p></HelpTip
+						><p>Never limited: allow list, signed-in users.</p>
+						<p>Error answers: 4xx, unknown names included.</p></HelpTip
 					>{/snippet}
 				{#snippet actions()}<Button size="sm" variant="outline" onclick={() => (form = { ...e! })}
 						><Pencil />Edit</Button

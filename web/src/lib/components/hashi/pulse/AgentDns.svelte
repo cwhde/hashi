@@ -52,8 +52,7 @@
 		const r = await api.POST('/api/settings/internal-agent-dns/apply-sync');
 		busy = false;
 		if (r.error) error = problemText(r.error);
-		else
-			notice = 'Planned. Active AdGuard connections are up to date; removals wait under Changes.';
+		else notice = 'Planned';
 	}
 	const modes = {
 		selected: "The agent's selected address",

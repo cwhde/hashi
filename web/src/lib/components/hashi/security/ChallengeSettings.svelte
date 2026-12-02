@@ -74,7 +74,7 @@
 	const createKey = () =>
 		run(async () => {
 			take(await withReauth(() => api.POST('/api/security/captcha/key')));
-			note = 'Cap created a site key for Hashi; its secret is in the vault.';
+			note = 'Site key created';
 		});
 	const save = () =>
 		run(async () => {
@@ -83,9 +83,7 @@
 			const res = await withReauth(() => api.PUT('/api/security/captcha/settings', { body }));
 			take(res.settings);
 			const waiting = res.plans.filter((p) => p.status === 'pending').length;
-			note = waiting
-				? `Saved. ${waiting} change${waiting === 1 ? '' : 's'} wait under Pending changes.`
-				: 'Saved.';
+			note = waiting ? `Saved · ${waiting} pending` : 'Saved';
 		});
 	const test = () =>
 		run(async () => {
@@ -103,12 +101,9 @@
 	<div class="min-w-0">
 		<Panel title="Cap challenge">
 			{#snippet help()}<HelpTip topic="the challenge"
-					><p>
-						Too many requests from one address send its browser to the challenge page; ignoring it
-						leads to a ban.
-					</p>
-					<p>Solving ends the challenge but leaves the counters alone.</p>
-					<p>Signed-in users and addresses in the firewall allow list never see it.</p></HelpTip
+					><p>Too many requests: challenge. Ignored: ban.</p>
+					<p>Solving keeps the counters.</p>
+					<p>Never: signed-in users, allow list.</p></HelpTip
 				>{/snippet}
 			<div class="space-y-3">
 				<div class="flex items-center justify-between gap-3">

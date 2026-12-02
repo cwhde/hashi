@@ -163,11 +163,11 @@ func sectionRules(save, family string, t Takeover, items *[]hsync.Item) (remove,
 		slices.Sort(keys)
 		for _, k := range keys {
 			*items = append(*items, hsync.Item{Action: hsync.ActionDelete, Object: family + " " + table + ": " + k, Risk: hsync.High,
-				Before: raw(map[string]int{"copies": copies[k]}), Note: "old firewall script; restored if the apply is not confirmed"})
+				Before: raw(map[string]int{"copies": copies[k]}), Note: "old firewall script"})
 		}
 		for _, c := range chains {
 			*items = append(*items, hsync.Item{Action: hsync.ActionDelete, Object: family + " " + table + ": chain " + c, Risk: hsync.High,
-				Note: "old firewall script; restored if the apply is not confirmed"})
+				Note: "old firewall script"})
 		}
 	}
 	return rm.String(), rs.String()
@@ -235,7 +235,7 @@ func ObserveTakeover(ctx context.Context, h Host, t Takeover) (*TakeoverPlan, er
 				if f[0] == "create" {
 					p.IPSets = append(p.IPSets, f[1])
 					p.items = append(p.items, hsync.Item{Action: hsync.ActionDelete, Object: "ipset " + f[1], Risk: hsync.High,
-						Note: "old firewall script; restored if the apply is not confirmed"})
+						Note: "old firewall script"})
 				}
 			}
 		}
@@ -251,7 +251,7 @@ func ObserveTakeover(ctx context.Context, h Host, t Takeover) (*TakeoverPlan, er
 			p.CrontabNew, p.CronRemoved = cronFilter(p.Crontab, t.CronMatch)
 			for _, l := range p.CronRemoved {
 				p.items = append(p.items, hsync.Item{Action: hsync.ActionDelete, Object: "root crontab: " + l, Risk: hsync.High,
-					Note: "old firewall script; restored if the apply is not confirmed"})
+					Note: "old firewall script"})
 			}
 		}
 		for _, path := range t.CronFiles {
@@ -269,7 +269,7 @@ func ObserveTakeover(ctx context.Context, h Host, t Takeover) (*TakeoverPlan, er
 			p.Files = append(p.Files, takeoverFile{Path: path, Old: b, New: []byte(kept), Removed: removed})
 			for _, l := range removed {
 				p.items = append(p.items, hsync.Item{Action: hsync.ActionDelete, Object: path + ": " + l, Risk: hsync.High,
-					Note: "old firewall script; restored if the apply is not confirmed"})
+					Note: "old firewall script"})
 			}
 		}
 	}

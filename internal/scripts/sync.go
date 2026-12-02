@@ -326,7 +326,7 @@ func (x sub) Apply(ctx context.Context, hostID string, items []hsync.Item) (stri
 	if err := verify(ctx, h, man); err != nil {
 		return "", err
 	}
-	return words.Count(len(items), "script change", "script changes") + " applied", nil
+	return words.Count(len(items), "change", "changes"), nil
 }
 
 // removeAfterDisable stops and disables the timers first, then removes the files, so a schedule never fires a removed

@@ -57,7 +57,7 @@
 				{#each ['user', 'system', 'feed', 'dynamic'] as const as kind (kind)}
 					{@const group = shown.filter((s) => s.kind === kind)}
 					{#if group.length}
-						<Command.Group heading={kind === 'user' ? 'Your sets' : kindLabel[kind]}>
+						<Command.Group heading={kind === 'user' ? 'Own' : kindLabel[kind]}>
 							{#each group as s (s.id)}
 								{@const blocked = addressOnly && !s.address_set}
 								<Command.Item

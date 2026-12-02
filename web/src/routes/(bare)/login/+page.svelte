@@ -63,11 +63,11 @@
 		>
 		<h1 class="mt-6 text-title font-semibold">Sign in to Hashi</h1>
 		{#if page.url.searchParams.has('ended') && !failed}
-			<p role="status" class="mt-2 text-md text-muted-foreground">Your session ended.</p>
+			<p role="status" class="mt-2 text-md text-muted-foreground">Session ended</p>
 		{/if}
 		{#if !supported}
 			<p class="mt-5 w-full rounded-xl border border-warn/30 bg-warn/10 p-3 text-md text-warn-text">
-				Passkeys need HTTPS and a current browser.
+				Needs HTTPS and a current browser
 			</p>
 		{/if}
 		{#if failed}
@@ -79,7 +79,7 @@
 			</p>
 		{/if}
 		<Button class="mt-8 h-11 w-full" onclick={signIn} disabled={busy || !supported}
-			><Fingerprint />{busy ? 'Waiting for your passkey…' : 'Sign in with a passkey'}</Button
+			><Fingerprint />{busy ? 'Waiting for passkey…' : 'Sign in with a passkey'}</Button
 		>
 		<details class="group mt-6 text-sm text-muted-foreground">
 			<summary

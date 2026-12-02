@@ -269,7 +269,6 @@
 		role="alert"
 		class="mt-5 max-w-[62ch] rounded-2xl border border-bad/30 bg-bad/10 p-4 text-md text-bad-text"
 	>
-		Connection stopped. A different key can mean the wrong machine or an interception. Check the
-		address and try again.
+		Key mismatch: stopped
 	</p>
 {/if}

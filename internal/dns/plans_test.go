@@ -89,7 +89,7 @@ func TestManualEntryLifecycle(t *testing.T) {
 		t.Fatalf("record %+v", rec)
 	}
 	p := f.auto(t, dns.SubsystemRecords)
-	if p.Status != hsync.StatusApplied || len(p.Items) != 1 || p.Items[0].Action != "create" || !strings.Contains(p.Result, "verified") {
+	if p.Status != hsync.StatusApplied || len(p.Items) != 1 || p.Items[0].Action != "create" || !strings.Contains(p.Result, "created") {
 		t.Fatalf("plan %+v", p)
 	}
 	vals, gotTTL, labels, ok := f.sim.RRSet("100001", "_hashi-test", "A")

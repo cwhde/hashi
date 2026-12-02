@@ -561,9 +561,7 @@
 	<AlertDialog.Content>
 		<AlertDialog.Header>
 			<AlertDialog.Title>Delete {s?.slug}?</AlertDialog.Title>
-			<AlertDialog.Description
-				>Nothing uses it. Its items are deleted with it; this cannot be undone.</AlertDialog.Description
-			>
+			<AlertDialog.Description>Permanent</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>

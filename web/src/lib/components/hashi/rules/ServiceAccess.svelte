@@ -73,7 +73,7 @@
 		adopt(r.data.access);
 		trace = null;
 		if (r.data.plans.length) {
-			notice = 'Saved. Traefik has a new plan for when Hashi is unreachable.';
+			notice = 'Saved';
 			await pendingPlans.refresh();
 		}
 	}
@@ -125,9 +125,7 @@
 		<Panel
 			flush
 			title="This service's rules"
-			description={access.editable
-				? undefined
-				: 'The Hashi admin page has its own passkey login, so rules never apply to it.'}
+			description={access.editable ? undefined : 'Passkey login only'}
 		>
 			{#snippet actions()}
 				{#if access?.editable}

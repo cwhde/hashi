@@ -32,7 +32,7 @@
 				if (!r.data) throw r.error;
 				m = r.data;
 			},
-			'Saved. Checks that exist keep their own values.',
+			'Saved · for new checks',
 			draft
 		);
 </script>

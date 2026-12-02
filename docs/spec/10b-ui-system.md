@@ -59,7 +59,7 @@ first paint. `dark:` variants follow `data-mode`, not the OS.
 | `/services` | Services | Filterable dense table (service, kind, target, access summary, 60-min strip, status, row menu); add-service drawer |
 | `/services/{id}` | Service | Summary strip + tabs: Routing (domain, upstream address set, advanced routes), Access (root rule set editor, attached rule sets, default fallback, flattened list with Stage A on top, "try a request"), WAF (mode per path, exclusions), Monitoring, Rendered config. L4 services: Routing, Monitoring, Rendered config |
 | `/dns` | DNS | Tabs: Records (inline row editor, show generated, protected NS/SOA), Import (leave/import/remove per RRSet), AdGuard rewrites per instance, Internal agent names |
-| `/traefik` | Traefik | Tabs: Hosts (version, update available, generated files and drift), Your middlewares (YAML editor + found names), Certificates |
+| `/traefik` | Traefik | Tabs: Hosts (version, update available, generated files and drift), Middlewares (YAML editor + found names), Certificates |
 | `/firewall` | Firewall hosts | Global policy panel (IP sets bound to allow and to block, folded range counts, carve-out warnings); host panels (mode, subnets, ports, NetBird, host link, last apply, strip); external-NAT hosts show router port-forward instructions |
 | `/firewall/{id}` | Firewall host | Rescue path, NetBird, host link state; tabs: Ports (with conflicts), Host access (IP sets), Kernel sets (sizes, staging now, meter thresholds), Live ruleset (all tables, Hashi's highlighted), Generated (rendered nft JSON) |
 | `/pulse` | Pulse | Agents table (main/public IP, reachability, freshness); each name opens the agent |

@@ -56,9 +56,7 @@
 		</div>
 	{/if}
 	<p>
-		Forward the public ports on your router to <Mono
-			>{host.internal_traefik_ip || 'its Traefik'}</Mono
-		>.
+		Router forwards to <Mono>{host.internal_traefik_ip || 'its Traefik'}</Mono>.
 	</p>
 	<Button type="submit" size="sm" disabled={busy || !changed}>Save</Button>
 </form>

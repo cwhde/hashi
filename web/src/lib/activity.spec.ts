@@ -16,7 +16,7 @@ describe('activity wording (bug 129)', () => {
 		expect(actionText('widget.thing_done')).toBe('Widget thing done');
 	});
 	it('says who did it', () => {
-		expect(actorText('session:413fd30303b5')).toBe('You');
+		expect(actorText('session:413fd30303b5')).toBe('Admin');
 		expect(actorText('system')).toBe('Hashi');
 		expect(actorText('console')).toBe('Server console');
 		expect(actorText('anonymous')).toBe('Unknown visitor');

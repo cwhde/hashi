@@ -68,9 +68,7 @@
 	<Dialog.Content class="sm:max-w-md">
 		<Dialog.Header>
 			<Dialog.Title>Counters for <span class="font-mono">{shown}</span></Dialog.Title>
-			<Dialog.Description
-				>A running ban keeps its end time; the new ban counter applies to the next ban.</Dialog.Description
-			>
+			<Dialog.Description>Applies from the next ban</Dialog.Description>
 		</Dialog.Header>
 		<form class="grid gap-4" onsubmit={save}>
 			<div class="grid grid-cols-2 gap-3">

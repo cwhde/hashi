@@ -15,9 +15,9 @@ export const kindLabel: Record<IPSet['kind'], string> = {
 
 export const lockReason: Record<IPSet['kind'], string> = {
 	user: '',
-	system: 'Maintained by Hashi. You can use it anywhere but not change it.',
-	feed: 'Owned by the feed: updated on every fetch. Change the feed settings instead.',
-	dynamic: 'Filled by the abuse engine. You can remove entries or add one with a duration.'
+	system: 'Maintained by Hashi',
+	feed: 'Owned by the feed',
+	dynamic: 'Filled by the abuse engine'
 };
 
 /** The item's value in its natural form (address, prefix, name, host or set id). */

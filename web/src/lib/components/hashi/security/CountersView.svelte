@@ -161,12 +161,9 @@
 			/>
 		</div>
 		<HelpTip topic="counters"
-			><p>
-				The ban counter sets the length of the next ban; the challenge counter is for information.
-			</p>
-			<p>Each drops by one per quiet period without a new ban or challenge.</p>
-			<p>Solving a CAPTCHA resets neither.</p></HelpTip
-		>
+			><p>Ban counter: next ban's length. Challenge counter: info.</p>
+			<p>−1 per quiet period.</p>
+		</HelpTip>
 		<ToggleGroup.Root
 			type="single"
 			bind:value={view}
@@ -352,10 +349,7 @@
 	<Dialog.Content class="sm:max-w-md">
 		<Dialog.Header>
 			<Dialog.Title>Reset counters of {selected.length || total} addresses?</Dialog.Title>
-			<Dialog.Description
-				>Both counters go to 0. Running bans and challenges stay as they are; the next ban starts
-				again at the shortest length.</Dialog.Description
-			>
+			<Dialog.Description>Running bans stay</Dialog.Description>
 		</Dialog.Header>
 		<Dialog.Footer>
 			<Button variant="ghost" onclick={() => (bulkOpen = false)}>Cancel</Button>

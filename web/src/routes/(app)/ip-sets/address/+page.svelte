@@ -92,13 +92,13 @@
 				const held = r.counters.state;
 				done = r.created
 					? ban
-						? `${who} is banned.`
-						: `${who} gets the challenge page now.`
+						? `${who} banned`
+						: `${who} challenged`
 					: held === 'banned'
 						? `${who} is already banned.`
 						: held === 'challenged' && !ban
 							? `${who} is already challenged.`
-							: `Not ${ban ? 'banned' : 'challenged'}: ${who} is in an allowed set.`;
+							: `${who} is allowed`;
 			}
 		);
 		busy = false;
@@ -115,9 +115,7 @@
 			})
 		);
 		busy = false;
-		outcome =
-			err ??
-			(was === 'banned' ? `The ban on ${a} is lifted.` : `The challenge for ${a} has ended.`);
+		outcome = err ?? (was === 'banned' ? `Ban lifted` : `Challenge ended`);
 		if (!err) await load(a).catch(() => {});
 	}
 	const sev = { info: 'ok', warning: 'warn', critical: 'bad' } as const;
@@ -456,7 +454,7 @@
 						{#if newSet.slug && !slugOk(newSet.slug)}<p class="text-sm text-bad-text">
 								{slugTaken(newSet.slug)
 									? 'Another set already uses this name.'
-									: 'Up to 63 lowercase letters, digits and dashes, starting and ending with a letter or digit.'}
+									: 'a–z, 0–9, dashes; max 63'}
 							</p>{/if}
 					</div>
 					<div class="space-y-1.5">

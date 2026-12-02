@@ -530,7 +530,7 @@ func keyInstallError(err error) error {
 	case errors.Is(err, sshx.ErrInstall):
 		return invalid(strings.TrimPrefix(err.Error(), sshx.ErrInstall.Error()+": "))
 	case errors.Is(err, sshx.ErrHostKeyMismatch):
-		return conflict("The host presented another key than the one you confirmed. Check the address and read the key again.")
+		return conflict("Key mismatch: stopped")
 	}
 	return providerFailed("Could not reach the host: " + err.Error())
 }

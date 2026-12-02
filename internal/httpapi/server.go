@@ -132,7 +132,7 @@ func (s *Server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	}
 	s.Log.Error("request failed", "method", r.Method, "path", r.URL.Path, "err", err)
 	writeProblem(w, &Problem{Type: "/problems/internal", Title: "Internal error", Status: http.StatusInternalServerError,
-		Detail: "Hashi could not complete the request; nothing was changed. See the log for details."})
+		Detail: "Failed, nothing changed · see the log"})
 }
 
 func (s *Server) now() time.Time { return s.Sessions.Now() }

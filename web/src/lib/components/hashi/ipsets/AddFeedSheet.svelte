@@ -176,8 +176,8 @@
 					{#if preview}
 						<div class="space-y-2 rounded-lg bg-surface-2 p-3">
 							<p>
-								{preview.count.toLocaleString()} entries, {preview.rejected} not taken, {preview.ignored}
-								comment lines.
+								{preview.count.toLocaleString()} entries · {preview.rejected} rejected · {preview.ignored}
+								comments
 							</p>
 							{#if preview.sample.length}<p class="text-muted-foreground">
 									First: <Mono>{preview.sample.slice(0, 5).join(', ')}</Mono>

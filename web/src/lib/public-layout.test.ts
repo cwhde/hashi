@@ -224,7 +224,7 @@ describe('saving and undo', () => {
 		await vi.waitFor(() => expect(io.get).toHaveBeenCalled());
 		await settle();
 		expect(order(s)).toBe('Media:abc Home:de Other:f');
-		expect(s.error).toMatch(/changed elsewhere/);
+		expect(s.error).toMatch(/Changed elsewhere/);
 		expect(s.last).toBeNull();
 	});
 

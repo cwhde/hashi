@@ -460,7 +460,7 @@
 {#if d}<ConfirmDelete
 		bind:open={confirming}
 		title="Delete {d.endpoint.name}?"
-		body="The check and all its history are deleted; this cannot be undone."
+		body="History too · permanent"
 		verb="Delete check"
 		onconfirm={remove}
 	/>{/if}

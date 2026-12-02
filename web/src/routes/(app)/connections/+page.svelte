@@ -180,7 +180,7 @@
 						danger: true,
 						confirm: {
 							title: `Remove ${c.name}?`,
-							body: 'Hashi stops managing this Traefik host. Nothing on the host changes: its services, files and certificates stay.',
+							body: 'The host stays as it is',
 							verb: 'Remove host'
 						},
 						run: () =>
@@ -244,7 +244,7 @@
 									danger: true,
 									confirm: {
 										title: `Revoke ${a.name}?`,
-										body: 'Its token stops working, and whatever follows this agent resolves to nothing until it has a new token.',
+										body: 'Token stops working',
 										verb: 'Revoke agent'
 									},
 									run: () =>
@@ -263,7 +263,7 @@
 						danger: true,
 						confirm: {
 							title: `Remove ${a.name}?`,
-							body: 'The agent and its addresses are deleted; this cannot be undone. Hashi refuses while something still uses it.',
+							body: 'Permanent',
 							verb: 'Remove agent'
 						},
 						run: () =>
@@ -310,7 +310,7 @@
 						danger: true,
 						confirm: {
 							title: `Remove ${c.name}?`,
-							body: 'Hashi forgets this AdGuard instance. Its rewrites stay on the instance.',
+							body: 'Its rewrites stay',
 							verb: 'Remove connection'
 						},
 						run: () =>
@@ -341,7 +341,7 @@
 						danger: true,
 						confirm: {
 							title: `Remove ${p.name}?`,
-							body: 'Its edge sessions end, and rules that name it refuse everyone. Hashi refuses while a rule names it.',
+							body: 'Its sessions end',
 							verb: 'Remove provider'
 						},
 						run: () =>
@@ -368,7 +368,7 @@
 								geo.error ||
 								(geo.databases.length
 									? geo.databases.map((d) => d.edition).join(', ')
-									: 'Rules with countries match nobody until it is set up.'),
+									: 'Not set up'),
 							bad: !!geo.error,
 							health: geo.error
 								? 'down'

@@ -102,7 +102,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('button', { name: 'Save and continue' }).click();
 
 	// Step 3: DNS provider against the recorded Hetzner fixtures. A bad token stores nothing and says why.
-	await expect(page.getByRole('heading', { name: 'Connect your DNS provider' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'DNS provider' })).toBeVisible();
 	await page.getByLabel('API token').fill('not-a-token');
 	await page.getByRole('button', { name: 'Check read-only' }).click();
 	await expect(page.getByRole('alert')).toContainText('token');
@@ -164,7 +164,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(page.getByTestId('host-key')).toContainText('SHA256:');
 	await expect(page.getByText('ssh_host_ed25519_key.pub')).toBeVisible(); // the file for the shown key type
 	await page.getByRole('button', { name: "It doesn't match" }).click();
-	await expect(page.getByRole('alert')).toContainText('Connection stopped');
+	await expect(page.getByRole('alert')).toContainText('Key mismatch');
 	await page.getByRole('button', { name: 'Read the host key' }).click();
 	await page.getByRole('button', { name: 'It matches, pin it' }).click();
 	const checks = page.getByRole('list', { name: 'Checks' });
@@ -220,7 +220,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	// Step 7: the Hashi admin service; its deeper name re-issues the certificate first, then the plan is shown.
 	await expect(page.getByRole('heading', { name: 'Publish Hashi' })).toBeVisible();
 	await page.getByRole('button', { name: 'Prepare' }).click();
-	await expect(page.getByText(/Certificate: Applied · issued example.com \(3 names/)).toBeVisible();
+	await expect(page.getByText(/Certificate: Applied · issued example.com · 3 names/)).toBeVisible();
 	await expect(page.getByText('10-hashi-http-services.yml')).toBeVisible();
 	await page.getByRole('button', { name: 'Approve and run' }).click();
 	// Opening ports 80/443 is the step's last part: it stays open until approved (step 8 needs them).
@@ -342,7 +342,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(page.getByRole('button', { name: 'Save · creates a plan' })).toBeDisabled();
 	await page.getByLabel('TTL (seconds)').fill('');
 	await page.getByRole('button', { name: 'Save · creates a plan' }).click();
-	await expect(page.getByRole('status')).toContainText('1 created, verified');
+	await expect(page.getByRole('status')).toContainText('1 created');
 	const entry = records.getByRole('row', { name: /^_hashi-test A / });
 	await expect(entry).toContainText('user');
 	await expect(entry).toContainText('192.0.2.10');
@@ -353,7 +353,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	// Deleting it is high risk: it waits on Pending changes until approved with the passkey.
 	await page.getByRole('button', { name: 'Edit _hashi-test A' }).click();
 	await page.getByRole('button', { name: 'Delete record' }).click();
-	await expect(page.getByRole('status')).toContainText('needs your approval');
+	await expect(page.getByRole('status')).toContainText('pending');
 	await expect(page.getByRole('link', { name: /1 pending change/ })).toBeVisible();
 	// The count is there on a fresh load too, without navigating anywhere first.
 	await page.reload();
@@ -364,7 +364,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByLabel('Values', { exact: true }).fill('192.0.2.11');
 	await page.getByRole('button', { name: 'Save · creates a plan' }).click();
 	await expect(page.getByRole('status')).toContainText(
-		'b._hashi-test A saved. Applied · 1 created, verified'
+		'b._hashi-test A saved · Applied · 1 created'
 	);
 	// Bug 151: while the plans load, Recent runs claims nothing; "No plan has finished yet" only once loaded.
 	let releasePlans = () => {};
@@ -376,13 +376,13 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('link', { name: /1 pending change/ }).click();
 	await expect(page).toHaveURL(/\/changes$/);
 	await expect(page.getByRole('heading', { name: 'Recent runs' })).toBeVisible();
-	await expect(page.getByText('No plan has finished yet.')).toHaveCount(0);
+	await expect(page.getByText('None yet')).toHaveCount(0);
 	releasePlans();
 	await page.unroute('**/api/sync/plans');
 	await expect(page.getByText('Delete DNS records in example.com')).toBeVisible();
 	await expect(page.getByText('192.0.2.10  TTL zone')).toBeVisible();
 	await page.getByRole('button', { name: 'Approve and apply' }).click();
-	await expect(page.getByRole('status')).toContainText('1 deleted, verified');
+	await expect(page.getByRole('status')).toContainText('1 deleted');
 	await expect(page.getByText('Nothing waiting')).toBeVisible();
 	await page.getByRole('link', { name: 'DNS' }).first().click();
 	await expect(records.getByRole('row', { name: /^_hashi-test A / })).toHaveCount(0);
@@ -396,7 +396,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(files).toContainText('example.com.crt');
 	await expect(files).not.toContainText('example.com.key'); // key hashes stay out of the database
 	await page.getByRole('button', { name: 'Check and sync' }).click();
-	await expect(page.getByRole('status')).toContainText('edge already matches');
+	await expect(page.getByRole('status')).toContainText('edge: no changes');
 	await page.getByRole('tab', { name: 'Certificates' }).click();
 	await expect(page).toHaveURL(/\?tab=certificates$/);
 	const certs = page.getByRole('list', { name: 'Certificates' });
@@ -423,7 +423,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByLabel('Address').fill('192.0.2.20');
 	await page.getByLabel('Port').fill('8080');
 	await page.getByRole('button', { name: 'Save and publish' }).click();
-	await expect(page.getByRole('status')).toContainText('applied on 1 Traefik host');
+	await expect(page.getByRole('status')).toContainText('1 Traefik host');
 	await page.getByRole('link', { name: /^Search/ }).click();
 	await expect(page).toHaveURL(/\/services\/[0-9A-Z]+$/);
 	await page.getByLabel('Advanced routes').click();
@@ -432,11 +432,11 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByLabel('Rewrite', { exact: true }).click();
 	await page.getByRole('option', { name: 'strip prefix' }).click();
 	await page.getByRole('button', { name: 'Save and publish' }).click();
-	await expect(page.getByRole('status')).toContainText('applied on 1 Traefik host');
+	await expect(page.getByRole('status')).toContainText('1 Traefik host');
 	await page.getByRole('tab', { name: 'Rendered config' }).click();
 	await expect(page.getByText(/stripPrefix/)).toBeVisible();
 	await page.getByRole('button', { name: 'Turn off' }).click();
-	await expect(page.getByRole('status')).toContainText('applied on 1 Traefik host');
+	await expect(page.getByRole('status')).toContainText('1 Traefik host');
 	await expect(page.getByText('Off', { exact: true })).toBeVisible();
 	// Bug 78: the rendered config of an Off service doesn't claim to be on every host.
 	await expect(page.getByText('On every Traefik host')).toHaveCount(0);
@@ -530,12 +530,12 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	// credential (Hashi sends existing ones as exclusions), so a second, USB one is attached.
 	await page.getByRole('button', { name: 'Add passkey' }).click();
 	const add = page.getByRole('dialog', { name: 'Add a passkey' });
-	await expect(add.getByText('Confirm it’s you')).toBeVisible();
+	await expect(add.getByText('Confirm (current step)')).toBeVisible();
 	await add.getByLabel('Name').fill('Second key');
 	const confirmStep = add.getByRole('button', { name: 'Confirm with a known passkey' });
 	if (await confirmStep.isVisible()) await confirmStep.click();
 	await add.getByRole('button', { name: 'Create passkey' }).click();
-	await expect(add.getByRole('alert')).toContainText('already holds a passkey');
+	await expect(add.getByRole('alert')).toContainText('Already a passkey');
 	const removeUsb = await virtualAuthenticator(page, 'usb');
 	await add.getByRole('button', { name: 'Create passkey' }).click();
 	await expect(add.getByText('“Second key” created')).toBeVisible();
@@ -544,7 +544,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.screenshot({ path: 'test-results/visual/passkey-add-steps-phone.png' });
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await add.getByRole('button', { name: 'Link Second key' }).click();
-	await expect(add.getByRole('status')).toHaveText('Second key can unlock the vault now.');
+	await expect(add.getByRole('status')).toHaveText('Second key unlocks the vault');
 	await add.getByRole('button', { name: 'Done' }).click();
 	await expect(page.getByText('Second key').first()).toBeVisible();
 
@@ -568,7 +568,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByLabel('Port', { exact: true }).fill('19132');
 	await page.getByLabel('Public port').fill('19132');
 	await page.getByRole('button', { name: 'Save and publish' }).click();
-	await expect(page.getByRole('status')).toContainText('need your approval');
+	await expect(page.getByRole('status')).toContainText('pending');
 	// A home server behind a router: no SSH, public traffic enters through edge-a, its own network.
 	// Every outside system is added on Connections (bug 24).
 	await page.goto(`${state.baseURL}/connections`);
@@ -659,7 +659,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	// Notifications: no provider yet; the page explains it. Sent alerts are history, so they live under Activity (bug 39).
 	await page.goto(`${state.baseURL}/activity`);
 	await page.getByRole('tab', { name: 'Alerts sent' }).click();
-	await expect(page.getByText('No alerts are sent until you choose a provider.')).toBeVisible();
+	await expect(page.getByText('No provider: no alerts')).toBeVisible();
 	await page.getByRole('link', { name: 'Notification settings' }).click();
 	await expect(page.getByText('No providers yet.')).toBeVisible();
 
@@ -877,7 +877,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(page.getByRole('tab', { name: 'Monitoring' })).toHaveCount(0);
 	await expect(page.getByText('Checks', { exact: true })).toBeVisible();
 	await page.getByRole('tab', { name: 'Traffic' }).click();
-	await page.getByRole('radio', { name: /A name you choose/ }).click();
+	await page.getByRole('radio', { name: /^Custom/ }).click();
 	await page.getByLabel('Name sent to the app').fill('guarded.internal.example');
 	await page.getByRole('switch', { name: /X-Real-IP/ }).click();
 	await page.getByRole('button', { name: 'Add header' }).first().click();
@@ -944,9 +944,9 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByLabel('Search counters').fill('');
 	await expect(page.getByRole('row', { name: /198\.51\.100\.77/ })).toContainText('banned');
 	// Bug 93: a concept is explained behind its help icon, not in a paragraph on the page (10c §4.7).
-	await expect(page.getByText('Solving a CAPTCHA resets neither.')).toHaveCount(0);
+	await expect(page.getByText('−1 per quiet period.')).toHaveCount(0);
 	await page.getByRole('button', { name: 'About counters' }).click();
-	await expect(page.getByText('Solving a CAPTCHA resets neither.')).toBeVisible();
+	await expect(page.getByText('−1 per quiet period.')).toBeVisible();
 	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: 'Actions for 198.51.100.77' }).click();
 	await page.getByRole('menuitem', { name: 'Lift the ban' }).click();
@@ -982,16 +982,14 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	).toContainText('4');
 	await expect(page.getByRole('list', { name: 'Recent events' })).toContainText('Banned');
 	await page.getByRole('button', { name: 'Challenge now' }).click();
-	await expect(page.getByRole('status')).toContainText('gets the challenge page now');
+	await expect(page.getByRole('status')).toContainText('challenged');
 	await expect(engine).toContainText('challenged');
 	await page.getByRole('button', { name: 'End the challenge' }).click();
-	await expect(page.getByRole('status')).toContainText(
-		'The challenge for 198.51.100.77 has ended.'
-	);
+	await expect(page.getByRole('status')).toContainText('Challenge ended');
 	await expect(engine).toContainText('Not banned or challenged now.');
 	// The dynamic sets on the IP sets page: challenge by hand with a duration, then end it.
 	await page.goto(`${state.baseURL}/ip-sets/sys-dynamic-challenge`);
-	await expect(page.getByText('Nobody is challenged right now.')).toBeVisible();
+	await expect(page.getByText('Nobody', { exact: true })).toBeVisible();
 	await page.getByLabel('Address', { exact: true }).fill('198.51.100.78');
 	await page.getByLabel('Minutes').fill('10');
 	await page.getByRole('button', { name: 'Challenge now' }).click();
@@ -1002,7 +1000,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.getByRole('button', { name: 'Actions for 198.51.100.78' }).click();
 	await page.getByRole('menuitem', { name: 'End the challenge' }).click();
-	await expect(page.getByText('Nobody is challenged right now.')).toBeVisible();
+	await expect(page.getByText('Nobody', { exact: true })).toBeVisible();
 	// S11 scripts (09 §1): save asks for the passkey, the change waits with its diff, apply puts it on the host, a run
 	// by hand shows its output in the history.
 	await page.goto(`${state.baseURL}/scripts`);
@@ -1016,7 +1014,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByLabel('Variable name').fill('KEEP');
 	await page.getByLabel('Value of KEEP').fill('14');
 	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByRole('status')).toContainText('waits for you below');
+	await expect(page.getByRole('status')).toContainText('Saved · pending');
 	await expect(page.getByLabel('Changes to the file').last()).toContainText('set -eu');
 	await page.setViewportSize({ width: 390, height: 844 });
 	expect(
@@ -1091,7 +1089,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByLabel('Accent colour', { exact: true }).fill('#14b8a6');
 	await page.getByRole('radio', { name: 'Round' }).click();
 	await page.getByRole('button', { name: 'Save and use theme' }).click();
-	await expect(page.getByText('Your theme is in use here')).toBeVisible();
+	await expect(page.getByRole('status')).toHaveText('Saved');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'custom');
 	await page.reload();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'custom');
@@ -1276,7 +1274,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.goto(`${state.baseURL}/settings?category=monitoring`);
 	await page.getByLabel('Check every (seconds)').fill('120');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByRole('status')).toContainText('Checks that exist keep their own values');
+	await expect(page.getByRole('status')).toContainText('Saved · for new checks');
 	await page.goto(`${state.baseURL}/settings?category=firewall`);
 	await expect(page.getByLabel('When Hashi finds NetBird on a new host')).toContainText(
 		'The host is a NetBird peer'
@@ -1416,29 +1414,27 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.screenshot({ path: 'test-results/visual/passkey-vault-choose.png' });
 	await vaultAdd.getByRole('button', { name: 'Continue' }).click();
 	await vaultAdd.getByRole('button', { name: 'Link E2E authenticator' }).click();
-	await expect(vaultAdd.getByRole('status')).toHaveText(
-		'E2E authenticator can unlock the vault now.'
-	);
+	await expect(vaultAdd.getByRole('status')).toHaveText('E2E authenticator unlocks the vault');
 	await vaultAdd.getByRole('button', { name: 'Done' }).click();
 	await page.getByRole('button', { name: 'Switch to strict mode…' }).click();
 	await page.getByRole('button', { name: 'Switch to strict mode', exact: true }).click();
-	await expect(page.getByText(/Strict mode is on/)).toBeVisible();
+	await expect(page.getByText(/Strict mode on/)).toBeVisible();
 	await restartHashi();
 	await page.reload();
-	await expect(page.getByText('Vault locked.')).toBeVisible();
+	await expect(page.getByRole('status').getByText('Vault locked', { exact: true })).toBeVisible();
 	await page.getByRole('main').getByRole('button', { name: 'Unlock', exact: true }).click();
 	await page.getByLabel('Or the recovery key').fill(key);
 	await page.getByRole('button', { name: 'Unlock with the recovery key' }).click();
-	await expect(page.getByText('Vault locked.')).toHaveCount(0);
+	await expect(page.getByRole('status').getByText('Vault locked', { exact: true })).toHaveCount(0);
 	await restartHashi();
 	await page.reload();
-	await expect(page.getByText('Vault locked.')).toBeVisible();
+	await expect(page.getByRole('status').getByText('Vault locked', { exact: true })).toBeVisible();
 	await page.getByRole('main').getByRole('button', { name: 'Unlock', exact: true }).click();
 	await page.getByRole('button', { name: 'Unlock with a passkey' }).click();
-	await expect(page.getByText('Vault locked.')).toHaveCount(0);
+	await expect(page.getByRole('status').getByText('Vault locked', { exact: true })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Switch to service mode…' }).click();
 	await page.getByRole('button', { name: 'Switch to service mode', exact: true }).click();
-	await expect(page.getByText(/Service mode is on/)).toBeVisible();
+	await expect(page.getByText(/Service mode on/)).toBeVisible();
 
 	await publicChartKeys(page, state.statusURL, watched);
 
@@ -1447,7 +1443,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('button', { name: 'Delete passkey E2E authenticator' }).click();
 	await page.getByRole('button', { name: 'Delete passkey', exact: true }).click();
 	await expect(page).toHaveURL(/\/login/);
-	await expect(page.getByText('Your session ended')).toBeVisible();
+	await expect(page.getByText('Session ended')).toBeVisible();
 });
 
 test('console recovery link registers a replacement passkey', async ({ browser }) => {

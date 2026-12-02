@@ -159,7 +159,7 @@ func (s *Server) edgeForward(w http.ResponseWriter, r *http.Request) {
 		case sess != nil && sess.SignedInWith(want) && sess.HasAnyGroup(d.Item.Entry.Groups):
 			allow()
 		case sess != nil && sess.SignedInWith(want):
-			edgePage(w, http.StatusForbidden, "Your account is not allowed here.")
+			edgePage(w, http.StatusForbidden, "Not allowed")
 		case browserRequest(r):
 			decision = security.DecisionAuth
 			s.redirectToLogin(w, r, host, uri, provider)

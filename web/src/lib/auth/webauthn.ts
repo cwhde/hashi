@@ -41,11 +41,11 @@ export async function usePasskey(options: Options): Promise<Options> {
 /** Message for a browser-side failure (prompt closed, timeout, no matching passkey). */
 export function ceremonyText(e: unknown): string {
 	if (e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'AbortError')) {
-		return 'The passkey prompt was closed or timed out. Try again, or use another passkey on this device.';
+		return 'Passkey prompt closed';
 	}
 	if (e instanceof DOMException && e.name === 'InvalidStateError') {
-		return 'This authenticator already holds a passkey for Hashi.';
+		return 'Already a passkey for Hashi';
 	}
 	if (e instanceof Error) return e.message;
-	return 'The passkey step failed. Nothing was changed.';
+	return 'Passkey failed';
 }

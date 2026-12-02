@@ -110,9 +110,7 @@
 	// Unsaved edits: picking another script or leaving the page asks first (bug 40).
 	const draft = new Draft(() => form);
 	guardUnsaved(() => draft.dirty);
-	const discard = () =>
-		!draft.dirty ||
-		confirm('This script has changes that are not saved. Leave without saving them?');
+	const discard = () => !draft.dirty || confirm('Leave without saving?');
 
 	async function pick(id: string | null, force = false) {
 		if (!force && !discard()) return;
@@ -194,9 +192,7 @@
 						);
 			await load();
 			await pick(saved.id, true);
-			message = saved.targets.some((t) => t.pending)
-				? 'Saved. The change waits for you below before it reaches the hosts.'
-				: 'Saved.';
+			message = saved.targets.some((t) => t.pending) ? 'Saved · pending' : 'Saved.';
 			if (saved.targets.some((t) => t.pending)) await plan();
 		} catch (e) {
 			formError = problemText(e);
@@ -225,7 +221,7 @@
 			);
 			plans = res.plans;
 			const failed = res.plans.filter((p) => p.status === 'failed');
-			message = failed.length ? '' : 'Applied. The hosts hold the saved script now.';
+			message = failed.length ? '' : 'Applied';
 			if (failed.length) formError = failed.map((p) => `${p.target_name}: ${p.error}`).join(' ');
 			await load();
 		} catch (e) {
@@ -280,7 +276,7 @@
 			confirmDelete = false;
 			selected = null;
 			await load();
-			message = 'Deleted. Each host it ran on has a waiting change that removes its files.';
+			message = 'Deleted · hosts: pending removal';
 		} catch (e) {
 			formError = problemText(e);
 		}
@@ -617,10 +613,7 @@
 	<AlertDialog.Content>
 		<AlertDialog.Header>
 			<AlertDialog.Title>Delete {current?.name}?</AlertDialog.Title>
-			<AlertDialog.Description
-				>Its runs go too. On each host it ran on, a waiting change removes the script, its variables
-				and its timer once you apply it.</AlertDialog.Description
-			>
+			<AlertDialog.Description>Runs too · hosts: pending removal</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>

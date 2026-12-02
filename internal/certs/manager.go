@@ -261,7 +261,7 @@ func (s certSub) Apply(ctx context.Context, target string, items []hsync.Item) (
 		if err != nil {
 			errs = append(errs, fmt.Errorf("%s issued, but: %w", w.Name, err))
 		}
-		done = append(done, fmt.Sprintf("%s (%d names, valid until %s)", w.Name, len(iss.Names), iss.NotAfter.UTC().Format(time.DateOnly)))
+		done = append(done, fmt.Sprintf("%s · %d names", w.Name, len(iss.Names)))
 	}
 	err = errors.Join(errs...)
 	_ = m.health(ctx, acct, err)

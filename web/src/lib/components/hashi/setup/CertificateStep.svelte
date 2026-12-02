@@ -178,7 +178,7 @@
 					id="cem"
 					type="email"
 					bind:value={form.email}
-					placeholder="you@example.com"
+					placeholder="admin@example.com"
 					class="h-10"
 				/>
 			</div>
@@ -199,7 +199,7 @@
 						bind:value={form.eab_hmac}
 						autocomplete="off"
 						placeholder={provider?.has_eab_hmac && form.eab_kid === provider.eab_kid
-							? 'Leave empty to keep the stored key'
+							? 'Unchanged'
 							: ''}
 						class="h-10 font-mono"
 					/>
@@ -212,7 +212,7 @@
 						<Label for="cres">DNS servers to check</Label><Input
 							id="cres"
 							bind:value={form.resolvers}
-							placeholder="Your zone's own name servers"
+							placeholder="Zone name servers"
 							class="h-10 font-mono"
 						/>
 					</div>
@@ -270,7 +270,7 @@
 			</PlanReview>
 		{:else if nothingNeeded}
 			<p class="flex items-center gap-2 text-md">
-				<Check class="size-4 text-ok-text" />The certificate is already issued and valid.
+				<Check class="size-4 text-ok-text" />Already issued
 			</p>
 		{:else}
 			<Button variant="outline" onclick={issue} disabled={busy}

@@ -42,9 +42,8 @@
 
 <PageHeader title="Rule sets">
 	{#snippet help()}<HelpTip topic="rule order"
-			><p>A service runs its own rules first, then the global set, then its fallback.</p>
-			<p>The first rule that matches decides.</p>
-			<p>An attached rule set is checked completely at its position.</p></HelpTip
+			><p>Service rules → global set → fallback.</p>
+			<p>First match decides.</p></HelpTip
 		>{/snippet}
 	{#snippet actions()}<Button onclick={() => (adding = true)}><Plus />Add rule set</Button
 		>{/snippet}

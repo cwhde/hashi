@@ -82,17 +82,13 @@
 </script>
 
 {#if view && !view.editable}
-	<Panel title="WAF" description="Default mode, fixed for Hashi’s own services"><span></span></Panel
-	>
+	<Panel title="WAF" description="Fixed"><span></span></Panel>
 {:else if view}
 	<div class="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
 		<Panel flush title="Mode per path">
 			{#snippet help()}<HelpTip topic="WAF modes"
 					><p>The most specific path wins.</p>
-					<p>
-						The WAF checks addresses, headers, cookies and query strings. Request bodies are not
-						checked, so uploads, WebDAV and git work everywhere.
-					</p></HelpTip
+					<p>Bodies are not checked.</p></HelpTip
 				>{/snippet}
 			{#snippet actions()}<Button
 					size="sm"
@@ -152,11 +148,8 @@
 		</Panel>
 		<Panel flush title="Exclusions">
 			{#snippet help()}<HelpTip topic="WAF exclusions"
-					><p>A rule switched off here no longer counts against requests to this service.</p>
-					<p>
-						Use it for a rule that misfires on this app; the other rules keep checking.
-					</p></HelpTip
-				>{/snippet}
+					><p>Off for this service only.</p>
+				</HelpTip>{/snippet}
 			{#snippet actions()}<WafRulePicker
 					{rules}
 					chosen={exclusions}

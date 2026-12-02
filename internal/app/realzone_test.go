@@ -101,7 +101,7 @@ func TestRealZoneRecordPath(t *testing.T) {
 	r = c.mustStatus(c.do(http.MethodPost, "/api/dns/records", map[string]any{"zone_id": zoneID, "name": dns.ProbeName, "type": "A",
 		"ttl": 300, "values": []string{"192.0.2.10"}}), 200)
 	plan := r.body["plan"].(map[string]any)
-	if plan["status"] != "applied" || !strings.Contains(plan["result"].(string), "verified") {
+	if plan["status"] != "applied" || !strings.Contains(plan["result"].(string), "created") {
 		t.Fatalf("create: %s", r.raw)
 	}
 	recID := r.body["record"].(map[string]any)["id"].(string)

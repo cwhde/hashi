@@ -157,12 +157,7 @@
 		});
 	const del = () =>
 		act(async () => {
-			if (
-				!window.confirm(
-					`Delete ${host?.name}? Its rules stay on the machine until you remove them.`
-				)
-			)
-				return;
+			if (!window.confirm(`Delete ${host?.name}? Its rules stay on the machine.`)) return;
 			const r = await api.DELETE('/api/firewall/hosts/{id}', path);
 			if (r.error) throw r.error;
 			await goto('/firewall');
@@ -201,8 +196,7 @@
 					state={healthState(host)}
 				/>{#if host.edge_mode === 'managed'}<HelpTip topic="the rescue timer"
 						><p>
-							After a high-risk apply the host puts its previous rules back by itself after 3
-							minutes, unless Hashi can log in again over SSH and NetBird still works.
+							3 min after a high-risk apply: old rules back unless SSH and NetBird work.
 						</p></HelpTip
 					>{/if}
 			</h1>

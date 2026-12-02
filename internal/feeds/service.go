@@ -36,21 +36,21 @@ type Entry struct {
 var Recommended = []Entry{
 	{Key: "feodo", Name: "Feodo Tracker botnet C2", URL: "https://feodotracker.abuse.ch/downloads/ipblocklist_recommended.txt",
 		Format: FormatLines, Description: "Command-and-control servers of active banking-trojan botnets (abuse.ch).",
-		Risk: "low", Licence: "abuse.ch terms: free for commercial and non-commercial use; you are responsible for its effects."},
+		Risk: "low", Licence: "abuse.ch terms: free for commercial and non-commercial use"},
 	{Key: "spamhaus-drop", Name: "Spamhaus DROP", URL: "https://www.spamhaus.org/drop/drop.txt", Format: FormatLines,
 		Description: "Address ranges hijacked or leased by professional spam and cyber-crime operations.",
-		Risk:        "low", Licence: "Spamhaus DROP terms: free use; you are responsible for its effects."},
+		Risk:        "low", Licence: "Spamhaus DROP terms: free use"},
 	{Key: "spamhaus-dropv6", Name: "Spamhaus DROPv6", URL: "https://www.spamhaus.org/drop/dropv6.txt", Format: FormatLines,
 		Description: "The IPv6 counterpart of Spamhaus DROP.", Risk: "low",
-		Licence: "Spamhaus DROP terms: free use; you are responsible for its effects."},
+		Licence: "Spamhaus DROP terms: free use"},
 	{Key: "dshield", Name: "DShield recommended block list", URL: "https://feeds.dshield.org/block.txt", Format: FormatCSV,
 		Options:     Options{Separator: "tab", Column: 1, PrefixColumn: 3},
 		Description: "The twenty /24 networks that attacked the most in the last three days (SANS ISC).",
-		Risk:        "medium", Licence: "SANS ISC: free use with attribution; you are responsible for its effects."},
+		Risk:        "medium", Licence: "SANS ISC: free use with attribution"},
 	{Key: "firehol-level1", Name: "FireHOL Level 1", URL: "https://iplists.firehol.org/files/firehol_level1.netset",
 		Format:      FormatLines,
 		Description: "A combination of several lists for a basic block. It lists private ranges too; Hashi never takes those.",
-		Risk:        "medium", Licence: "Combines lists under their own terms; you are responsible for its effects."},
+		Risk:        "medium", Licence: "Combines lists under their own terms"},
 }
 
 // Service owns feed sets.

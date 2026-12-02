@@ -42,7 +42,7 @@
 		},
 		tls: {
 			label: 'Certificate expiry',
-			hint: 'Warns 21 days before expiry, fails 7 days before.',
+			hint: 'Warn 21 d · fail 7 d before expiry',
 			placeholder: 'app.example.com:443'
 		}
 	};

@@ -434,7 +434,7 @@ func (s *Service) applyChanges(ctx context.Context, zoneID string, changes []Cha
 	if err != nil {
 		return "", err
 	}
-	return summarize(changes) + ", verified", nil
+	return summarize(changes), nil
 }
 
 // tookEffect reads the zone and returns the changes whose result is there: a delete whose RRSet is gone, anything
@@ -620,7 +620,7 @@ func (p probeSub) Apply(ctx context.Context, zoneID string, items []hsync.Item) 
 	if _, err := s.Refresh(context.WithoutCancel(ctx), zoneID); err != nil {
 		return "", fmt.Errorf("probe passed, but refreshing the snapshot failed: %w", err)
 	}
-	return "write access confirmed: " + ProbeName + " TXT created, verified and deleted", nil
+	return "write access confirmed", nil
 }
 
 // Reconcile refreshes every managed zone and plans its entries (the dns.refresh job, invariant 16): low-risk changes

@@ -83,10 +83,10 @@
 			});
 			if (res.error || !res.data) throw res.error;
 			const p = res.data.plan;
-			if (!p) outcome = { text: `${c.name} already matches. Nothing to change.`, review: false };
+			if (!p) outcome = { text: `${c.name}: no changes`, review: false };
 			else if (p.status === 'pending')
 				outcome = {
-					text: `${p.title}: ${p.items.length} ${p.items.length === 1 ? 'change needs' : 'changes need'} your approval.`,
+					text: `${p.title}: ${p.items.length} pending`,
 					review: true
 				};
 			else outcome = { text: outcomeText(p), review: false, bad: p.status === 'failed' };
@@ -101,10 +101,7 @@
 			const p = res.data.plan;
 			outcome = p
 				? {
-						text:
-							p.status === 'applied'
-								? `${k.name} renewed. "Check and sync" on each host copies it there now; otherwise Hashi does within the hour.`
-								: outcomeText(p),
+						text: p.status === 'applied' ? `${k.name} renewed` : outcomeText(p),
 						review: false,
 						bad: p.status === 'failed'
 					}
@@ -159,7 +156,7 @@
 	<Tabs.Root bind:value={tab} onValueChange={setTab}>
 		<Tabs.List class="mb-4">
 			<Tabs.Trigger value="hosts">Hosts</Tabs.Trigger>
-			<Tabs.Trigger value="middlewares">Your middlewares</Tabs.Trigger>
+			<Tabs.Trigger value="middlewares">Middlewares</Tabs.Trigger>
 			<Tabs.Trigger value="certificates">Certificates</Tabs.Trigger>
 		</Tabs.List>
 

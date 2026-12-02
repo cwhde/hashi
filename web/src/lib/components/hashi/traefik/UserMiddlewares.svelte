@@ -145,12 +145,11 @@
 		</p>
 	{/if}
 	<Panel title="30-user-middlewares.yml" flush>
-		{#snippet help()}<HelpTip topic="your middlewares"
-				><p>They run after Hashi's sign-in and access checks, never before.</p>
-				<p>The Hashi admin service never gets them.</p>
+		{#snippet help()}<HelpTip topic="middlewares"
+				><p>Run after sign-in and access checks.</p>
+				<p>Never on Hashi itself.</p>
 				<p>
-					Start with <Mono>http:</Mono>, then <Mono>middlewares:</Mono>, then a name and one Traefik
-					middleware type, for example <Mono>ipAllowList</Mono>.
+					<Mono>http:</Mono> → <Mono>middlewares:</Mono> → name → type
 				</p></HelpTip
 			>{/snippet}
 		{#snippet actions()}<Button

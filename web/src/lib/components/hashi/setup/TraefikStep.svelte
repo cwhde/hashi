@@ -210,7 +210,7 @@
 			<fieldset class="md:col-span-2">
 				<legend class="text-md font-medium">How Hashi logs in</legend>
 				<div class="mt-2 grid gap-1.5 sm:grid-cols-3">
-					{#each [['hashi_key', "Hashi's own key"], ['private_key', 'Your private key'], ['password', 'Password']] as [id, label] (id)}
+					{#each [['hashi_key', "Hashi's own key"], ['private_key', 'Private key'], ['password', 'Password']] as [id, label] (id)}
 						<label
 							class={cn(
 								'flex h-10 cursor-pointer items-center gap-2.5 rounded-[10px] border px-3 text-md',
@@ -238,7 +238,7 @@
 							bind:value={form.credential}
 							rows="4"
 							autocomplete="off"
-							placeholder={conn?.auth === 'private_key' ? 'Leave empty to keep the stored key' : ''}
+							placeholder={conn?.auth === 'private_key' ? 'Unchanged' : ''}
 							class="w-full rounded-[10px] border bg-transparent px-3 py-2 font-mono text-sm"
 						></textarea>
 					{:else}
@@ -247,9 +247,7 @@
 							type="password"
 							bind:value={form.credential}
 							autocomplete="off"
-							placeholder={conn?.auth === 'password'
-								? 'Leave empty to keep the stored password'
-								: ''}
+							placeholder={conn?.auth === 'password' ? 'Unchanged' : ''}
 							class="h-10"
 						/>
 					{/if}
@@ -298,9 +296,7 @@
 				</div>
 			</div>
 		{:else if rejected}
-			{@render failure(
-				'Connection stopped. A different key can mean the wrong machine or an interception. Check the address and try again.'
-			)}
+			{@render failure('Key mismatch: stopped')}
 		{/if}
 	{/if}
 

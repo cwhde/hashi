@@ -18,10 +18,8 @@ describe('api client', () => {
 		expect(fetchMock.mock.calls[0]?.[0].url).toBe('http://hashi.test/api/version');
 	});
 	it('names a cancelled passkey prompt instead of blaming Hashi', () => {
-		expect(problemText(new DOMException('x', 'NotAllowedError'))).toMatch(
-			/passkey prompt was closed/
-		);
+		expect(problemText(new DOMException('x', 'NotAllowedError'))).toMatch(/Passkey prompt closed/);
 		expect(problemText({ detail: 'nope' })).toBe('nope');
-		expect(problemText(undefined)).toMatch(/did not answer as expected/);
+		expect(problemText(undefined)).toMatch(/Unexpected answer/);
 	});
 });

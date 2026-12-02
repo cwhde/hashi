@@ -8,8 +8,7 @@
 	<AlertDialog.Content>
 		<AlertDialog.Header>
 			<AlertDialog.Title>Leave without saving?</AlertDialog.Title>
-			<AlertDialog.Description>Your changes on this page are not saved yet.</AlertDialog.Description
-			>
+			<AlertDialog.Description>Unsaved changes</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>Stay</AlertDialog.Cancel>

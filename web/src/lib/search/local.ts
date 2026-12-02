@@ -46,7 +46,7 @@ export const pageTabs: { page: string; href: string; tabs: { value: string; labe
 			page: 'Traefik',
 			href: '/traefik',
 			tabs: [
-				{ value: 'middlewares', label: 'Your middlewares' },
+				{ value: 'middlewares', label: 'Middlewares' },
 				{ value: 'certificates', label: 'Certificates' }
 			]
 		},

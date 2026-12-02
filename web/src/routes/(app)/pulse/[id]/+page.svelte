@@ -258,8 +258,7 @@
 							/>
 						</label>
 						{#if form.trust_reported_ip}<p class="text-xs text-warn-text">
-								Only for a machine that reaches Hashi over a private path. With its token, someone
-								could name any public address here.
+								Private paths only
 							</p>{/if}
 						<div class="flex justify-end">
 							<Button size="sm" onclick={save} disabled={busy || !form.name.trim() || !draft.dirty}

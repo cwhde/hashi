@@ -166,7 +166,7 @@
 			{:else}
 				{#if loaded}
 					<li class="px-4 py-8 text-center text-muted-foreground">
-						{isChallenge ? 'Nobody is challenged right now.' : 'Nobody is banned right now.'}
+						{'Nobody'}
 					</li>
 				{:else}
 					<li class="px-4 py-3"><Skeleton class="h-16 w-full" /></li>

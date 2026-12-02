@@ -65,7 +65,7 @@
 				api.DELETE('/api/auth/passkeys/{id}', { params: { path: { id: pk.id } } })
 			);
 			await loadAccess();
-		}, `Deleted “${pk.name}”; its sessions are signed out.`);
+		}, `Deleted “${pk.name}”`);
 
 	// ---- sessions ----
 	const sess = new Saver();
@@ -233,7 +233,7 @@
 	<ConfirmDelete
 		bind:open={confirmOpen}
 		title="Delete passkey “{deleting?.name}”?"
-		body="Sessions signed in with it end at once."
+		body="Its sessions end"
 		verb="Delete passkey"
 		onconfirm={() => deleting && void removeKey(deleting)}
 	/>
@@ -270,7 +270,7 @@
 		<Label for="tp" class="flex items-center gap-1.5"
 			>Believe forwarded addresses from<Fingerprint
 				class="size-3.5 text-muted-foreground"
-				aria-label="Changing this asks for your passkey"
+				aria-label="Needs passkey"
 			/></Label
 		>
 		<Textarea

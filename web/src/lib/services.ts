@@ -177,19 +177,14 @@ export function saveText(r: { plans: Schemas['SyncPlan'][]; certificate_pending:
 	const applied = r.plans.filter((p) => p.status === 'applied');
 	const onHosts = applied.filter((p) => p.subsystem === 'traefik').length;
 	const parts: string[] = [];
-	if (onHosts) parts.push(`applied on ${onHosts} Traefik host${onHosts === 1 ? '' : 's'}`);
-	if (applied.some((p) => p.subsystem.startsWith('dns-'))) parts.push('DNS record updated');
-	if (applied.some((p) => p.subsystem === 'firewall')) parts.push('firewall updated');
-	if (waiting.length)
-		parts.push(
-			`${waiting.length} ${waiting.length === 1 ? 'plan needs' : 'plans need'} your approval`
-		);
-	if (failed.length) parts.push(`failed on ${failed.length}: ${failed[0]?.error}`);
-	if (!r.plans.length) parts.push('nothing to change on the Traefik hosts');
-	if (r.certificate_pending)
-		parts.push('a certificate for the new name is being issued (about a minute)');
+	if (onHosts) parts.push(`${onHosts} Traefik host${onHosts === 1 ? '' : 's'}`);
+	if (applied.some((p) => p.subsystem.startsWith('dns-'))) parts.push('DNS');
+	if (applied.some((p) => p.subsystem === 'firewall')) parts.push('firewall');
+	if (waiting.length) parts.push(`${waiting.length} pending`);
+	if (failed.length) parts.push(`failed: ${failed[0]?.error}`);
+	if (r.certificate_pending) parts.push('certificate pending');
 	return {
-		text: 'Saved: ' + parts.join('; ') + '.',
+		text: ['Saved', ...parts].join(' · '),
 		review: waiting.length > 0,
 		bad: failed.length > 0
 	};

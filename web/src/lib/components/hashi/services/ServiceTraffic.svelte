@@ -40,7 +40,7 @@
 			label: 'The upstream address',
 			help: () => upstream + ', as written in the target'
 		},
-		{ v: 'custom', label: 'A name you choose', help: () => '' }
+		{ v: 'custom', label: 'Custom', help: () => '' }
 	] as const;
 	const hostMode = $derived(traffic.host ?? '');
 
@@ -198,8 +198,7 @@
 					{/if}
 					{#if every.length}
 						<p class="text-sm text-muted-foreground">
-							Already on every service: {#each every as n, i (n)}{i ? ', ' : ''}<Mono>{n}</Mono
-								>{/each}
+							On every service: {#each every as n, i (n)}{i ? ', ' : ''}<Mono>{n}</Mono>{/each}
 						</p>
 					{/if}
 					<Button size="sm" variant="outline" href="/traefik?tab=middlewares"

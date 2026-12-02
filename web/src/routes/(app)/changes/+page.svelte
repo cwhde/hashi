@@ -57,7 +57,7 @@
 			}
 			notice =
 				ran.id !== p.id && ran.status === 'pending'
-					? 'The provider changed since this plan was made. Review the new plan below.'
+					? 'Provider changed · new plan below'
 					: `${ran.title}: ${outcomeText(ran)}`;
 			await load();
 		} catch (e) {
@@ -93,9 +93,7 @@
 		{#if !loaded && !error}
 			<Skeleton class="h-48 rounded-2xl" />
 		{:else if open.length === 0}
-			<Panel title="Nothing waiting">
-				<p class="text-md text-muted-foreground">Nothing waits for approval.</p>
-			</Panel>
+			<Panel title="Nothing waiting"><span></span></Panel>
 		{/if}
 		{#each open as p (p.id)}
 			<div data-find={p.id}>
@@ -135,7 +133,7 @@
 		{#if !loaded}
 			<Skeleton class="h-16 rounded-xl" />
 		{:else if recent.length === 0}
-			<p class="text-md text-muted-foreground">No plan has finished yet.</p>
+			<p class="text-md text-muted-foreground">None yet</p>
 		{/if}
 		<ul class="space-y-3">
 			{#each recent as r (r.id)}
