@@ -9,6 +9,7 @@ import (
 
 	"git.juzo.io/juzo/hashi/internal/firewall"
 	"git.juzo.io/juzo/hashi/internal/httpapi/gen"
+	"git.juzo.io/juzo/hashi/internal/scripts"
 	"git.juzo.io/juzo/hashi/internal/secrets"
 	"git.juzo.io/juzo/hashi/internal/setup"
 	"git.juzo.io/juzo/hashi/internal/sshx"
@@ -114,14 +115,22 @@ func nonNil(s []string) []string {
 	return s
 }
 
-// saveFirewall saves and, for a managed host, validates right away; a failed validation is reported in the body.
+// saveFirewall saves and, for a host with a login, validates right away; a failed validation is reported in the body.
 func (s *Server) saveFirewall(ctx context.Context, id string, b gen.FirewallHostInput) (gen.FirewallHost, error) {
 	ri := info(ctx)
+	var before db.FirewallHost
+	if id != "" {
+		before, _ = s.Store.R.GetFirewallHost(ctx, id)
+	}
 	row, err := s.Firewall.Save(ctx, s.actor(ri), ri.ipString(), id, firewallInput(b))
 	if err != nil {
 		return gen.FirewallHost{}, firewallError(err)
 	}
-	if row.EdgeMode == firewall.ModeManaged {
+	// A new or changed login: the scripts that belong there are planned (09 §1, high risk, approved as usual).
+	if s.Scripts != nil && scripts.Eligible(row) && (before.SshHost != row.SshHost || before.HostKeyFingerprint != row.HostKeyFingerprint) {
+		s.Scripts.HostChanged(ctx, row.ID, s.actor(ri))
+	}
+	if scripts.Eligible(row) {
 		_, _ = s.Firewall.Validate(ctx, row.ID) // stored as health + last_error
 		if row, err = s.Store.R.GetFirewallHost(ctx, row.ID); err != nil {
 			return gen.FirewallHost{}, err
@@ -345,6 +354,13 @@ func (s *Server) UpdateFirewallHost(ctx context.Context, req gen.UpdateFirewallH
 
 func (s *Server) DeleteFirewallHost(ctx context.Context, req gen.DeleteFirewallHostRequestObject) (gen.DeleteFirewallHostResponseObject, error) {
 	ri := info(ctx)
+	// Only a delete that will go through takes the scripts off first (09 §1).
+	if err := s.Firewall.CheckDelete(ctx, req.Id); err != nil {
+		return nil, firewallError(err)
+	}
+	if _, err := s.takeScriptsOff(ctx, req.Id, req.Params.Force != nil && *req.Params.Force); err != nil {
+		return nil, err
+	}
 	if err := s.Firewall.Delete(ctx, s.actor(ri), ri.ipString(), req.Id); err != nil {
 		return nil, firewallError(err)
 	}

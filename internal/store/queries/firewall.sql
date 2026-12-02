@@ -90,3 +90,10 @@ WHERE id = ?;
 
 -- name: ClearFirewallHostSetupRuleset :exec
 UPDATE firewall_hosts SET setup_ruleset = '' WHERE id = ?;
+
+-- name: SetFirewallHostFacts :exec
+-- A host behind a router with a login (05 1.1): what the host read found, never its addresses (those come from its
+-- agent or the admin).
+UPDATE firewall_hosts
+SET facts_json = ?, health = ?, last_validated_at = ?, last_validation_error = ?, updated_at = ?
+WHERE id = ?;

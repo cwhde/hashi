@@ -44,6 +44,20 @@ func (q *Queries) DeleteScriptEnv(ctx context.Context, scriptID string) error {
 	return err
 }
 
+const deleteScriptTarget = `-- name: DeleteScriptTarget :exec
+DELETE FROM script_targets WHERE script_id = ? AND host_id = ?
+`
+
+type DeleteScriptTargetParams struct {
+	ScriptID string
+	HostID   string
+}
+
+func (q *Queries) DeleteScriptTarget(ctx context.Context, arg DeleteScriptTargetParams) error {
+	_, err := q.db.ExecContext(ctx, deleteScriptTarget, arg.ScriptID, arg.HostID)
+	return err
+}
+
 const deleteScriptTargets = `-- name: DeleteScriptTargets :exec
 DELETE FROM script_targets WHERE script_id = ?
 `
@@ -502,6 +516,21 @@ DELETE FROM script_runs WHERE script_runs.script_id = ?1 AND script_runs.id NOT 
 
 func (q *Queries) PruneScriptRuns(ctx context.Context, scriptID string) error {
 	_, err := q.db.ExecContext(ctx, pruneScriptRuns, scriptID)
+	return err
+}
+
+const setScriptEnabled = `-- name: SetScriptEnabled :exec
+UPDATE scripts SET enabled = ?, updated_at = ? WHERE id = ?
+`
+
+type SetScriptEnabledParams struct {
+	Enabled   int64
+	UpdatedAt int64
+	ID        string
+}
+
+func (q *Queries) SetScriptEnabled(ctx context.Context, arg SetScriptEnabledParams) error {
+	_, err := q.db.ExecContext(ctx, setScriptEnabled, arg.Enabled, arg.UpdatedAt, arg.ID)
 	return err
 }
 

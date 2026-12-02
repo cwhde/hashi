@@ -65,3 +65,9 @@ SELECT status FROM script_runs WHERE script_id = ? ORDER BY started_at DESC, id 
 -- name: ListScriptRunsBrief :many
 SELECT id, script_id, host_id, trigger, status, exit_code, started_at, finished_at, truncated, error, actor
 FROM script_runs WHERE script_id = ? ORDER BY started_at DESC, id DESC LIMIT 100;
+
+-- name: DeleteScriptTarget :exec
+DELETE FROM script_targets WHERE script_id = ? AND host_id = ?;
+
+-- name: SetScriptEnabled :exec
+UPDATE scripts SET enabled = ?, updated_at = ? WHERE id = ?;

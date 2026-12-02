@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/netip"
 	"regexp"
@@ -95,6 +96,14 @@ func (m *Manager) Save(ctx context.Context, actor, ip, id string, in HostInput) 
 	if in.NetBirdMode == "" {
 		in.NetBirdMode = NetBirdDisabled
 	}
+	// A host behind a router may have an SSH login (05 §1.1). An edit without an address keeps it: only RemoveLogin
+	// takes a login away, once the host's scripts are off it (09 §1).
+	if in.EdgeMode == ModeExternalNAT && in.Host == "" && id != "" {
+		if c, err := m.st.R.GetFirewallHost(ctx, id); err == nil && c.SshHost != "" {
+			in.Host, in.Port, in.User, in.Auth = c.SshHost, int(c.SshPort), c.SshUser, c.Auth
+		}
+	}
+	login := in.EdgeMode == ModeManaged || in.Host != ""
 	switch {
 	case !labelRe.MatchString(in.Name) || slices.Contains(ReservedNames, in.Name):
 		return db.FirewallHost{}, fmt.Errorf("%w: the name becomes <name>.<root>: lowercase letters, digits and dashes, not on/via/ovr", ErrInvalid)
@@ -122,12 +131,16 @@ func (m *Manager) Save(ctx context.Context, actor, ip, id string, in HostInput) 
 		return db.FirewallHost{}, err
 	}
 	var hk sshx.HostKey
-	if in.EdgeMode == ModeManaged {
+	if login {
 		switch {
 		case in.Host == "" || in.User == "":
-			return db.FirewallHost{}, fmt.Errorf("%w: a managed host needs its SSH address and user", ErrInvalid)
+			return db.FirewallHost{}, fmt.Errorf("%w: an SSH login needs its address and user", ErrInvalid)
 		case in.Port < 1 || in.Port > 65535:
 			return db.FirewallHost{}, fmt.Errorf("%w: SSH port must be between 1 and 65535", ErrInvalid)
+		}
+	}
+	if in.EdgeMode == ModeManaged {
+		switch {
 		case len(subnets) == 0:
 			return db.FirewallHost{}, fmt.Errorf("%w: a managed host needs at least one managed subnet", ErrInvalid)
 		case in.TraefikConnectionID == "" || traefikIP == "":
@@ -153,7 +166,7 @@ func (m *Manager) Save(ctx context.Context, actor, ip, id string, in HostInput) 
 			return cur, ErrNotFound
 		}
 	}
-	if in.EdgeMode == ModeManaged {
+	if login {
 		// Editing a host keeps its pinned key; only a new one needs the key the admin confirmed.
 		key := in.HostKey
 		if len(key) == 0 && id != "" {
@@ -171,7 +184,7 @@ func (m *Manager) Save(ctx context.Context, actor, ip, id string, in HostInput) 
 			return cur, fmt.Errorf("%w: the entry host does not exist", ErrInvalid)
 		}
 	}
-	needsCred := in.EdgeMode == ModeManaged && in.Auth != "hashi_key" && (id == "" || cur.Auth != in.Auth || !cur.CredentialSecretID.Valid)
+	needsCred := login && in.Auth != "hashi_key" && (id == "" || cur.Auth != in.Auth || !cur.CredentialSecretID.Valid)
 	if needsCred && in.Credential.IsZero() {
 		return cur, fmt.Errorf("%w: the %s is required", ErrInvalid, strings.ReplaceAll(in.Auth, "_", " "))
 	}
@@ -188,7 +201,7 @@ func (m *Manager) Save(ctx context.Context, actor, ip, id string, in HostInput) 
 		return sql.NullString{String: rec.ID, Valid: true}, nil
 	}
 	cred, pass := sql.NullString{}, sql.NullString{}
-	if in.EdgeMode == ModeManaged && in.Auth != "hashi_key" {
+	if login && in.Auth != "hashi_key" {
 		if cred, err = seal(CredentialPurpose, in.Credential, cur.CredentialSecretID); err != nil {
 			return cur, err
 		}
@@ -244,9 +257,6 @@ func (m *Manager) Save(ctx context.Context, actor, ip, id string, in HostInput) 
 				return err
 			}
 			if moved {
-				if in.EdgeMode != ModeManaged {
-					return fmt.Errorf("%w: a host behind a router has no SSH login", ErrInvalid)
-				}
 				if err := q.UpdateFirewallHostAccess(ctx, db.UpdateFirewallHostAccessParams{SshHost: in.Host, SshPort: int64(in.Port),
 					SshUser: in.User, Auth: in.Auth, CredentialSecretID: cred, PassphraseSecretID: pass, HostKeyType: hk.Type,
 					HostKey: hk.Key, HostKeyFingerprint: hk.Fingerprint, UpdatedAt: now, ID: id}); err != nil {
@@ -291,6 +301,37 @@ func (m *Manager) Save(ctx context.Context, actor, ip, id string, in HostInput) 
 	}
 	m.sets.Changed(ctx)
 	return m.st.R.GetFirewallHost(ctx, id)
+}
+
+// RemoveLogin forgets the SSH login of a host behind a router (05 §1.1). The caller takes Hashi's scripts off the host
+// first (09 §1); a managed host always keeps its login.
+func (m *Manager) RemoveLogin(ctx context.Context, actor, ip, id string, filesLeft bool) error {
+	return m.st.Tx(ctx, func(q *db.Queries) error {
+		h, err := q.GetFirewallHost(ctx, id)
+		if err != nil {
+			return ErrNotFound
+		}
+		if h.EdgeMode == ModeManaged {
+			return fmt.Errorf("%w: Hashi manages %s's firewall over its login", ErrInvalid, h.Name)
+		}
+		if h.SshHost == "" {
+			return nil
+		}
+		if err := q.UpdateFirewallHostAccess(ctx, db.UpdateFirewallHostAccessParams{SshPort: 22, Auth: "hashi_key", UpdatedAt: m.now().UnixMilli(),
+			ID: id}); err != nil {
+			return err
+		}
+		for _, s := range []sql.NullString{h.CredentialSecretID, h.PassphraseSecretID} {
+			if s.Valid {
+				if err := q.DeleteSecret(ctx, s.String); err != nil {
+					return err
+				}
+			}
+		}
+		return m.audit.Record(ctx, q, audit.Event{Actor: actor, Action: "firewall.host.login_removed", IP: ip,
+			Target: "firewall_host:" + id, Outcome: audit.Success,
+			Detail: map[string]any{"name": h.Name, "host": h.SshHost, "script_files_left": filesLeft}})
+	})
 }
 
 // FollowAgents copies each following host's Pulse agent addresses into its detected ones (bug 23, 05 §1.1): the
@@ -360,57 +401,76 @@ func settingsParams(id string, in HostInput, traefikIP, pub, pub6 string, subnet
 
 // Delete removes a host that no IP set item references and no other host routes through (05a §2).
 func (m *Manager) Delete(ctx context.Context, actor, ip, id string) error {
-	err := m.st.Tx(ctx, func(q *db.Queries) error {
-		h, err := q.GetFirewallHost(ctx, id)
-		if err != nil {
-			return ErrNotFound
-		}
-		hosts, err := q.ListFirewallHosts(ctx)
-		if err != nil {
-			return err
-		}
-		if len(hosts) == 1 {
-			steps, err := q.ListSetupSteps(ctx)
-			if err != nil {
-				return err
-			}
-			for _, st := range steps {
-				if st.Step == 11 && st.Status == "done" {
-					return fmt.Errorf("%w: %s is the last firewall host; Hashi needs at least one (invariant 11): add another first", ErrInUse, h.Name)
-				}
-			}
-		}
-		for _, o := range hosts {
-			if o.RouteViaHostID.String == id {
-				return fmt.Errorf("%w: %s routes through %s", ErrInUse, o.Name, h.Name)
-			}
-		}
-		if svcs, err := q.ListServicesByEntryHost(ctx, sql.NullString{String: id, Valid: true}); err != nil || len(svcs) > 0 {
-			if err == nil {
-				err = fmt.Errorf("%w: service %s enters through %s (routing override)", ErrInUse, svcs[0].Name, h.Name)
-			}
-			return err
-		}
-		// The hashi-hosts element is Hashi's own; every other reference blocks the delete.
-		if err := q.DeleteFirewallHost(ctx, id); err != nil {
-			return err
-		}
-		if err := m.ensureHashiHosts(ctx, q); err != nil {
-			return err
-		}
-		if n, err := q.CountIPSetElementsForHost(ctx, sql.NullString{String: id, Valid: true}); err != nil || n > 0 {
-			if err == nil {
-				err = fmt.Errorf("%w: IP set items reference %s", ErrInUse, h.Name)
-			}
-			return err
-		}
-		return m.audit.Record(ctx, q, audit.Event{Actor: actor, Action: "firewall.host.deleted", IP: ip,
-			Target: "firewall_host:" + id, Outcome: audit.Success, Detail: map[string]any{"name": h.Name}})
-	})
+	err := m.st.Tx(ctx, func(q *db.Queries) error { return m.deleteIn(ctx, q, actor, ip, id) })
 	if err == nil {
 		m.sets.Changed(ctx)
 	}
 	return err
+}
+
+var errDryRun = errors.New("dry run")
+
+// CheckDelete reports what would refuse Delete, changing nothing: the scripts come off a host only when its delete
+// will go through (09 §1).
+func (m *Manager) CheckDelete(ctx context.Context, id string) error {
+	err := m.st.Tx(ctx, func(q *db.Queries) error {
+		if err := m.deleteIn(ctx, q, "", "", id); err != nil {
+			return err
+		}
+		return errDryRun
+	})
+	if errors.Is(err, errDryRun) {
+		return nil
+	}
+	return err
+}
+
+func (m *Manager) deleteIn(ctx context.Context, q *db.Queries, actor, ip, id string) error {
+	h, err := q.GetFirewallHost(ctx, id)
+	if err != nil {
+		return ErrNotFound
+	}
+	hosts, err := q.ListFirewallHosts(ctx)
+	if err != nil {
+		return err
+	}
+	if len(hosts) == 1 {
+		steps, err := q.ListSetupSteps(ctx)
+		if err != nil {
+			return err
+		}
+		for _, st := range steps {
+			if st.Step == 11 && st.Status == "done" {
+				return fmt.Errorf("%w: %s is the last firewall host; Hashi needs at least one (invariant 11): add another first", ErrInUse, h.Name)
+			}
+		}
+	}
+	for _, o := range hosts {
+		if o.RouteViaHostID.String == id {
+			return fmt.Errorf("%w: %s routes through %s", ErrInUse, o.Name, h.Name)
+		}
+	}
+	if svcs, err := q.ListServicesByEntryHost(ctx, sql.NullString{String: id, Valid: true}); err != nil || len(svcs) > 0 {
+		if err == nil {
+			err = fmt.Errorf("%w: service %s enters through %s (routing override)", ErrInUse, svcs[0].Name, h.Name)
+		}
+		return err
+	}
+	// The hashi-hosts element is Hashi's own; every other reference blocks the delete.
+	if err := q.DeleteFirewallHost(ctx, id); err != nil {
+		return err
+	}
+	if err := m.ensureHashiHosts(ctx, q); err != nil {
+		return err
+	}
+	if n, err := q.CountIPSetElementsForHost(ctx, sql.NullString{String: id, Valid: true}); err != nil || n > 0 {
+		if err == nil {
+			err = fmt.Errorf("%w: IP set items reference %s", ErrInUse, h.Name)
+		}
+		return err
+	}
+	return m.audit.Record(ctx, q, audit.Event{Actor: actor, Action: "firewall.host.deleted", IP: ip,
+		Target: "firewall_host:" + id, Outcome: audit.Success, Detail: map[string]any{"name": h.Name}})
 }
 
 // ensureHashiHosts keeps the system set hashi-hosts at one host element (scope public) per registered host (05a §3).

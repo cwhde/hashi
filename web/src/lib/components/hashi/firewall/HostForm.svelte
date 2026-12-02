@@ -1,17 +1,25 @@
 <script lang="ts">
 	// A new firewall host (02 §1 step 6, 05 §2): the host key is shown and pinned only after the admin compares it;
-	// saving validates over SSH read-only. An external NAT host has nothing to log in to.
+	// saving validates over SSH read-only. A host behind a router may have a login too, for scripts and its facts
+	// (05 §1.1, bug 213). With `existing`, only the login is asked for and added to that host.
 	import Choice from '#lib/components/hashi/Choice.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { pulseAgents } from '#lib/pulseAgents.svelte.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
+	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import Mono from '#lib/components/hashi/Mono.svelte';
 	import { ShieldCheck } from '@lucide/svelte';
 	import KeyAccess, { accessBody, newAccess } from './KeyAccess.svelte';
 	import type { Schemas } from '#lib/api/client.ts';
-	import { lines, subnetOf, type FirewallInput } from '#lib/firewall.ts';
+	import {
+		firewallInput,
+		lines,
+		subnetOf,
+		type FirewallHost,
+		type FirewallInput
+	} from '#lib/firewall.ts';
 
 	type Props = {
 		/** The Traefik hosts to pick from; the first is the default. */
@@ -24,8 +32,10 @@
 		publicKey: string;
 		/** Adds Hashi's key with a one-time credential; false when it failed and the parent shows why. */
 		install: (body: Schemas['KeyInstallInput']) => Promise<boolean>;
+		/** A host behind a router that gets a login: only the login fields show. */
+		existing?: FirewallHost;
 	};
-	let { conns, hosts, busy, scan, save, publicKey, install }: Props = $props();
+	let { conns, hosts, busy, scan, save, publicKey, install, existing }: Props = $props();
 	const addrOf = (c: Schemas['TraefikConnection'] | undefined) => c?.internal_ip || c?.host || '';
 	let access = $state(newAccess());
 
@@ -43,8 +53,10 @@
 		subnets: untrack(() => subnetOf(addrOf(conns[0]))),
 		publicIp: '',
 		agent: '',
-		entry: ''
+		entry: '',
+		ssh: untrack(() => !!existing)
 	});
+	const login = $derived(form.mode === 'managed' || form.ssh);
 	onMount(() => void pulseAgents.load());
 	// Another Traefik means another network: its address and subnet follow, the admin can still edit both.
 	function pickTraefik() {
@@ -55,19 +67,21 @@
 	let scanned = $state<Schemas['HostKey'] | null>(null);
 	let rejected = $state(false);
 
-	const body = (key?: string): FirewallInput => ({
+	const loginBody = (key?: string) => ({
+		host: login ? form.host.trim() : undefined,
+		port: login ? Number(form.port) : undefined,
+		user: login ? form.user.trim() : undefined,
+		auth: login ? form.auth : undefined,
+		credential: login && form.auth !== 'hashi_key' ? form.credential : undefined,
+		passphrase: login && form.auth === 'private_key' ? form.passphrase || undefined : undefined,
+		host_key: key
+	});
+	const body = (key?: string): FirewallInput =>
+		existing ? { ...firewallInput(existing), ...loginBody(key) } : newBody(key);
+	const newBody = (key?: string): FirewallInput => ({
+		...loginBody(key),
 		name: form.name.trim(),
 		edge_mode: form.mode,
-		host: form.mode === 'managed' ? form.host.trim() : undefined,
-		port: form.mode === 'managed' ? Number(form.port) : undefined,
-		user: form.mode === 'managed' ? form.user.trim() : undefined,
-		auth: form.mode === 'managed' ? form.auth : undefined,
-		credential: form.mode === 'managed' && form.auth !== 'hashi_key' ? form.credential : undefined,
-		passphrase:
-			form.mode === 'managed' && form.auth === 'private_key'
-				? form.passphrase || undefined
-				: undefined,
-		host_key: key,
 		traefik_connection_id: form.traefikId,
 		internal_traefik_ip: form.traefikIp.trim(),
 		subnets: lines(form.subnets),
@@ -99,29 +113,66 @@
 	async function submit(e: Event) {
 		e.preventDefault();
 		rejected = false;
-		if (form.mode === 'external_nat') return save(body());
+		if (!login) return save(body());
 		scanned = (await scan(form.host.trim(), Number(form.port))) ?? null;
 	}
 </script>
 
 <form class="grid max-w-[62ch] gap-3 md:grid-cols-2" onsubmit={submit}>
-	<div class="space-y-1.5">
-		<Label for="fw-name">Name</Label>
-		<Input id="fw-name" bind:value={form.name} placeholder="edge-a" class="h-10" required />
-	</div>
-	<div class="space-y-1.5">
-		<Label for="fw-mode">How it is reached</Label>
-		<Choice
-			id="fw-mode"
-			bind:value={form.mode}
-			class="h-10"
-			options={[
-				{ value: 'managed', label: 'Hashi manages its firewall over SSH' },
-				{ value: 'external_nat', label: 'Behind a router I configure myself' }
-			]}
-		/>
-	</div>
-	{#if form.mode === 'managed'}
+	{#if !existing}<div class="space-y-1.5">
+			<Label for="fw-name">Name</Label>
+			<Input id="fw-name" bind:value={form.name} placeholder="edge-a" class="h-10" required />
+		</div>
+		<div class="space-y-1.5">
+			<Label for="fw-mode">Firewall</Label>
+			<Choice
+				id="fw-mode"
+				bind:value={form.mode}
+				class="h-10"
+				options={[
+					{ value: 'managed', label: 'Hashi' },
+					{ value: 'external_nat', label: 'My router' }
+				]}
+			/>
+		</div>{/if}
+	{#if form.mode === 'external_nat' && !existing}
+		<div class="space-y-1.5">
+			<Label for="fw-src">Its address comes from</Label>
+			<Choice
+				id="fw-src"
+				bind:value={form.agent}
+				class="h-10"
+				options={[
+					{ value: '', label: 'What I type here' },
+					...pulseAgents.list.map((a) => ({ value: a.id, label: `Pulse agent ${a.name}` }))
+				]}
+			/>
+		</div>
+		{#if !form.agent}
+			<div class="space-y-1.5">
+				<Label for="fw-pub">Public address</Label>
+				<Input id="fw-pub" bind:value={form.publicIp} class="h-10" required />
+			</div>
+		{/if}
+		{#if hosts.length}
+			<div class="space-y-1.5">
+				<Label for="fw-entry">Public traffic enters through</Label>
+				<Choice
+					id="fw-entry"
+					bind:value={form.entry}
+					class="h-10"
+					options={[
+						{ value: '', label: 'This host (ports forwarded on its router)' },
+						...hosts.map((h) => ({ value: h.id, label: h.name }))
+					]}
+				/>
+			</div>
+		{/if}
+		<div class="flex items-center justify-between gap-3 md:col-span-2">
+			<Label for="fw-ssh">SSH login</Label><Switch id="fw-ssh" bind:checked={form.ssh} />
+		</div>
+	{/if}
+	{#if login}
 		<div class="space-y-1.5">
 			<Label for="fw-host">SSH address</Label>
 			<Input id="fw-host" bind:value={form.host} class="h-10" required />
@@ -186,63 +237,36 @@
 				/>
 			</div>
 		{/if}
-	{:else}
-		<div class="space-y-1.5">
-			<Label for="fw-src">Its address comes from</Label>
-			<Choice
-				id="fw-src"
-				bind:value={form.agent}
-				class="h-10"
-				options={[
-					{ value: '', label: 'What I type here' },
-					...pulseAgents.list.map((a) => ({ value: a.id, label: `Pulse agent ${a.name}` }))
-				]}
-			/>
-		</div>
-		{#if !form.agent}
+	{/if}
+	{#if !existing}{#if conns.length > 1}
 			<div class="space-y-1.5">
-				<Label for="fw-pub">Public address</Label>
-				<Input id="fw-pub" bind:value={form.publicIp} class="h-10" required />
-			</div>
-		{/if}
-		{#if hosts.length}
-			<div class="space-y-1.5">
-				<Label for="fw-entry">Public traffic enters through</Label>
+				<Label for="fw-traefik">Traefik on this network</Label>
 				<Choice
-					id="fw-entry"
-					bind:value={form.entry}
+					id="fw-traefik"
+					bind:value={form.traefikId}
+					onchange={pickTraefik}
 					class="h-10"
-					options={[
-						{ value: '', label: 'This host (ports forwarded on its router)' },
-						...hosts.map((h) => ({ value: h.id, label: h.name }))
-					]}
+					options={conns.map((c) => ({ value: c.id, label: c.name }))}
 				/>
 			</div>
 		{/if}
-	{/if}
-	{#if conns.length > 1}
 		<div class="space-y-1.5">
-			<Label for="fw-traefik">Traefik on this network</Label>
-			<Choice
-				id="fw-traefik"
-				bind:value={form.traefikId}
-				onchange={pickTraefik}
-				class="h-10"
-				options={conns.map((c) => ({ value: c.id, label: c.name }))}
-			/>
+			<Label for="fw-tip">Traefik's address on this network</Label>
+			<Input id="fw-tip" bind:value={form.traefikIp} class="h-10" required />
 		</div>
-	{/if}
-	<div class="space-y-1.5">
-		<Label for="fw-tip">Traefik's address on this network</Label>
-		<Input id="fw-tip" bind:value={form.traefikIp} class="h-10" required />
-	</div>
-	<div class="space-y-1.5">
-		<Label for="fw-sub">Networks behind this host</Label>
-		<Input id="fw-sub" bind:value={form.subnets} placeholder="10.40.4.0/24" class="h-10" required />
-	</div>
+		<div class="space-y-1.5">
+			<Label for="fw-sub">Networks behind this host</Label>
+			<Input
+				id="fw-sub"
+				bind:value={form.subnets}
+				placeholder="10.40.4.0/24"
+				class="h-10"
+				required
+			/>
+		</div>{/if}
 	<div class="md:col-span-2">
 		<Button type="submit" disabled={busy}>
-			{#if form.mode === 'managed'}{busy ? 'Connecting…' : 'Read the host key'}{:else}Save{/if}
+			{#if login}{busy ? 'Connecting…' : 'Read the host key'}{:else}Save{/if}
 		</Button>
 	</div>
 </form>

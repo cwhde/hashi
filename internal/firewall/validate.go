@@ -21,14 +21,23 @@ func (m *Manager) Validate(ctx context.Context, id string) (Facts, error) {
 	if err != nil {
 		return Facts{}, ErrNotFound
 	}
-	if row.EdgeMode != ModeManaged {
-		return Facts{}, fmt.Errorf("%w: %s is behind a router Hashi does not manage (external_nat): nothing to validate", ErrInvalid, row.Name)
+	if row.SshHost == "" || len(row.HostKey) == 0 {
+		return Facts{}, fmt.Errorf("%w: %s has no SSH login: nothing to read", ErrInvalid, row.Name)
 	}
 	f, err := m.validate(ctx, row)
 	now := m.now().UnixMilli()
 	health, msg := "healthy", ""
 	if err != nil {
 		health, msg = "failed", err.Error()
+	}
+	if row.EdgeMode != ModeManaged {
+		// Behind a router (05 §1.1): the facts and health only; its addresses come from its agent or the admin.
+		factsJSON, _ := json.Marshal(f)
+		if serr := m.st.Q.SetFirewallHostFacts(ctx, db.SetFirewallHostFactsParams{FactsJson: string(factsJSON), Health: health,
+			LastValidatedAt: sql.NullInt64{Int64: now, Valid: true}, LastValidationError: msg, UpdatedAt: now, ID: id}); serr != nil {
+			return f, serr
+		}
+		return f, err
 	}
 	factsJSON, _ := json.Marshal(f)
 	var internal []string
@@ -81,6 +90,9 @@ func (m *Manager) validate(ctx context.Context, row db.FirewallHost) (Facts, err
 	}
 	if perr != nil {
 		return f, perr
+	}
+	if row.EdgeMode != ModeManaged { // no firewall work there: the firewall checks don't apply
+		return f, nil
 	}
 	if row.SetupRuleset == "" {
 		if rr, err := c.Run(ctx, SetupRulesetCommand, nil); err == nil {

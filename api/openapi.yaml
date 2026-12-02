@@ -2491,13 +2491,44 @@ paths:
     delete:
       operationId: deleteFirewallHost
       summary: Delete a host that nothing references (Hashi's table on it stays until removed by hand)
+      description: Hashi's scripts come off the host first (09 §1). An unreachable host answers 409 `/problems/host-unreachable`; `force` deletes it anyway and the script files stay on it.
       tags: [firewall]
-      x-hashi-scopes: [firewall.apply]
+      x-hashi-scopes: [firewall.apply, scripts.manage]
       x-hashi-reauth: true
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: force, in: query, required: false, schema: { type: boolean } }
       responses:
         "204": { description: Deleted }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/firewall/hosts/{id}/login:
+    delete:
+      operationId: removeFirewallHostLogin
+      summary: Forget the SSH login of a host behind a router, after taking Hashi's scripts off it (05 §1.1, 09 §1)
+      description: An unreachable host answers 409 `/problems/host-unreachable`; `force` removes the login anyway and the script files stay on it.
+      tags: [firewall]
+      x-hashi-scopes: [firewall.apply, scripts.manage]
+      x-hashi-reauth: true
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: force, in: query, required: false, schema: { type: boolean } }
+      responses:
+        "200":
+          description: The host without a login
+          content: { application/json: { schema: { $ref: "#/components/schemas/FirewallHost" } } }
+        default: { $ref: "#/components/responses/Problem" }
+  /api/firewall/hosts/{id}/script-impact:
+    get:
+      operationId: getFirewallHostScriptImpact
+      summary: The scripts running on this host now, and what removing its login or the host does to each (09 §1)
+      tags: [firewall]
+      x-hashi-scopes: [admin.read]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Touched scripts, by name
+          content: { application/json: { schema: { $ref: "#/components/schemas/ScriptImpactList" } } }
         default: { $ref: "#/components/responses/Problem" }
   /api/firewall/hosts/{id}/validate:
     post:
@@ -5915,6 +5946,19 @@ components:
         last_validated_at: { type: [string, "null"], format: date-time }
         last_applied_at: { type: [string, "null"], format: date-time }
         facts: { oneOf: [{ $ref: "#/components/schemas/FirewallFacts" }, { type: "null" }] }
+    ScriptImpactList:
+      type: object
+      required: [scripts]
+      properties:
+        scripts:
+          type: array
+          items:
+            type: object
+            required: [id, name, effect]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              effect: { type: string, enum: [off, dropped, stops], description: "off: its only listed host, the script turns off; dropped: leaves its list; stops: a script for every host stops running there" }
     FirewallHostList:
       type: object
       required: [hosts]

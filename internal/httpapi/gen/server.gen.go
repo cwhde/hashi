@@ -1777,6 +1777,27 @@ func (e RuleSetKind) Valid() bool {
 	}
 }
 
+// Defines values for ScriptImpactListScriptsEffect.
+const (
+	Dropped ScriptImpactListScriptsEffect = "dropped"
+	Off     ScriptImpactListScriptsEffect = "off"
+	Stops   ScriptImpactListScriptsEffect = "stops"
+)
+
+// Valid indicates whether the value is a known member of the ScriptImpactListScriptsEffect enum.
+func (e ScriptImpactListScriptsEffect) Valid() bool {
+	switch e {
+	case Dropped:
+		return true
+	case Off:
+		return true
+	case Stops:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScriptRunTrigger.
 const (
 	ScriptRunTriggerManual    ScriptRunTrigger = "manual"
@@ -5366,6 +5387,19 @@ type ScriptHost struct {
 	Pending bool `json:"pending"`
 }
 
+// ScriptImpactList defines model for ScriptImpactList.
+type ScriptImpactList struct {
+	Scripts []struct {
+		// Effect off: its only listed host, the script turns off; dropped: leaves its list; stops: a script for every host stops running there
+		Effect ScriptImpactListScriptsEffect `json:"effect"`
+		Id     string                        `json:"id"`
+		Name   string                        `json:"name"`
+	} `json:"scripts"`
+}
+
+// ScriptImpactListScriptsEffect off: its only listed host, the script turns off; dropped: leaves its list; stops: a script for every host stops running there
+type ScriptImpactListScriptsEffect string
+
 // ScriptInput defines model for ScriptInput.
 type ScriptInput struct {
 	// AllHosts Every firewall host Hashi reaches over SSH
@@ -6360,6 +6394,16 @@ type ListDNSRRSetsParams struct {
 // ListDNSRRSetsParamsOrigin defines parameters for ListDNSRRSets.
 type ListDNSRRSetsParamsOrigin string
 
+// DeleteFirewallHostParams defines parameters for DeleteFirewallHost.
+type DeleteFirewallHostParams struct {
+	Force *bool `form:"force,omitempty" json:"force,omitempty"`
+}
+
+// RemoveFirewallHostLoginParams defines parameters for RemoveFirewallHostLogin.
+type RemoveFirewallHostLoginParams struct {
+	Force *bool `form:"force,omitempty" json:"force,omitempty"`
+}
+
 // SearchIconLibraryParams defines parameters for SearchIconLibrary.
 type SearchIconLibraryParams struct {
 	Q *string `form:"q,omitempty" json:"q,omitempty"`
@@ -7211,7 +7255,7 @@ type ServerInterface interface {
 	CreateFirewallHost(w http.ResponseWriter, r *http.Request)
 	// DeleteFirewallHost Delete a host that nothing references (Hashi's table on it stays until removed by hand)
 	// (DELETE /api/firewall/hosts/{id})
-	DeleteFirewallHost(w http.ResponseWriter, r *http.Request, id string)
+	DeleteFirewallHost(w http.ResponseWriter, r *http.Request, id string, params DeleteFirewallHostParams)
 	// GetFirewallHost One firewall host
 	// (GET /api/firewall/hosts/{id})
 	GetFirewallHost(w http.ResponseWriter, r *http.Request, id string)
@@ -7227,6 +7271,9 @@ type ServerInterface interface {
 	// PutFirewallHostAccess Replace the host's access sets and plan the host
 	// (PUT /api/firewall/hosts/{id}/host-access)
 	PutFirewallHostAccess(w http.ResponseWriter, r *http.Request, id string)
+	// RemoveFirewallHostLogin Forget the SSH login of a host behind a router, after taking Hashi's scripts off it (05 §1.1, 09 §1)
+	// (DELETE /api/firewall/hosts/{id}/login)
+	RemoveFirewallHostLogin(w http.ResponseWriter, r *http.Request, id string, params RemoveFirewallHostLoginParams)
 	// PlanFirewallHost Plan the host now; low-risk plans apply, high-risk ones wait on Pending changes
 	// (POST /api/firewall/hosts/{id}/plan)
 	PlanFirewallHost(w http.ResponseWriter, r *http.Request, id string)
@@ -7236,6 +7283,9 @@ type ServerInterface interface {
 	// GetFirewallRuleset The host's ruleset read now over SSH (all tables, iptables and ipsets), and the one read at setup
 	// (GET /api/firewall/hosts/{id}/ruleset)
 	GetFirewallRuleset(w http.ResponseWriter, r *http.Request, id string)
+	// GetFirewallHostScriptImpact The scripts running on this host now, and what removing its login or the host does to each (09 §1)
+	// (GET /api/firewall/hosts/{id}/script-impact)
+	GetFirewallHostScriptImpact(w http.ResponseWriter, r *http.Request, id string)
 	// PutFirewallHostSSHTarget Reach the host through a Pulse agent or an address set; empty goes back to its literal address
 	// (PUT /api/firewall/hosts/{id}/ssh-target)
 	PutFirewallHostSSHTarget(w http.ResponseWriter, r *http.Request, id string)
@@ -8892,8 +8942,24 @@ func (siw *ServerInterfaceWrapper) DeleteFirewallHost(w http.ResponseWriter, r *
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteFirewallHostParams
+
+	// ------------- Optional query parameter "force" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "force", r.URL.Query(), &params.Force, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "force"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "force", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.DeleteFirewallHost(w, r, id)
+		siw.Handler.DeleteFirewallHost(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9033,6 +9099,48 @@ func (siw *ServerInterfaceWrapper) PutFirewallHostAccess(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// RemoveFirewallHostLogin operation middleware
+func (siw *ServerInterfaceWrapper) RemoveFirewallHostLogin(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RemoveFirewallHostLoginParams
+
+	// ------------- Optional query parameter "force" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "force", r.URL.Query(), &params.Force, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "force"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "force", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveFirewallHostLogin(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PlanFirewallHost operation middleware
 func (siw *ServerInterfaceWrapper) PlanFirewallHost(w http.ResponseWriter, r *http.Request) {
 
@@ -9102,6 +9210,32 @@ func (siw *ServerInterfaceWrapper) GetFirewallRuleset(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetFirewallRuleset(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetFirewallHostScriptImpact operation middleware
+func (siw *ServerInterfaceWrapper) GetFirewallHostScriptImpact(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFirewallHostScriptImpact(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13456,6 +13590,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/firewall/hosts/{id}", wrapper.DeleteFirewallHost)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/firewall/hosts/{id}", wrapper.GetFirewallHost)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/firewall/hosts/{id}", wrapper.UpdateFirewallHost)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/firewall/hosts/{id}/login", wrapper.RemoveFirewallHostLogin)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/firewall/hosts/{id}/script-impact", wrapper.GetFirewallHostScriptImpact)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/firewall/hosts/{id}/validate", wrapper.ValidateFirewallHost)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/firewall/hosts/{id}/confirm", wrapper.ConfirmFirewallHost)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/firewall/hosts/{id}/plan", wrapper.PlanFirewallHost)
@@ -15609,7 +15745,8 @@ func (response CreateFirewallHostdefaultApplicationProblemPlusJSONResponse) Visi
 }
 
 type DeleteFirewallHostRequestObject struct {
-	Id string `json:"id"`
+	Id     string `json:"id"`
+	Params DeleteFirewallHostParams
 }
 
 type DeleteFirewallHostResponseObject interface {
@@ -15838,6 +15975,46 @@ func (response PutFirewallHostAccessdefaultApplicationProblemPlusJSONResponse) V
 	return err
 }
 
+type RemoveFirewallHostLoginRequestObject struct {
+	Id     string `json:"id"`
+	Params RemoveFirewallHostLoginParams
+}
+
+type RemoveFirewallHostLoginResponseObject interface {
+	VisitRemoveFirewallHostLoginResponse(w http.ResponseWriter) error
+}
+
+type RemoveFirewallHostLogin200JSONResponse FirewallHost
+
+func (response RemoveFirewallHostLogin200JSONResponse) VisitRemoveFirewallHostLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveFirewallHostLogindefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RemoveFirewallHostLogindefaultApplicationProblemPlusJSONResponse) VisitRemoveFirewallHostLoginResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PlanFirewallHostRequestObject struct {
 	Id string `json:"id"`
 }
@@ -15944,6 +16121,45 @@ type GetFirewallRulesetdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetFirewallRulesetdefaultApplicationProblemPlusJSONResponse) VisitGetFirewallRulesetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFirewallHostScriptImpactRequestObject struct {
+	Id string `json:"id"`
+}
+
+type GetFirewallHostScriptImpactResponseObject interface {
+	VisitGetFirewallHostScriptImpactResponse(w http.ResponseWriter) error
+}
+
+type GetFirewallHostScriptImpact200JSONResponse ScriptImpactList
+
+func (response GetFirewallHostScriptImpact200JSONResponse) VisitGetFirewallHostScriptImpactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFirewallHostScriptImpactdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetFirewallHostScriptImpactdefaultApplicationProblemPlusJSONResponse) VisitGetFirewallHostScriptImpactResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -23508,6 +23724,9 @@ type StrictServerInterface interface {
 	// PutFirewallHostAccess Replace the host's access sets and plan the host
 	// (PUT /api/firewall/hosts/{id}/host-access)
 	PutFirewallHostAccess(ctx context.Context, request PutFirewallHostAccessRequestObject) (PutFirewallHostAccessResponseObject, error)
+	// RemoveFirewallHostLogin Forget the SSH login of a host behind a router, after taking Hashi's scripts off it (05 §1.1, 09 §1)
+	// (DELETE /api/firewall/hosts/{id}/login)
+	RemoveFirewallHostLogin(ctx context.Context, request RemoveFirewallHostLoginRequestObject) (RemoveFirewallHostLoginResponseObject, error)
 	// PlanFirewallHost Plan the host now; low-risk plans apply, high-risk ones wait on Pending changes
 	// (POST /api/firewall/hosts/{id}/plan)
 	PlanFirewallHost(ctx context.Context, request PlanFirewallHostRequestObject) (PlanFirewallHostResponseObject, error)
@@ -23517,6 +23736,9 @@ type StrictServerInterface interface {
 	// GetFirewallRuleset The host's ruleset read now over SSH (all tables, iptables and ipsets), and the one read at setup
 	// (GET /api/firewall/hosts/{id}/ruleset)
 	GetFirewallRuleset(ctx context.Context, request GetFirewallRulesetRequestObject) (GetFirewallRulesetResponseObject, error)
+	// GetFirewallHostScriptImpact The scripts running on this host now, and what removing its login or the host does to each (09 §1)
+	// (GET /api/firewall/hosts/{id}/script-impact)
+	GetFirewallHostScriptImpact(ctx context.Context, request GetFirewallHostScriptImpactRequestObject) (GetFirewallHostScriptImpactResponseObject, error)
 	// PutFirewallHostSSHTarget Reach the host through a Pulse agent or an address set; empty goes back to its literal address
 	// (PUT /api/firewall/hosts/{id}/ssh-target)
 	PutFirewallHostSSHTarget(ctx context.Context, request PutFirewallHostSSHTargetRequestObject) (PutFirewallHostSSHTargetResponseObject, error)
@@ -25605,10 +25827,11 @@ func (sh *strictHandler) CreateFirewallHost(w http.ResponseWriter, r *http.Reque
 }
 
 // DeleteFirewallHost operation middleware
-func (sh *strictHandler) DeleteFirewallHost(w http.ResponseWriter, r *http.Request, id string) {
+func (sh *strictHandler) DeleteFirewallHost(w http.ResponseWriter, r *http.Request, id string, params DeleteFirewallHostParams) {
 	var request DeleteFirewallHostRequestObject
 
 	request.Id = id
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
 		return sh.ssi.DeleteFirewallHost(ctx, request.(DeleteFirewallHostRequestObject))
@@ -25774,6 +25997,33 @@ func (sh *strictHandler) PutFirewallHostAccess(w http.ResponseWriter, r *http.Re
 	}
 }
 
+// RemoveFirewallHostLogin operation middleware
+func (sh *strictHandler) RemoveFirewallHostLogin(w http.ResponseWriter, r *http.Request, id string, params RemoveFirewallHostLoginParams) {
+	var request RemoveFirewallHostLoginRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RemoveFirewallHostLogin(ctx, request.(RemoveFirewallHostLoginRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveFirewallHostLogin")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveFirewallHostLoginResponseObject); ok {
+		if err := validResponse.VisitRemoveFirewallHostLoginResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // PlanFirewallHost operation middleware
 func (sh *strictHandler) PlanFirewallHost(w http.ResponseWriter, r *http.Request, id string) {
 	var request PlanFirewallHostRequestObject
@@ -25845,6 +26095,32 @@ func (sh *strictHandler) GetFirewallRuleset(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetFirewallRulesetResponseObject); ok {
 		if err := validResponse.VisitGetFirewallRulesetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetFirewallHostScriptImpact operation middleware
+func (sh *strictHandler) GetFirewallHostScriptImpact(w http.ResponseWriter, r *http.Request, id string) {
+	var request GetFirewallHostScriptImpactRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetFirewallHostScriptImpact(ctx, request.(GetFirewallHostScriptImpactRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFirewallHostScriptImpact")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFirewallHostScriptImpactResponseObject); ok {
+		if err := validResponse.VisitGetFirewallHostScriptImpactResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

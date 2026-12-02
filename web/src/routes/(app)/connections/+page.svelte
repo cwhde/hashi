@@ -201,13 +201,17 @@
 				key: h.id,
 				name: h.name,
 				href: `/firewall/${h.id}`,
-				detail:
-					h.edge_mode === 'managed'
-						? h.last_error || `${h.user}@${h.host}:${h.port}`
-						: `behind a router${h.address_agent_id ? `, address from ${pulseAgents.list.find((a) => a.id === h.address_agent_id)?.name ?? 'a Pulse agent'}` : ''}`,
+				// A host behind a router may have a login too (bug 213): then its login and health show.
+				detail: [
+					h.host && (h.last_error || `${h.user}@${h.host}:${h.port}`),
+					h.edge_mode === 'external_nat' &&
+						`behind a router${h.address_agent_id ? `, address from ${pulseAgents.list.find((a) => a.id === h.address_agent_id)?.name ?? 'a Pulse agent'}` : ''}`
+				]
+					.filter(Boolean)
+					.join(' · '),
 				bad: h.health === 'failed',
 				checked: h.last_validated_at,
-				health: h.edge_mode === 'managed' ? hostHealth(h.health) : 'unknown',
+				health: h.host ? hostHealth(h.health) : 'unknown',
 				tags: required(firewall.length),
 				actions: [{ label: 'Edit', run: () => ([firewallHost, firewallOpen] = [h, true]) }]
 			}))

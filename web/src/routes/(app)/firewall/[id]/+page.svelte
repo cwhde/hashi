@@ -29,6 +29,7 @@
 		type FirewallInput
 	} from '#lib/firewall.ts';
 	import { saveText } from '#lib/services.ts';
+	import ScriptsOffDialog from '#lib/components/hashi/firewall/ScriptsOffDialog.svelte';
 
 	const id = $derived(page.params.id as string);
 	const path = $derived({ params: { path: { id } } });
@@ -155,13 +156,14 @@
 			);
 			planned(r.plans);
 		});
-	const del = () =>
-		act(async () => {
-			if (!window.confirm(`Delete ${host?.name}? Its rules stay on the machine.`)) return;
-			const r = await api.DELETE('/api/firewall/hosts/{id}', path);
-			if (r.error) throw r.error;
-			await goto('/firewall');
-		});
+	// Its scripts come off it first (09 §1, bug 213); Hashi's firewall table stays on the machine.
+	let deleting = $state(false);
+	async function del(force: boolean) {
+		await withReauth(() =>
+			api.DELETE('/api/firewall/hosts/{id}', { params: { path: { id }, query: { force } } })
+		);
+		await goto('/firewall');
+	}
 	const saveEntry = () => host && save({ ...firewallInput(host), route_via_host_id: entry });
 	const name = $derived(host?.name ?? '');
 	const entryName = $derived(others.find((o) => o.id === entry)?.name ?? name);
@@ -205,8 +207,10 @@
 					· nft {host.facts.nft_version}{/if} · <Mono>{host.public_ip}</Mono>
 			</p>
 		</div>
+		{#if host.host}<Button variant="outline" size="sm" onclick={validate} disabled={busy}
+				>Validate</Button
+			>{/if}
 		{#if host.edge_mode === 'managed'}
-			<Button variant="outline" size="sm" onclick={validate} disabled={busy}>Validate</Button>
 			{#if host.ownership_confirmed}<Button size="sm" onclick={plan} disabled={busy}
 					>Plan firewall</Button
 				>
@@ -214,7 +218,17 @@
 					>Let Hashi manage it</Button
 				>{/if}
 		{/if}
-		<Button variant="ghost" size="sm" onclick={del} disabled={busy}>Delete</Button>
+		<Button variant="ghost" size="sm" onclick={() => (deleting = true)} disabled={busy}
+			>Delete</Button
+		>
+		<ScriptsOffDialog
+			bind:open={deleting}
+			id={host.id}
+			title="Delete {host.name}?"
+			note={host.edge_mode === 'managed' ? 'Its rules stay on the machine' : ''}
+			verb="Delete host"
+			run={del}
+		/>
 	</div>
 	<Tabs.Root bind:value={tab} onValueChange={setTab}>
 		<Tabs.List class="mb-4">

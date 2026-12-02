@@ -1,7 +1,8 @@
 <script lang="ts">
 	import SshTarget from '#lib/components/hashi/SshTarget.svelte';
 	// Add a firewall host, or change how Hashi reaches one (05 §2, bug 24). What belongs to the host itself (networks,
-	// NetBird, ports, host access) stays on its page. A new address or key is validated and confirmed again there.
+	// NetBird, ports, host access) stays on its page. A new address or key is validated and confirmed again there. A host
+	// behind a router can get a login or lose it (05 §1.1, bug 213); its scripts come off it first (09 §1).
 	import { goto } from '$app/navigation';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
@@ -12,6 +13,7 @@
 	import { api, problemText, type Schemas } from '#lib/api/client.ts';
 	import { withReauth } from '#lib/auth/reauth.ts';
 	import { firewallInput, type FirewallHost, type FirewallInput } from '#lib/firewall.ts';
+	import ScriptsOffDialog from '#lib/components/hashi/firewall/ScriptsOffDialog.svelte';
 
 	let {
 		open = $bindable(false),
@@ -27,10 +29,12 @@
 	let error = $state('');
 	let f = $state({ name: '', host: '', port: '22', user: 'root' });
 	let key = $state<Schemas['HostKey'] | null>(null);
+	let adding = $state(false);
 	$effect(() => {
 		if (!open) return;
 		error = '';
 		key = null;
+		adding = false;
 		if (host) f = { name: host.name, host: host.host, port: String(host.port), user: host.user };
 		void (async () => {
 			publicKey = (await api.POST('/api/firewall/identity')).data?.public_key ?? '';
@@ -77,9 +81,10 @@
 	}
 
 	// ---- edit ----
-	const managed = $derived(host?.edge_mode === 'managed');
+	const login = $derived(!!host?.host);
+	const router = $derived(host?.edge_mode === 'external_nat');
 	const moved = $derived(
-		!!host && managed && (f.host.trim() !== host.host || Number(f.port) !== host.port)
+		!!host && login && (f.host.trim() !== host.host || Number(f.port) !== host.port)
 	);
 	async function scan() {
 		key = (await scanFor(f.host.trim(), Number(f.port))) ?? null;
@@ -92,9 +97,9 @@
 			const body: FirewallInput = {
 				...firewallInput(h),
 				name: f.name.trim(),
-				host: managed ? f.host.trim() : undefined,
-				port: managed ? Number(f.port) : undefined,
-				user: managed ? f.user.trim() : undefined,
+				host: login ? f.host.trim() : undefined,
+				port: login ? Number(f.port) : undefined,
+				user: login ? f.user.trim() : undefined,
 				host_key: key?.key
 			};
 			const r = await api.PUT('/api/firewall/hosts/{id}', {
@@ -105,6 +110,29 @@
 			open = false;
 			onsaved();
 		});
+	}
+	// A login for a host behind a router: HostForm asks for it and pins the key; the host keeps everything else.
+	async function addLogin(body: FirewallInput) {
+		const h = host;
+		if (!h) return;
+		await run(async () => {
+			const r = await api.PUT('/api/firewall/hosts/{id}', { params: { path: { id: h.id } }, body });
+			if (r.error) throw r.error;
+			open = false;
+			onsaved();
+		});
+	}
+	let removing = $state(false);
+	async function removeLogin(force: boolean) {
+		const h = host;
+		if (!h) return;
+		await withReauth(() =>
+			api.DELETE('/api/firewall/hosts/{id}/login', {
+				params: { path: { id: h.id }, query: { force } }
+			})
+		);
+		open = false;
+		onsaved();
 	}
 </script>
 
@@ -125,7 +153,25 @@
 				<div class="space-y-1.5">
 					<Label for="fh-name">Name</Label><Input id="fh-name" bind:value={f.name} />
 				</div>
-				{#if managed}
+				{#if router && !login}
+					{#if adding}
+						<HostForm
+							{conns}
+							{hosts}
+							{busy}
+							scan={scanFor}
+							save={addLogin}
+							{publicKey}
+							{install}
+							existing={host}
+						/>
+					{:else}
+						<Button size="sm" variant="outline" onclick={() => (adding = true)}
+							>Add SSH login</Button
+						>
+					{/if}
+				{/if}
+				{#if login}
 					<div class="grid grid-cols-[minmax(0,1fr)_5rem] gap-2">
 						<div class="space-y-1.5">
 							<Label for="fh-host">SSH address</Label><Input
@@ -163,10 +209,17 @@
 								{key.fingerprint === host.host_key_fingerprint ? 'Same machine' : 'Another machine'}
 							</p>{/if}
 					{/if}
+					{#if router}<Button
+							size="sm"
+							variant="ghost"
+							class="text-bad-text"
+							onclick={() => (removing = true)}
+							disabled={busy}>Remove SSH login</Button
+						>{/if}
 				{/if}
 			{/if}
 		</div>
-		{#if host}
+		{#if host && !adding}
 			<Sheet.Footer class="flex-row justify-end gap-2 border-t">
 				<Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
 				<Button onclick={save} disabled={busy || !f.name.trim() || (moved && !key)}
@@ -176,3 +229,10 @@
 		{/if}
 	</Sheet.Content>
 </Sheet.Root>
+{#if host}<ScriptsOffDialog
+		bind:open={removing}
+		id={host.id}
+		title="Remove the SSH login of {host.name}?"
+		verb="Remove login"
+		run={removeLogin}
+	/>{/if}

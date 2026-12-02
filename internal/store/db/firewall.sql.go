@@ -559,6 +559,35 @@ func (q *Queries) SetFirewallHostDetected(ctx context.Context, arg SetFirewallHo
 	return err
 }
 
+const setFirewallHostFacts = `-- name: SetFirewallHostFacts :exec
+UPDATE firewall_hosts
+SET facts_json = ?, health = ?, last_validated_at = ?, last_validation_error = ?, updated_at = ?
+WHERE id = ?
+`
+
+type SetFirewallHostFactsParams struct {
+	FactsJson           string
+	Health              string
+	LastValidatedAt     sql.NullInt64
+	LastValidationError string
+	UpdatedAt           int64
+	ID                  string
+}
+
+// A host behind a router with a login (05 1.1): what the host read found, never its addresses (those come from its
+// agent or the admin).
+func (q *Queries) SetFirewallHostFacts(ctx context.Context, arg SetFirewallHostFactsParams) error {
+	_, err := q.db.ExecContext(ctx, setFirewallHostFacts,
+		arg.FactsJson,
+		arg.Health,
+		arg.LastValidatedAt,
+		arg.LastValidationError,
+		arg.UpdatedAt,
+		arg.ID,
+	)
+	return err
+}
+
 const setFirewallHostHealth = `-- name: SetFirewallHostHealth :exec
 UPDATE firewall_hosts SET health = ?, last_validation_error = ?, updated_at = ? WHERE id = ?
 `

@@ -575,8 +575,8 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('button', { name: 'Add connection' }).click();
 	await page.getByRole('menuitem', { name: 'Firewall host' }).click();
 	await page.getByLabel('Name').fill('home-a');
-	await page.getByLabel('How it is reached').click();
-	await page.getByRole('option', { name: 'Behind a router I configure myself' }).click();
+	await page.getByLabel('Firewall', { exact: true }).click();
+	await page.getByRole('option', { name: 'My router' }).click();
 	await page.getByLabel('Public address').fill('198.51.100.40');
 	await page.getByLabel('Public traffic enters through').click();
 	await page.getByRole('option', { name: 'edge-a' }).click();
@@ -1030,6 +1030,44 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(page.getByRole('button', { name: /succeeded/ })).toBeVisible();
 	await expect(page.getByText(/^Next, host time: Sun/)).toBeVisible();
 	await page.screenshot({ path: 'test-results/s11-scripts.png', fullPage: true });
+	// Bug 213 (05 §1.1, 09 §1): the host behind a router gets an SSH login, so the script for every host belongs there
+	// too. Removing the login names that script, takes it off the host and forgets the login.
+	await page.goto(`${state.baseURL}/connections`);
+	await page.getByRole('button', { name: 'Actions for home-a' }).click();
+	await page.getByRole('menuitem', { name: 'Edit' }).click();
+	await page.getByRole('button', { name: 'Add SSH login' }).click();
+	await page.getByLabel('SSH address').fill('198.18.3.9');
+	await page.getByRole('radio', { name: "I'll do it myself" }).check();
+	await page.getByRole('button', { name: 'Read the host key' }).click();
+	await page.getByRole('button', { name: 'It matches, pin it' }).click();
+	await expect(page.getByText('root@198.18.3.9:22 · behind a router')).toBeVisible();
+	const homeA = async () =>
+		(
+			(await (await page.request.get(`${state.baseURL}/api/firewall/hosts`)).json()).hosts as {
+				name: string;
+				host: string;
+				id: string;
+			}[]
+		).find((h) => h.name === 'home-a')!;
+	const impact = await (
+		await page.request.get(
+			`${state.baseURL}/api/firewall/hosts/${(await homeA()).id}/script-impact`
+		)
+	).json();
+	expect(impact.scripts).toEqual([
+		expect.objectContaining({ name: 'Disk report', effect: 'stops' })
+	]);
+	await page.getByRole('button', { name: 'Actions for home-a' }).click();
+	await page.getByRole('menuitem', { name: 'Edit' }).click();
+	await page.getByRole('button', { name: 'Remove SSH login' }).click();
+	const off = page.getByRole('alertdialog');
+	await expect(off).toContainText('Remove the SSH login of home-a?');
+	await expect(off.getByRole('list', { name: 'Scripts' })).toContainText('Disk reportstops here');
+	await page.screenshot({ path: 'test-results/bug213-remove-login.png' });
+	await off.getByRole('button', { name: 'Remove login' }).click();
+	await expect(off).toHaveCount(0);
+	await expect(page.getByText('root@198.18.3.9:22 · behind a router')).toHaveCount(0);
+	expect((await homeA()).host).toBe('');
 	// Edge protection settings live in Settings; the Security page only shows what happened (10c §1, bug 36).
 	await page.goto(`${state.baseURL}/security`);
 	await page.getByRole('link', { name: 'Edge protection settings' }).click();

@@ -2534,8 +2534,48 @@ export interface paths {
         /** Change a host's settings (a changed SSH address or host key needs a new host) */
         put: operations["updateFirewallHost"];
         post?: never;
-        /** Delete a host that nothing references (Hashi's table on it stays until removed by hand) */
+        /**
+         * Delete a host that nothing references (Hashi's table on it stays until removed by hand)
+         * @description Hashi's scripts come off the host first (09 §1). An unreachable host answers 409 `/problems/host-unreachable`; `force` deletes it anyway and the script files stay on it.
+         */
         delete: operations["deleteFirewallHost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/firewall/hosts/{id}/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Forget the SSH login of a host behind a router, after taking Hashi's scripts off it (05 §1.1, 09 §1)
+         * @description An unreachable host answers 409 `/problems/host-unreachable`; `force` removes the login anyway and the script files stay on it.
+         */
+        delete: operations["removeFirewallHostLogin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/firewall/hosts/{id}/script-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The scripts running on this host now, and what removing its login or the host does to each (09 §1) */
+        get: operations["getFirewallHostScriptImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6056,6 +6096,17 @@ export interface components {
             /** Format: date-time */
             last_applied_at: string | null;
             facts: components["schemas"]["FirewallFacts"] | null;
+        };
+        ScriptImpactList: {
+            scripts: {
+                id: string;
+                name: string;
+                /**
+                 * @description off: its only listed host, the script turns off; dropped: leaves its list; stops: a script for every host stops running there
+                 * @enum {string}
+                 */
+                effect: "off" | "dropped" | "stops";
+            }[];
         };
         FirewallHostList: {
             hosts: components["schemas"]["FirewallHost"][];
@@ -10635,7 +10686,9 @@ export interface operations {
     };
     deleteFirewallHost: {
         parameters: {
-            query?: never;
+            query?: {
+                force?: boolean;
+            };
             header?: never;
             path: {
                 id: string;
@@ -10650,6 +10703,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    removeFirewallHostLogin: {
+        parameters: {
+            query?: {
+                force?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The host without a login */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FirewallHost"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getFirewallHostScriptImpact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Touched scripts, by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScriptImpactList"];
+                };
             };
             default: components["responses"]["Problem"];
         };
