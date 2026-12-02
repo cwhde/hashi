@@ -53,6 +53,8 @@ type Guard struct {
 	// Blocks are the block side's prefixes as bound, before folding carves allowed addresses out of them: a /16
 	// block stays a /16 for the risk rule even when an allowed address sits inside it.
 	Blocks []netip.Prefix
+	// Feeds are the prefixes of every feed set: a wide block made only of them needs no approval (05 §4.4).
+	Feeds []netip.Prefix
 }
 
 // Desired is everything Hashi wants on one managed host.
@@ -563,7 +565,7 @@ func addElem(b *netipx.IPSetBuilder, ports map[string][]int, set string, e json.
 
 // TableRisk lists why a table change is high risk (05 §4.4); none means low. Structure, chains and published ports
 // are high; allow and host-access removals that cover the admin's or the rescue address are high; a newly blocked
-// range of /16 or larger (IPv6 /32) is high.
+// range of /16 or larger (IPv6 /32) is high unless all of it comes from a feed.
 func TableRisk(old, new []byte, g Guard) []string {
 	o, err1 := listed(old)
 	n, err2 := listed(new)
@@ -591,6 +593,11 @@ func TableRisk(old, new []byte, g Guard) []string {
 			}
 		}
 	}
+	var fb netipx.IPSetBuilder
+	for _, p := range g.Feeds {
+		fb.AddPrefix(p)
+	}
+	feeds, _ := fb.IPSet()
 	for _, name := range []string{"block4", "block6"} {
 		var added netipx.IPSetBuilder
 		added.AddSet(n.sets[name])
@@ -602,13 +609,14 @@ func TableRisk(old, new []byte, g Guard) []string {
 		}
 		wide := ""
 		for _, p := range s.Prefixes() {
-			if p.Bits() <= limit {
+			if p.Bits() <= limit && !feeds.ContainsPrefix(p) {
 				wide = p.String()
 				break
 			}
 		}
 		for _, p := range g.Blocks {
-			if wide == "" && p.Addr().Is4() == (name == "block4") && p.Bits() <= limit && s.OverlapsPrefix(p) {
+			if wide == "" && p.Addr().Is4() == (name == "block4") && p.Bits() <= limit && s.OverlapsPrefix(p) &&
+				!feeds.ContainsPrefix(p) {
 				wide = p.String()
 			}
 		}

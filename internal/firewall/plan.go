@@ -82,7 +82,13 @@ func (m *Manager) build(ctx context.Context, id string, owned bool) (db.Firewall
 	if err != nil {
 		return row, Desired{}, fmt.Errorf("%w: %w", ErrNotReady, err)
 	}
-	guard := Guard{RescueIP: e.Facts.SSHFrom, Blocks: blocks}
+	var feeds []netip.Prefix
+	for id, s := range g {
+		if s.Kind == ipsets.KindFeed {
+			feeds = append(feeds, g.Compile(id, m.sets.Resolver(ctx), m.now()).Leaves...)
+		}
+	}
+	guard := Guard{RescueIP: e.Facts.SSHFrom, Blocks: blocks, Feeds: feeds}
 	sessions, err := m.st.R.ListActiveSessions(ctx, m.now().UnixMilli())
 	if err != nil {
 		return row, Desired{}, err

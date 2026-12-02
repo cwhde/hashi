@@ -147,6 +147,39 @@ func TestElementOnlyChangeIsLowWithoutTimer(t *testing.T) {
 	}
 }
 
+// 05 §4.4: a wide block that comes from a feed applies without approval; one that doesn't still waits. A feed /16 with
+// an allowed address inside stays a feed block (folding carves the address out of it).
+func TestTableRiskFeedBlocks(t *testing.T) {
+	base := shapes()["netbird_routing.json"]
+	render := func(allow, block []netip.Prefix) []byte {
+		s := base
+		s.Folded = Fold(allow, block)
+		b, err := Render(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	old := render(pfx("198.51.100.7/32"), pfx("203.0.113.0/24"))
+	cases := map[string]struct {
+		allow, block, feeds []netip.Prefix
+		wide                bool
+	}{
+		"feed /16":                     {pfx("198.51.100.7/32"), pfx("203.0.113.0/24", "10.99.0.0/16"), pfx("10.99.0.0/16"), false},
+		"feed /16 with an allow in it": {pfx("198.51.100.7/32", "10.99.4.4/32"), pfx("203.0.113.0/24", "10.99.0.0/16"), pfx("10.99.0.0/16"), false},
+		"feed /15 in two lists":        {pfx("198.51.100.7/32"), pfx("203.0.113.0/24", "10.98.0.0/15"), pfx("10.98.0.0/16", "10.99.0.0/16"), false},
+		"hand-made /16":                {pfx("198.51.100.7/32"), pfx("203.0.113.0/24", "10.99.0.0/16"), nil, true},
+		"feed covers only half":        {pfx("198.51.100.7/32"), pfx("203.0.113.0/24", "10.99.0.0/16"), pfx("10.99.0.0/17"), true},
+	}
+	for name, c := range cases {
+		why := TableRisk(old, render(c.allow, c.block), Guard{Blocks: c.block, Feeds: c.feeds})
+		got := strings.Contains(strings.Join(why, "; "), "newly blocked")
+		if got != c.wide {
+			t.Errorf("%s: wide block flagged %v, want %v (%q)", name, got, c.wide, why)
+		}
+	}
+}
+
 func TestTableRisk(t *testing.T) {
 	base := shapes()["netbird_routing.json"]
 	render := func(mut func(*Spec)) []byte {
