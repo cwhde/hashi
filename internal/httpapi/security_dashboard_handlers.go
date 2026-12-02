@@ -252,7 +252,7 @@ func (s *Server) dashboardAddresses(ctx context.Context, since int64, sp split, 
 		}
 	}
 	for _, t := range top {
-		row := gen.SecurityTopAddress{Address: t.Address, Requests: int(t.Requests), Refused: int(t.Denied + t.Challenged), State: gen.SecurityTopAddressStateNone}
+		row := gen.SecurityTopAddress{Address: t.Address, Requests: int(t.Requests), Refused: int(t.Denied), State: gen.SecurityTopAddressStateNone}
 		if a, ok := keyAddr(t.Address); ok && s.Security != nil {
 			c, asn := s.Security.Locate(a)
 			row.Country, row.Asn = c, int(asn)
@@ -270,7 +270,8 @@ func (s *Server) dashboardAddresses(ctx context.Context, since int64, sp split, 
 	return nil
 }
 
-// mergeTop adds up the rows of one address and keeps the 10 most refused (then most requests).
+// mergeTop adds up the rows of one address and keeps the 10 most refused (then most requests); refused is denied only,
+// like the Refused tile (bug 207).
 func mergeTop(rows []db.SecurityTopRefusedRow) []db.SecurityTopRefusedRow {
 	at := map[string]int{}
 	var out []db.SecurityTopRefusedRow
@@ -286,7 +287,7 @@ func mergeTop(rows []db.SecurityTopRefusedRow) []db.SecurityTopRefusedRow {
 		out[i].Challenged += r.Challenged
 	}
 	slices.SortStableFunc(out, func(a, b db.SecurityTopRefusedRow) int {
-		if c := cmp.Compare(b.Denied+b.Challenged, a.Denied+a.Challenged); c != 0 {
+		if c := cmp.Compare(b.Denied, a.Denied); c != 0 {
 			return c
 		}
 		return cmp.Compare(b.Requests, a.Requests)

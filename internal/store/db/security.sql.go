@@ -883,7 +883,7 @@ SELECT r.hour, r.address, r.service_id, r.requests, r.denied, r.challenged FROM 
     SELECT m.bucket_start / 3600000 * 3600000 AS hour, m.address, m.service_id, SUM(m.request_count) AS requests,
         SUM(m.denied_count) AS denied, SUM(m.challenged_count) AS challenged,
         ROW_NUMBER() OVER (PARTITION BY m.bucket_start / 3600000
-            ORDER BY SUM(m.denied_count) + SUM(m.challenged_count) DESC, SUM(m.request_count) DESC) AS place
+            ORDER BY SUM(m.denied_count) DESC, SUM(m.challenged_count) DESC, SUM(m.request_count) DESC) AS place
     FROM security_ip_top_1m m
     WHERE m.bucket_start >= ?1 AND m.bucket_start < ?2
     GROUP BY 1, 2, 3
@@ -1059,10 +1059,10 @@ func (q *Queries) SecurityHourDecisionSeries(ctx context.Context, arg SecurityHo
 }
 
 const securityHourRefusedByCountry = `-- name: SecurityHourRefusedByCountry :many
-SELECT country, CAST(SUM(denied_count + challenged_count) AS INTEGER) AS refused
+SELECT country, CAST(SUM(denied_count) AS INTEGER) AS refused
 FROM security_buckets_1h
 WHERE bucket_start >= ?1 AND bucket_start < ?2 AND decision != 'response'
-GROUP BY country HAVING SUM(denied_count + challenged_count) > 0
+GROUP BY country HAVING SUM(denied_count) > 0
 `
 
 type SecurityHourRefusedByCountryParams struct {
@@ -1099,10 +1099,10 @@ func (q *Queries) SecurityHourRefusedByCountry(ctx context.Context, arg Security
 }
 
 const securityHourRefusedByService = `-- name: SecurityHourRefusedByService :many
-SELECT b.service_id, COALESCE(s.name, '') AS name, CAST(SUM(b.denied_count + b.challenged_count) AS INTEGER) AS refused
+SELECT b.service_id, COALESCE(s.name, '') AS name, CAST(SUM(b.denied_count) AS INTEGER) AS refused
 FROM security_buckets_1h b LEFT JOIN services s ON s.id = b.service_id
 WHERE b.bucket_start >= ?1 AND b.bucket_start < ?2 AND b.decision != 'response'
-GROUP BY b.service_id HAVING SUM(b.denied_count + b.challenged_count) > 0
+GROUP BY b.service_id HAVING SUM(b.denied_count) > 0
 `
 
 type SecurityHourRefusedByServiceParams struct {
@@ -1144,8 +1144,8 @@ SELECT address, CAST(SUM(request_count) AS INTEGER) AS requests, CAST(SUM(denied
     CAST(SUM(challenged_count) AS INTEGER) AS challenged
 FROM security_ip_top_1h
 WHERE bucket_start >= ?1 AND bucket_start < ?2
-GROUP BY address HAVING SUM(denied_count) + SUM(challenged_count) > 0
-ORDER BY SUM(denied_count) + SUM(challenged_count) DESC, SUM(request_count) DESC
+GROUP BY address HAVING SUM(denied_count) > 0
+ORDER BY SUM(denied_count) DESC, SUM(request_count) DESC
 LIMIT 100
 `
 
@@ -1238,10 +1238,10 @@ func (q *Queries) SecurityMinuteBatchEnd(ctx context.Context, bucketStart int64)
 }
 
 const securityRefusedByCountry = `-- name: SecurityRefusedByCountry :many
-SELECT country, CAST(SUM(denied_count + challenged_count) AS INTEGER) AS refused
+SELECT country, CAST(SUM(denied_count) AS INTEGER) AS refused
 FROM security_buckets_1m
 WHERE bucket_start >= ?1 AND decision != 'response'
-GROUP BY country HAVING SUM(denied_count + challenged_count) > 0
+GROUP BY country HAVING SUM(denied_count) > 0
 `
 
 type SecurityRefusedByCountryRow struct {
@@ -1273,10 +1273,10 @@ func (q *Queries) SecurityRefusedByCountry(ctx context.Context, since int64) ([]
 }
 
 const securityRefusedByService = `-- name: SecurityRefusedByService :many
-SELECT b.service_id, COALESCE(s.name, '') AS name, CAST(SUM(b.denied_count + b.challenged_count) AS INTEGER) AS refused
+SELECT b.service_id, COALESCE(s.name, '') AS name, CAST(SUM(b.denied_count) AS INTEGER) AS refused
 FROM security_buckets_1m b LEFT JOIN services s ON s.id = b.service_id
 WHERE b.bucket_start >= ?1 AND b.decision != 'response'
-GROUP BY b.service_id HAVING SUM(b.denied_count + b.challenged_count) > 0
+GROUP BY b.service_id HAVING SUM(b.denied_count) > 0
 `
 
 type SecurityRefusedByServiceRow struct {
@@ -1335,8 +1335,8 @@ SELECT address, CAST(SUM(request_count) AS INTEGER) AS requests, CAST(SUM(denied
     CAST(SUM(challenged_count) AS INTEGER) AS challenged
 FROM security_ip_top_1m
 WHERE bucket_start >= ?1
-GROUP BY +address HAVING SUM(denied_count) + SUM(challenged_count) > 0
-ORDER BY SUM(denied_count) + SUM(challenged_count) DESC, SUM(request_count) DESC
+GROUP BY +address HAVING SUM(denied_count) > 0
+ORDER BY SUM(denied_count) DESC, SUM(request_count) DESC
 LIMIT 100
 `
 

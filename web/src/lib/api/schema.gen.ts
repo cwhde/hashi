@@ -3781,7 +3781,7 @@ export interface components {
         SecurityTopAddress: {
             address: string;
             requests: number;
-            /** @description Denied plus challenged requests */
+            /** @description Denied requests, as in the Refused tile (bug 207) */
             refused: number;
             country: string;
             asn: number;

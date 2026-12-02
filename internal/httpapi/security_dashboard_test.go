@@ -77,11 +77,11 @@ func TestSecurityDashboard(t *testing.T) {
 	if f := d.Funnel; f.Challenged != 2 || f.Solved != 1 || f.Banned != 1 {
 		t.Fatalf("funnel %+v", f)
 	}
-	if len(d.TopAddresses) != 1 || d.TopAddresses[0].Refused != 10 || d.TopAddresses[0].State != gen.SecurityTopAddressStateNone {
-		t.Fatalf("top %+v", d.TopAddresses)
+	if len(d.TopAddresses) != 1 || d.TopAddresses[0].Refused != tt(d).Denied || d.TopAddresses[0].State != gen.SecurityTopAddressStateNone {
+		t.Fatalf("top %+v: refused is denied only, like the Refused tile (bug 207)", d.TopAddresses)
 	}
-	if len(d.Countries) != 1 || d.Countries[0].Country != "CN" || d.Countries[0].Refused != 10 {
-		t.Fatalf("countries %+v", d.Countries)
+	if len(d.Countries) != 1 || d.Countries[0].Country != "CN" || d.Countries[0].Refused != tt(d).Denied {
+		t.Fatalf("countries %+v: refused is denied only, like the Refused tile (bug 207)", d.Countries)
 	}
 	if len(d.Events) != 5 || d.Events[0].Type != "waf_match" || fmt.Sprint(d.Events[0].Rules) != "[941100 941110]" {
 		t.Fatalf("events, newest first with the WAF rules: %+v", d.Events)
@@ -90,6 +90,9 @@ func TestSecurityDashboard(t *testing.T) {
 		t.Fatalf("event country %v: the flag needs the GeoIP country (bug 120)", c)
 	}
 }
+
+// tt is the dashboard's totals, the tiles every panel must agree with.
+func tt(d gen.SecurityDashboard) gen.SecurityPoint { return d.Totals }
 
 // The counters endpoints page the view, edit one address and reset by filter (06 §13.1, §14).
 func TestSecurityCountersEndpoints(t *testing.T) {

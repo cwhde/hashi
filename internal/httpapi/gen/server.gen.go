@@ -5602,7 +5602,7 @@ type SecurityTopAddress struct {
 	Country string  `json:"country"`
 	Reason  *string `json:"reason,omitempty"`
 
-	// Refused Denied plus challenged requests
+	// Refused Denied requests, as in the Refused tile (bug 207)
 	Refused  int                     `json:"refused"`
 	Requests int                     `json:"requests"`
 	State    SecurityTopAddressState `json:"state"`

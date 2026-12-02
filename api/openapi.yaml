@@ -3711,7 +3711,7 @@ components:
       properties:
         address: { type: string }
         requests: { type: integer }
-        refused: { type: integer, description: "Denied plus challenged requests" }
+        refused: { type: integer, description: "Denied requests, as in the Refused tile (bug 207)" }
         country: { type: string }
         asn: { type: integer }
         state: { type: string, enum: [banned, challenged, none] }

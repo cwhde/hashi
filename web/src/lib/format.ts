@@ -37,10 +37,31 @@ export function dateTime(iso: string | undefined): string {
 			});
 }
 
-/** A country's flag before its code (bug 120): "🇩🇪 DE". Empty or unknown codes stay as they are. */
+let flagsDrawn: boolean | undefined;
+
+/** Whether this device draws flag emoji (bug 209): some Android phones show two boxed letters instead. A flag is one
+ * glyph about as wide as one letter box; missing flags are two boxes side by side. Without a canvas (tests) flags stay. */
+export function flagsWork(): boolean {
+	if (flagsDrawn !== undefined) return flagsDrawn;
+	flagsDrawn = true;
+	try {
+		const c = document.createElement('canvas').getContext('2d');
+		if (!c) return flagsDrawn;
+		c.font = '32px sans-serif';
+		const flag = c.measureText('\u{1F1E9}\u{1F1EA}').width;
+		const letter = c.measureText('\u{1F1E9}').width;
+		if (flag > 0 && letter > 0) flagsDrawn = flag < letter * 1.5;
+	} catch {
+		// no canvas: keep the flags
+	}
+	return flagsDrawn;
+}
+
+/** A country's flag before its code (bug 120): "🇩🇪 DE", or the code alone where the device can't draw flags (bug
+ * 209). Empty or unknown codes stay as they are. */
 export function country(code: string | undefined): string {
 	if (!code) return '—';
 	const cc = code.toUpperCase();
-	if (!/^[A-Z]{2}$/.test(cc)) return cc;
+	if (!/^[A-Z]{2}$/.test(cc) || !flagsWork()) return cc;
 	return `${String.fromCodePoint(...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65))} ${cc}`;
 }
