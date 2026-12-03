@@ -259,8 +259,8 @@
 					>
 				{/if}
 			</div>
-			{#if !system}
-				<div class="flex flex-wrap gap-2">
+			<div class="flex flex-wrap gap-2">
+				{#if !system}
 					<Button variant="outline" size="sm" onclick={toggle} disabled={!!busy}
 						>{svc.enabled ? 'Turn off' : 'Turn on'}</Button
 					>
@@ -271,11 +271,11 @@
 						onclick={() => (delOpen = true)}
 						disabled={!!busy}><Trash2 />Delete</Button
 					>
-					<Button size="sm" onclick={save} disabled={!!busy || !(draft.dirty || wafDirty)}
-						>{busy === 'save' ? 'Publishing…' : 'Save and publish'}</Button
-					>
-				</div>
-			{/if}
+				{/if}
+				<Button size="sm" onclick={save} disabled={!!busy || !(draft.dirty || wafDirty)}
+					>{busy === 'save' ? 'Publishing…' : 'Save and publish'}</Button
+				>
+			</div>
 		</div>
 		<dl class="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-md sm:grid-cols-3 lg:grid-cols-5">
 			<div>
@@ -398,6 +398,9 @@
 							</Select.Root>
 						</div>
 					</MoreOptions>
+				</fieldset>
+				<!-- The admin's own switches, system services included (bug 218). -->
+				<fieldset class="mt-4">
 					<div class="space-y-3 rounded-xl border p-3">
 						<div class="flex items-center justify-between gap-3">
 							<Label for="d1">Show on the app dashboard</Label><Switch

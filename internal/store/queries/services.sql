@@ -54,3 +54,6 @@ SELECT * FROM traefik_user_middlewares WHERE id = 1;
 -- name: PutUserMiddlewares :exec
 INSERT INTO traefik_user_middlewares (id, yaml, updated_at) VALUES (1, ?, ?)
 ON CONFLICT (id) DO UPDATE SET yaml = excluded.yaml, updated_at = excluded.updated_at;
+
+-- name: SetServiceSwitches :exec
+UPDATE services SET dashboard_visible = ?, monitoring_visible = ?, adguard_rewrite = ?, updated_at = ? WHERE id = ?;

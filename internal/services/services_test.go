@@ -119,8 +119,30 @@ func TestInvariant_10_SystemServiceOnlyThroughSettings(t *testing.T) {
 	if _, changed, _ = EnsureSystem(ctx, st.Q, now); changed {
 		t.Error("second ensure changed something")
 	}
-	if _, err := Update(ctx, st.Q, s, now); !errors.Is(err, ErrSystem) {
-		t.Errorf("update: %v", err)
+	for name, edit := range map[string]func(*Service){
+		"name":        func(v *Service) { v.Name = "other" },
+		"domain":      func(v *Service) { v.HostName = "other.example.com" },
+		"target":      func(v *Service) { v.Target.Port = 9 },
+		"kind":        func(v *Service) { v.Kind = KindHTTPS },
+		"middlewares": func(v *Service) { v.Middlewares = []string{"x"} },
+		"routes":      func(v *Service) { v.Routes = []Route{{PathMatch: "prefix"}} },
+	} {
+		v := s
+		edit(&v)
+		v.DashboardVisible = true
+		if _, err := Update(ctx, st.Q, v, now); !errors.Is(err, ErrSystem) {
+			t.Errorf("update %s: %v", name, err)
+		}
+	}
+	// The admin's own switches are the one exception (bug 218).
+	sw := s
+	sw.DashboardVisible, sw.MonitoringVisible, sw.AdGuardRewrite = true, true, true
+	if _, err := Update(ctx, st.Q, sw, now); err != nil {
+		t.Errorf("switches: %v", err)
+	}
+	if got, _ := Get(ctx, st.Q, s.ID); !got.DashboardVisible || !got.MonitoringVisible || !got.AdGuardRewrite ||
+		got.HostName != s.HostName || got.Target != s.Target {
+		t.Errorf("after switches: %+v", got)
 	}
 	if _, err := SetEnabled(ctx, st.Q, s.ID, false, now); !errors.Is(err, ErrSystem) {
 		t.Errorf("disable: %v", err)

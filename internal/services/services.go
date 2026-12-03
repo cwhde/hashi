@@ -253,14 +253,24 @@ func insert(ctx context.Context, q *db.Queries, s Service, now time.Time) error 
 	return putRoutes(ctx, q, s, ms)
 }
 
-// Update replaces a user service's fields and routes. System services are refused (invariant 10).
+// Update replaces a user service's fields and routes. On a system service only the admin's three switches change
+// (dashboard, monitor, rewrite; bug 218); any other change is refused (invariant 10).
 func Update(ctx context.Context, q *db.Queries, s Service, now time.Time) (Service, error) {
 	cur, err := Get(ctx, q, s.ID)
 	if err != nil {
 		return Service{}, err
 	}
 	if cur.System() {
-		return Service{}, ErrSystem
+		if !sameOwned(cur, s) {
+			return Service{}, ErrSystem
+		}
+		cur.DashboardVisible, cur.MonitoringVisible, cur.AdGuardRewrite = s.DashboardVisible, s.MonitoringVisible, s.AdGuardRewrite
+		if err := q.SetServiceSwitches(ctx, db.SetServiceSwitchesParams{DashboardVisible: b2i(cur.DashboardVisible),
+			MonitoringVisible: b2i(cur.MonitoringVisible), AdguardRewrite: b2i(cur.AdGuardRewrite), UpdatedAt: now.UnixMilli(), ID: cur.ID}); err != nil {
+			return Service{}, fmt.Errorf("store switches: %w", err)
+		}
+		cur.UpdatedAt = now
+		return cur, nil
 	}
 	s.Origin, s.OwnerFeature, s.Enabled = cur.Origin, cur.OwnerFeature, cur.Enabled
 	return s, update(ctx, q, s, now)
@@ -761,4 +771,13 @@ func Consumers(ctx context.Context, q *db.Queries, id string) ([]ipsets.Consumer
 		out = append(out, ipsets.Consumer{Type: "service", ID: s.ID, Name: "Service " + s.Name, Position: ipsets.PositionTarget})
 	}
 	return out, nil
+}
+
+// sameOwned reports whether s leaves every field a system service's owning workflow sets as it is.
+func sameOwned(cur, s Service) bool {
+	return s.Name == cur.Name && s.Slug == cur.Slug && s.Kind == cur.Kind && s.HostName == cur.HostName &&
+		s.Target == cur.Target && s.TLSSkipVerify == cur.TLSSkipVerify && s.TLSServerName == cur.TLSServerName &&
+		s.TLSMinVersion == cur.TLSMinVersion && s.AdvancedRoutes == cur.AdvancedRoutes && s.EntryHostID == cur.EntryHostID &&
+		s.PublicPort == cur.PublicPort && s.ProxyProtocol == cur.ProxyProtocol && len(s.Routes) == len(cur.Routes) &&
+		len(s.Middlewares) == 0
 }

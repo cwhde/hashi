@@ -112,7 +112,7 @@ func (s *Service) Apps(ctx context.Context) ([]App, error) {
 	}
 	var out []App
 	for _, v := range svcs {
-		if v.System() {
+		if v.System() && v.OwnerFeature == services.OwnerSetup { // Hashi's own icon comes with its entry (bug 218)
 			continue
 		}
 		a := App{Key: Key("service", v.ID), Name: v.Name, ServiceID: v.ID}

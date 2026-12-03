@@ -100,8 +100,8 @@ func subjects(ctx context.Context, q *db.Queries) (map[string]LayoutEntry, error
 		return nil, err
 	}
 	for _, v := range svcs {
-		if v.System() {
-			if v.OwnerFeature == services.OwnerSetup && v.HostName != "" {
+		if v.System() && v.OwnerFeature == services.OwnerSetup { // Hashi's own entry; other system services are listed like any (bug 218)
+			if v.HostName != "" {
 				hashiApps(out, v)
 			}
 			continue

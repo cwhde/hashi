@@ -22,7 +22,6 @@ All open entries are planned into the 0.13 bug round (slices 13.1 onwards in `do
 | 215 | function | blocked | SSH login | Hashi's SSH login key is classical. Wants a quantum-safe key. Blocked: Debian 13's OpenSSH (10.0, backports 10.3) doesn't take these keys (testing has 10.6), and Go's SSH library uses a different ML-DSA key type than OpenSSH. Low cost to wait: the public half sits only on the hosts, behind closed SSH ports. The key exchange is a separate question (part of 217). | 2026-12-03 |
 | 216 | function | reported | Traefik, monitoring | Guards so it stays quantum-safe: Hashi's Traefik config lists only post-quantum key exchange (`X25519MLKEM768`) and TLS 1.3, with a test that keeps it so; a monitor check that alerts when a public site stops negotiating ML-KEM (Go reports it per connection, `ConnectionState.CurveID`, so it's cheap). Today Traefik runs its defaults, which let classical clients in. | 2026-12-03 |
 | 217 | function | reported | everywhere | Start testing post-quantum behaviour: how does Hashi answer a client that offers no post-quantum key exchange? It shouldn't serve it. Details below. | 2026-12-03 |
-| 218 | later | reported | Services | System services (Hashi, CAPTCHA challenge): the owner wants to decide for these too whether they show on the app dashboard, are monitored and get an internal DNS rewrite. Today the whole options block is locked on system services (all three off). | 2026-12-03 |
 
 ## Details
 

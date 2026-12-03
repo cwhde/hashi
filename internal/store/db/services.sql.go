@@ -430,6 +430,29 @@ func (q *Queries) SetServiceEnabled(ctx context.Context, arg SetServiceEnabledPa
 	return err
 }
 
+const setServiceSwitches = `-- name: SetServiceSwitches :exec
+UPDATE services SET dashboard_visible = ?, monitoring_visible = ?, adguard_rewrite = ?, updated_at = ? WHERE id = ?
+`
+
+type SetServiceSwitchesParams struct {
+	DashboardVisible  int64
+	MonitoringVisible int64
+	AdguardRewrite    int64
+	UpdatedAt         int64
+	ID                string
+}
+
+func (q *Queries) SetServiceSwitches(ctx context.Context, arg SetServiceSwitchesParams) error {
+	_, err := q.db.ExecContext(ctx, setServiceSwitches,
+		arg.DashboardVisible,
+		arg.MonitoringVisible,
+		arg.AdguardRewrite,
+		arg.UpdatedAt,
+		arg.ID,
+	)
+	return err
+}
+
 const setServiceWAF = `-- name: SetServiceWAF :exec
 UPDATE services SET waf_json = ?, updated_at = ? WHERE id = ?
 `
