@@ -37,6 +37,17 @@ are Go programs (Pulse, act_runner, Telegraf to influx, Nezha agents, NetBird, A
 offers `X25519MLKEM768` by default since 1.24, and none of Hashi's own TLS configs narrows the list. Deploy gate: each
 of these still connects after step 4 (influx writes, CI runs, agents report, NetBird peers up, Nezha servers listed).
 
+Done locally (2026-12-03), all on `main`, not pushed yet: steps 1–8, each with its tests (`TestInvariant_23_*` for
+Traefik, SSH, the Pulse link and Pulse update signatures; lockdown tests listed in 06 §19.5, the Level 2 table proven on
+a real kernel in `TestIntegrationDNATReachesTraefik`). Step 7: an ML-DSA-65 key in the keychain item
+`hashi-pulse-signing-key-mldsa`; the release job needs it as the Gitea secret `PULSE_SIGNING_KEY_MLDSA` and checks its
+signatures against the agent's built-in keys before publishing. Agents before 1.4 check only the Ed25519 signature, so
+1.4 reaches them with no manual step. Left in bugs.md: 215 (SSH key, blocked), 221 (Hashi's own plain-HTTP hop). The
+Debian 12 dev targets (OpenSSH 9.2) are refused by Hashi's SSH from 1.4 on (environment.md).
+The two agents on 1.2.0 (checked read-only 2026-12-03): both are Docker agents on the two wings hosts. Docker agents
+never update themselves (08 §1); nothing pulls `:latest` there. They are Go builds that offer ML-KEM, so they keep
+reporting through 1.4's Traefik; to bring them current, pull the image on those hosts (owner's call).
+
 ## Current: 0.13 bug round (before 1.0)
 
 Decided with the owner 2026-11-16: one round fixes **every** bug in `docs/bugs.md` (82 open, features included),
@@ -1410,8 +1421,8 @@ Decisions made in S0:
 
 ## Agenda with the user
 
-- Idea 2026-12-03 (owner): lockdown switch, two levels, no per-service exceptions, threat scenarios and tests in
-  06 §19, top-bar control in 10b §2. Not planned into a slice yet.
+- Lockdown (06 §19): built for v1.4.0 (step 8 of "Next: v1.4.0"). Before relying on Level 2 on prod: switch it once
+  from inside with the owner, check the public side is dark and the rewrites still serve, switch back.
 - Decided 2026-11-23 (owner): the CAPTCHA challenge page gets prototype 3 ("Notice": site, address and time in a side band,
   heading "Security check", one plain reason line, the Cap widget styled in the install's theme with accent check and
   error marks, favicon in the accent). A service that challenges everyone shows no reason, like a check with none. No

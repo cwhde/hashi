@@ -43,6 +43,8 @@ host-A firewall script. Their current configuration is reference material only, 
 
 ## Constraints discovered
 
+- Since v1.4.0 Hashi's SSH offers only `mlkem768x25519-sha256` (invariant 23): hosts with OpenSSH before 9.9 (Debian 12
+  ships 9.2) are refused. The Debian 12 dev targets need Debian 13 before they can be used again.
 - FireHOL Level 1 includes the bogons (`10.0.0.0/8`, `100.64.0.0/10`, `192.168.0.0/16` …); feeds never contribute private
   or reserved ranges (06 §8). Spamhaus's `.json` lists are JSON lines; the `.txt` lists are used instead.
 - nft: `delete element` of a missing element fails the whole batch; `destroy element` does not; re-adding an element
