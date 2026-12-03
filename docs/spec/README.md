@@ -61,7 +61,7 @@ These hold in every slice. Each has at least one automated test named `TestInvar
    drain, 05-firewall.md §6) are applied immediately over the host link and recorded as security events.
 8. Files are written atomically: render → validate → hash-compare → write to unique temp path → rename, only when content changed. Identical Traefik files are never rewritten (no hot-reload churn).
 9. Every generated object carries an origin: `system`, `managed`, `imported` or `user`.
-10. System objects (system services, system IP sets, the `global` rule set, default fallbacks) are edited only through their owning workflow and cannot be deleted while required.
+10. System objects (system services, system IP sets, the `global` rule set, default fallbacks) are edited only through their owning workflow and cannot be deleted while required. A system service's dashboard, monitor and rewrite switches are the admin's.
 11. After setup, minimums are enforced: ≥1 DNS provider, ≥1 Traefik connection, ≥1 Linux firewall host. AdGuard, notification providers, SSO providers, CAPTCHA and Pulse agents are optional.
 12. Firewall rules live only in Hashi's own nftables table (`table inet hashi`). Hashi never flushes global or foreign
     state in any backend (including NetBird's, Proxmox's and Docker's), never runs `flush ruleset`, and never enables a
