@@ -13,6 +13,23 @@ Rules: docs/spec/11-delivery.md §2.
   Chromium reproduced 398 px of content in a 390 px viewport on unchanged main. Edge protection now has an explicit
   single grid column at phone widths. Its existing e2e width assertion covers the fix.
 
+## Next: v1.4.0 (decided 2026-12-03)
+
+Every open bug except 215 (blocked by OpenSSH) and 190 (CI, mitigated), plus lockdown (06 §19), in one release.
+Commits go to `main` in between; one tag `v1.4.0` at the end, one deploy. Order:
+
+| # | Work | Bugs | Why here |
+| --- | --- | --- | --- |
+| 1 | Smaller top bar; subnets field for hosts behind a router | 220, 219 | Small UI; makes room for the lockdown icon |
+| 2 | Dashboard, monitor and rewrite switches on system services | 218 | Small, independent |
+| 3 | Who still connects without post-quantum: find out from prod (read-only) before refusing anyone | 217 | Refusing blind could cut off agents or apps |
+| 4 | Inbound post-quantum only: Traefik TLS 1.3 + `X25519MLKEM768` only, the minimum-TLS option goes; Hashi's own ports and Pulse; SSH client `mlkem768x25519-sha256` only (x/crypto v0.59 has it, the hosts' OpenSSH 10.0 too); `TestInvariant_23_*` | 216, 217 | The core of invariant 23 |
+| 5 | Outbound: record the key exchange per connection, "no PQC" on that Connections row | 217 | Builds on 4's TLS settings |
+| 6 | Monitor check: alert when a public site stops negotiating ML-KEM | 216 | Needs 4 live to mean anything |
+| 7 | Pulse updates signed Ed25519 + ML-DSA (Go's `crypto/mldsa`); 1.4 agents require both from then on, 1.3 agents still update to 1.4 on Ed25519 | 214 | Needs a new key in the keychain and the Gitea secret (owner's OK); release pipeline change, so late |
+| 8 | Lockdown Level 1, then Level 2, with the top-bar switch | 06 §19 | Biggest; uses 1's top bar and SSO |
+| 9 | Full checks, release `v1.4.0`, deploy (owner's OK), gates on prod | | |
+
 ## Current: 0.13 bug round (before 1.0)
 
 Decided with the owner 2026-11-16: one round fixes **every** bug in `docs/bugs.md` (82 open, features included),
