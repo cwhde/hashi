@@ -459,7 +459,8 @@ func (m *Manager) desired(ctx context.Context, connID string) (db.TraefikConnect
 	return row, d, nil
 }
 
-// MarkFailClosed sets each service's forward-auth mode from its flattened rules (06 §2.1).
+// MarkFailClosed sets each service's forward-auth mode from its flattened rules (06 §2.1), or closed for all under
+// lockdown (06 §19).
 func MarkFailClosed(ctx context.Context, q *db.Queries, svcs []services.Service) error {
 	g, err := rules.Load(ctx, q)
 	if err != nil {
@@ -471,7 +472,17 @@ func MarkFailClosed(ctx context.Context, q *db.Queries, svcs []services.Service)
 			roots[s.ServiceID] = s.ID
 		}
 	}
+	// Lockdown (06 §19.2): while a level is on, every service fails closed, so a Hashi outage never lets an
+	// unauthenticated request through the local fallback.
+	lock, err := settings.Get[settings.Lockdown](ctx, q)
+	if err != nil {
+		return err
+	}
 	for i := range svcs {
+		if lock.Level >= settings.LockdownSignIn {
+			svcs[i].FailClosed = true
+			continue
+		}
 		if root, ok := roots[svcs[i].ID]; ok {
 			svcs[i].FailClosed = rules.FailClosed(g.Flatten(root, svcs[i].System()))
 		}

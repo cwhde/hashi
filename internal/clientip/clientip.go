@@ -196,6 +196,18 @@ var privateSpace = []netip.Prefix{
 	netip.MustParsePrefix("::1/128"), netip.MustParsePrefix("fc00::/7"), netip.MustParsePrefix("fe80::/10"),
 }
 
+// Private reports whether a is in private space: the "private source" of lockdown (06 §19). An IPv4-mapped IPv6
+// address counts as its IPv4 address.
+func Private(a netip.Addr) bool {
+	a = a.Unmap()
+	for _, s := range privateSpace {
+		if s.Contains(a) {
+			return true
+		}
+	}
+	return false
+}
+
 // ParsePrivatePrefixes is ParsePrefixes that refuses any range reaching outside private space (bugs 48, 49): a
 // public or whole-internet entry would let any client claim any address.
 func ParsePrivatePrefixes(in []string) ([]netip.Prefix, error) {

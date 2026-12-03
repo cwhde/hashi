@@ -216,6 +216,22 @@ func (s *Service) EnqueueTest(ctx context.Context, id string) error {
 	return err
 }
 
+// Event queues one message that belongs to no check (a lockdown switch, 06 §19.4) for the default provider, inside the
+// caller's transaction. Without a default provider it does nothing. kind "lockdown_on" is drawn as down, "lockdown_off"
+// as up.
+func (s *Service) Event(ctx context.Context, q *db.Queries, kind, subject, body string) error {
+	r, err := q.GetNotificationRoute(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil || !r.ProviderID.Valid {
+		return err
+	}
+	now := s.now().UnixMilli()
+	return q.InsertNotificationDelivery(ctx, db.InsertNotificationDeliveryParams{ID: ulid.Make().String(), ProviderID: r.ProviderID.String,
+		Kind: kind, Subject: subject, Body: body, NextAttemptAt: now, CreatedAt: now})
+}
+
 // StateChanged applies the route (07 §6) inside the transaction that records the state change: an endpoint's override
 // provider or the default one, and the severity threshold. An alert inside the cooldown is not dropped but waits for its
 // end, and goes only if the endpoint is still in alarm then: an outage is never left at "up again". A recovery cancels a
@@ -521,7 +537,7 @@ func (s *Service) message(ctx context.Context, d db.NotificationDelivery) Messag
 	switch {
 	case d.Kind == "test":
 		m.State = "test"
-	case d.Kind == "recovery":
+	case d.Kind == "recovery", d.Kind == "lockdown_off":
 		m.State = "up"
 	case strings.HasSuffix(d.Subject, " is degraded"):
 		m.State = "degraded"

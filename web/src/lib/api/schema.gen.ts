@@ -2737,6 +2737,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lockdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The lockdown level, and whether this connection may choose each level (06 §19) */
+        get: operations["getLockdown"];
+        /**
+         * Switch the lockdown level; its firewall and Traefik plans apply at once (06 §19.4)
+         * @description Level 1 needs a default sign-in provider. Level 2 is refused unless the request comes from a private source.
+         *     Off works from anywhere that reaches Hashi.
+         */
+        put: operations["putLockdown"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/feeds/recommended": {
         parameters: {
             query?: never;
@@ -6154,6 +6176,25 @@ export interface components {
         };
         IPSetIDs: {
             sets: string[];
+        };
+        Lockdown: {
+            /**
+             * @description 0 off, 1 sign-in for every public request, 2 every public port closed
+             * @enum {integer}
+             */
+            level: 0 | 1 | 2;
+            /** @description This request comes from a private address: Level 2 may be turned on */
+            private_source: boolean;
+            /** @description A default sign-in provider exists: Level 1 may be turned on */
+            sign_in_ready: boolean;
+        };
+        LockdownInput: {
+            /** @enum {integer} */
+            level: 0 | 1 | 2;
+        };
+        LockdownResult: {
+            lockdown: components["schemas"]["Lockdown"];
+            plans: components["schemas"]["SyncPlan"][];
         };
         FirewallPlans: {
             plans: components["schemas"]["SyncPlan"][];
@@ -11052,6 +11093,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FirewallPlans"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLockdown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Level */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lockdown"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    putLockdown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LockdownInput"];
+            };
+        };
+        responses: {
+            /** @description Switched, with the plans it applied */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LockdownResult"];
                 };
             };
             default: components["responses"]["Problem"];

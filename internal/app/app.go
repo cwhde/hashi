@@ -483,6 +483,17 @@ func Run(ctx context.Context, cfg Config, log *slog.Logger, ready func(adminAddr
 	} else {
 		return err
 	}
+	lockCache := &httpapi.LockdownCache{}
+	if l, err := settings.Get[settings.Lockdown](ctx, st.R); err == nil {
+		lockCache.Set(l)
+	} else {
+		return err
+	}
+	cfgSettings.Subscribe(func(c settings.Category) {
+		if l, ok := c.(settings.Lockdown); ok {
+			lockCache.Set(l)
+		}
+	})
 	// The WAF runs in forward auth (06 §9); the default configuration is built now, not on the first request.
 	wafs := waf.New()
 	if err := wafs.Warm(waf.Config{}); err != nil {
@@ -500,7 +511,7 @@ func Run(ctx context.Context, cfg Config, log *slog.Logger, ready func(adminAddr
 	if err != nil {
 		return err
 	}
-	api := &httpapi.Server{PQ: seenPQ, Assets: assetStore, AppIcons: iconSvc, AssetSource: assets.Source{Client: &http.Client{Timeout: 30 * time.Second}}, WAF: wafs, Captcha: capCache, Feeds: feedSvc, CapEnvFile: cfg.CapEnvFile, CapPort: cfg.CapPort,
+	api := &httpapi.Server{PQ: seenPQ, Assets: assetStore, AppIcons: iconSvc, AssetSource: assets.Source{Client: &http.Client{Timeout: 30 * time.Second}}, WAF: wafs, Captcha: capCache, Lockdown: lockCache, Feeds: feedSvc, CapEnvFile: cfg.CapEnvFile, CapPort: cfg.CapPort,
 		Health: health, Version: gen.Version{Version: Version, Commit: Commit}, Store: st, Sessions: sessions,
 		Passkeys: passkeys, Setup: setupSvc, Settings: cfgSettings, DNS: dnsSvc, Traefik: traefikMgr, Certs: certMgr, IPSets: ipSets, AdGuard: adguardSvc, Pulse: pulseSvc, Monitor: monitorSvc, Notify: notifier, Firewall: fwMgr, Scripts: scriptSvc, Edge: edgeEngine, SSO: sso, Security: abuse, GeoIP: geoSvc, Sync: syncEngine, Vault: v, MasterKeyFile: cfg.MasterKeyFile, Audit: al, IP: ip, Logs: cfg.Logs,
 		CertsSoon: func(ctx context.Context) error { return runner.Soon(ctx, certs.JobKind) },

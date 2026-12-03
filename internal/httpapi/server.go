@@ -74,6 +74,8 @@ type Server struct {
 	Feeds *feeds.Service
 	// Captcha caches the CAPTCHA settings for forward auth; nil reads them from the database.
 	Captcha *CaptchaCache
+	// Lockdown caches the lockdown level for forward auth; nil reads it from the database.
+	Lockdown *LockdownCache
 	// CertsSoon runs the certificate job now (a new service name needs a certificate); nil in tests without a runner.
 	CertsSoon func(ctx context.Context) error
 	Sync      *hsync.Engine

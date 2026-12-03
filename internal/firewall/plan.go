@@ -106,7 +106,7 @@ func (m *Manager) build(ctx context.Context, id string, owned bool) (db.Firewall
 }
 
 // ports are the published ports: 80 and 443 to Traefik's web/websecure entry points while any HTTP-family service is
-// served (05 §8). TCP/UDP stream ports join with stream services.
+// served (05 §8). TCP/UDP stream ports join with stream services. Lockdown takes ports away (06 §19).
 func (m *Manager) ports(ctx context.Context) ([]Port, error) {
 	all, err := services.List(ctx, m.st.R)
 	if err != nil {
@@ -116,9 +116,20 @@ func (m *Manager) ports(ctx context.Context) ([]Port, error) {
 	if all, err = services.Resolve(ctx, all, m.sets.ResolveTarget); err != nil {
 		return nil, err
 	}
+	// Lockdown (06 §19): Level 1 closes every stream port (they can't sign in), Level 2 every port forward.
+	lock, err := settings.Get[settings.Lockdown](ctx, m.st.R)
+	if err != nil {
+		return nil, err
+	}
+	if lock.Level >= settings.LockdownClosed {
+		return nil, nil
+	}
 	var out []Port
 	if slices.ContainsFunc(all, func(s services.Service) bool { return s.Renderable() && !s.Stream() }) {
 		out = append(out, Port{Proto: "tcp", Port: 80, TargetPort: 80}, Port{Proto: "tcp", Port: 443, TargetPort: 443})
+	}
+	if lock.Level >= settings.LockdownSignIn {
+		return out, nil
 	}
 	// Streams: the public port DNATs to the same port on Traefik, its tcp-<port>/udp-<port> entry point (05 §3.2,
 	// 04 §3); UDP stream ports are what the UDP meters watch.

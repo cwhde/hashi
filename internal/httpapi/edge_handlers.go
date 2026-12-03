@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"git.juzo.io/juzo/hashi/internal/audit"
+	"git.juzo.io/juzo/hashi/internal/clientip"
 	"git.juzo.io/juzo/hashi/internal/edge"
 	"git.juzo.io/juzo/hashi/internal/rules"
 	"git.juzo.io/juzo/hashi/internal/security"
@@ -98,6 +99,18 @@ func (s *Server) edgeForward(w http.ResponseWriter, r *http.Request) {
 			s.challenge(w, r, "https://"+host+uri, scopeGlobal, "")
 			return
 		}
+	}
+	// Lockdown (06 §19.2): before the WAF and the rules, so no rule set, fallback or allow item lets a public request
+	// without an edge session past. Hashi's admin and the sign-in provider's own service stay reachable.
+	if s.lockdownLevel(r.Context()) >= settings.LockdownSignIn && sess == nil && !clientip.Private(ri.ip) && !d.Admin &&
+		host != s.SSO.DefaultIssuerHost(r.Context()) {
+		decision = security.DecisionAuth
+		if browserRequest(r) {
+			s.redirectToLogin(w, r, host, uri, "")
+			return
+		}
+		edgePage(w, http.StatusUnauthorized, "Authentication required.")
+		return
 	}
 	if d.Challenge {
 		decision = security.DecisionAllow

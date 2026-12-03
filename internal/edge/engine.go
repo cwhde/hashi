@@ -49,6 +49,8 @@ type serviceView struct {
 	// WAF and System decide the service's WAF per path (services.ResolveWAF).
 	WAF    services.WAF
 	System bool
+	// Admin marks Hashi's own admin service: it stays reachable under lockdown (06 §19.2).
+	Admin bool
 }
 
 type snapshot struct {
@@ -175,13 +177,15 @@ func (e *Engine) build(ctx context.Context) error {
 			// Between a system service's creation and the job that gives it a root (seconds): the admin page has its
 			// own login and must stay reachable. Any other service gets its root in the transaction that creates it.
 			if row.Origin == "system" && row.HostName != "" {
-				next.byHost[strings.ToLower(row.HostName)] = serviceView{ID: row.ID, Name: row.Name, List: []rules.Flat{{Entry: rules.Entry{AppliesTo: next.allID, Action: rules.ActionNone, Fallback: true}}}}
+				next.byHost[strings.ToLower(row.HostName)] = serviceView{ID: row.ID, Name: row.Name, Admin: row.OwnerFeature == services.OwnerSetup,
+					List: []rules.Flat{{Entry: rules.Entry{AppliesTo: next.allID, Action: rules.ActionNone, Fallback: true}}}}
 				next.sets[next.allID] = Compiled{}
 			}
 			continue
 		}
 		v := serviceView{ID: row.ID, Name: row.Name, List: g.Flatten(root, row.Origin == "system"),
-			Challenge: row.Origin == "system" && row.OwnerFeature == "captcha", System: row.Origin == "system"}
+			Challenge: row.Origin == "system" && row.OwnerFeature == "captcha", System: row.Origin == "system",
+			Admin: row.Origin == "system" && row.OwnerFeature == services.OwnerSetup}
 		if err := json.Unmarshal([]byte(row.WafJson), &v.WAF); err != nil {
 			return fmt.Errorf("service %s WAF: %w", row.ID, err)
 		}
@@ -261,6 +265,8 @@ type Decision struct {
 	// WAF and System are the service's WAF settings, resolved per path by the caller.
 	WAF    services.WAF
 	System bool
+	// Admin: Hashi's own admin service.
+	Admin  bool
 	Action string
 	Item   *rules.Flat
 	Index  int
@@ -295,7 +301,7 @@ func (e *Engine) DecideService(serviceID string, a netip.Addr, path string) (Dec
 }
 
 func (e *Engine) decide(s *snapshot, v serviceView, a netip.Addr, path string) Decision {
-	d := Decision{ServiceID: v.ID, Challenge: v.Challenge, WAF: v.WAF, System: v.System, List: v.List, Index: -1}
+	d := Decision{ServiceID: v.ID, Challenge: v.Challenge, WAF: v.WAF, System: v.System, Admin: v.Admin, List: v.List, Index: -1}
 	d.Index = rules.Evaluate(v.List, NormalizePath(path), func(id string) bool { return e.in(s, id, a) })
 	if d.Index < 0 {
 		// The fallback covers everyone, so this means an address no compiled set contains (none): nothing matched means denied.

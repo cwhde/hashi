@@ -259,6 +259,20 @@ func (s *SSO) DefaultProviderID(ctx context.Context) string {
 	return p.ID
 }
 
+// DefaultIssuerHost is the default provider's host name, or "" without one: its own service stays reachable under
+// lockdown, or nobody could sign in (06 §19.2).
+func (s *SSO) DefaultIssuerHost(ctx context.Context) string {
+	p, err := s.provider(ctx, "")
+	if err != nil {
+		return ""
+	}
+	u, err := url.Parse(p.Issuer)
+	if err != nil {
+		return ""
+	}
+	return strings.ToLower(u.Hostname())
+}
+
 // Begin starts a login and returns the provider's URL and the state for the browser's cookie.
 func (s *SSO) Begin(ctx context.Context, providerID, rd, callback string) (authURL, state string, err error) {
 	p, err := s.provider(ctx, providerID)

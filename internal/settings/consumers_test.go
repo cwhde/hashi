@@ -108,11 +108,12 @@ var consumerTests = map[string]string{
 	"public_assets.slots":      "internal/httpapi/public_assets_test.go::TestPublicPagesNameTheirAssets",
 
 	"traefik_middlewares.every_service": "internal/traefik/traffic_test.go::TestEveryServiceSettingChangesRender",
+	"lockdown.level":                    "internal/httpapi/lockdown_test.go::TestLockdownLevel1NeedsSignIn",
 }
 
 // allCategories is every settings category; Load notifies exactly these.
 var allCategories = []Category{General{}, Security{}, Appearance{}, Monitoring{}, Dashboard{}, StatusPage{}, PublicAssets{}, FirewallDefaults{}, AgentDNS{},
-	Pulse{}, EdgeSSO{}, GeoIP{}, Captcha{}, Engine{}, TraefikMiddlewares{}}
+	Pulse{}, EdgeSSO{}, GeoIP{}, Captcha{}, Engine{}, TraefikMiddlewares{}, Lockdown{}}
 
 func TestEverySettingHasAConsumerTest(t *testing.T) {
 	want := map[string]bool{}

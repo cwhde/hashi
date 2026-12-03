@@ -2689,6 +2689,34 @@ paths:
           description: Saved, with the plans it caused
           content: { application/json: { schema: { $ref: "#/components/schemas/FirewallPlans" } } }
         default: { $ref: "#/components/responses/Problem" }
+  /api/lockdown:
+    get:
+      operationId: getLockdown
+      summary: The lockdown level, and whether this connection may choose each level (06 §19)
+      tags: [firewall]
+      x-hashi-scopes: [admin.read]
+      responses:
+        "200":
+          description: Level
+          content: { application/json: { schema: { $ref: "#/components/schemas/Lockdown" } } }
+        default: { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: putLockdown
+      summary: Switch the lockdown level; its firewall and Traefik plans apply at once (06 §19.4)
+      description: |
+        Level 1 needs a default sign-in provider. Level 2 is refused unless the request comes from a private source.
+        Off works from anywhere that reaches Hashi.
+      tags: [firewall]
+      x-hashi-scopes: [firewall.apply, settings.manage]
+      x-hashi-reauth: true
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/LockdownInput" } } }
+      responses:
+        "200":
+          description: Switched, with the plans it applied
+          content: { application/json: { schema: { $ref: "#/components/schemas/LockdownResult" } } }
+        default: { $ref: "#/components/responses/Problem" }
   /api/feeds/recommended:
     get:
       operationId: listRecommendedFeeds
@@ -6011,6 +6039,24 @@ components:
       required: [sets]
       properties:
         sets: { type: array, items: { type: string } }
+    Lockdown:
+      type: object
+      required: [level, private_source, sign_in_ready]
+      properties:
+        level: { type: integer, enum: [0, 1, 2], description: "0 off, 1 sign-in for every public request, 2 every public port closed" }
+        private_source: { type: boolean, description: "This request comes from a private address: Level 2 may be turned on" }
+        sign_in_ready: { type: boolean, description: "A default sign-in provider exists: Level 1 may be turned on" }
+    LockdownInput:
+      type: object
+      required: [level]
+      properties:
+        level: { type: integer, enum: [0, 1, 2] }
+    LockdownResult:
+      type: object
+      required: [lockdown, plans]
+      properties:
+        lockdown: { $ref: "#/components/schemas/Lockdown" }
+        plans: { type: array, items: { $ref: "#/components/schemas/SyncPlan" } }
     FirewallPlans:
       type: object
       required: [plans]

@@ -208,6 +208,20 @@ func TestIntegrationDNATReachesTraefik(t *testing.T) {
 	if out, err := client.Try("wget", "-qO-", "-T", "2", "http://"+w(2)+":8443/"); err == nil {
 		t.Fatalf("unpublished port reached something: %s", out)
 	}
+
+	// Lockdown Level 2 (06 §19.5): with every port forward gone, the public side gets no answer on 443 or the stream
+	// port, while the inside still reaches the entry point directly.
+	s.Ports = nil
+	apply(t, fw, s, false)
+	if out, err := client.Try("wget", "-qO-", "-T", "2", "http://"+w(2)+":443/"); err == nil || strings.Contains(out, "entrypoint") {
+		t.Fatalf("level 2: 443 still answers: %v %s", err, out)
+	}
+	if out, _ := client.Try("sh", "-c", "echo ping | nc -u -w 2 "+w(2)+" 15433"); strings.Contains(out, "udp-entrypoint") {
+		t.Fatalf("level 2: the stream port still answers: %s", out)
+	}
+	if out, err := fw.Try("bash", "-c", "exec 3<>/dev/tcp/"+l(10)+"/8443; printf 'GET / HTTP/1.0\r\n\r\n' >&3; timeout 3 cat <&3"); err != nil || !strings.Contains(out, "entrypoint") {
+		t.Fatalf("level 2: the inside lost the entry point: %v %s", err, out)
+	}
 }
 
 // containerHost is a Host over docker exec.

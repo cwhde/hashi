@@ -5,6 +5,7 @@
 	import { afterNavigate, goto } from '$app/navigation';
 	import { pendingPlans } from '#lib/sync-pending.svelte.ts';
 	import { vaultState } from '#lib/vault.svelte.ts';
+	import { lockdown } from '#lib/lockdown.svelte.ts';
 	import VaultUnlockDialog from '#lib/components/hashi/VaultUnlockDialog.svelte';
 	import LeaveDialog from '#lib/components/hashi/LeaveDialog.svelte';
 	import { nav as designNav, liveNav, setupNav } from '#lib/design/nav.ts';
@@ -27,7 +28,10 @@
 		Menu,
 		Palette,
 		LogOut,
-		KeyRound
+		KeyRound,
+		Shield,
+		ShieldAlert,
+		ShieldX
 	} from '@lucide/svelte';
 
 	// live: the real admin app (session from the server, only built pages). Without it the shell shows mock data (/design).
@@ -40,10 +44,20 @@
 		if (live) {
 			pendingPlans.refresh().catch(() => {});
 			vaultState.refresh().catch(() => {});
+			lockdown.refresh().catch(() => {});
 		}
 	};
 	const vault = $derived(vaultState.current);
 	let unlockOpen = $state(false);
+	// The design mock shows Level 1 so both colours can be seen.
+	const lock = $derived(
+		live ? lockdown.current : { level: 1 as const, private_source: true, sign_in_ready: true }
+	);
+	const lockLevels = [
+		{ level: 0, name: 'Off' },
+		{ level: 1, name: 'Level 1' },
+		{ level: 2, name: 'Level 2' }
+	] as const;
 	afterNavigate(refreshPending);
 	onMount(() => {
 		refreshPending();
@@ -269,6 +283,49 @@
 					<Lock class="size-4" /><span class="sr-only">Vault locked</span>
 				</button>
 			{/if}
+
+			{#if lock}<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<Button
+								{...props}
+								variant="ghost"
+								size="icon"
+								aria-label="Lockdown"
+								title="Lockdown: {lockLevels[lock.level].name}"
+								class={cn(
+									lock.level === 1 && 'bg-warn/10 text-warn-text hover:bg-warn/15',
+									lock.level === 2 && 'bg-bad/10 text-bad-text hover:bg-bad/15'
+								)}
+								>{#if lock.level === 2}<ShieldX />{:else if lock.level === 1}<ShieldAlert
+									/>{:else}<Shield />{/if}</Button
+							>
+						{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="end" class="w-48">
+						<DropdownMenu.Label>Lockdown</DropdownMenu.Label>
+						<DropdownMenu.RadioGroup
+							value={String(lock.level)}
+							onValueChange={(v) => {
+								if (live) void lockdown.set(Number(v) as 0 | 1 | 2);
+							}}
+						>
+							{#each lockLevels as l (l.level)}
+								<DropdownMenu.RadioItem
+									value={String(l.level)}
+									disabled={lockdown.busy ||
+										(l.level === 1 && !lock.sign_in_ready) ||
+										(l.level === 2 && !lock.private_source && lock.level !== 2)}
+								>
+									{l.name}
+								</DropdownMenu.RadioItem>
+							{/each}
+						</DropdownMenu.RadioGroup>
+						{#if lockdown.error}<p role="alert" class="px-2 py-1.5 text-xs text-bad-text">
+								{lockdown.error}
+							</p>{/if}
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>{/if}
 
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>

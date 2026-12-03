@@ -1177,6 +1177,48 @@ func (e JobRunStatus) Valid() bool {
 	}
 }
 
+// Defines values for LockdownLevel.
+const (
+	LockdownLevelN0 LockdownLevel = 0
+	LockdownLevelN1 LockdownLevel = 1
+	LockdownLevelN2 LockdownLevel = 2
+)
+
+// Valid indicates whether the value is a known member of the LockdownLevel enum.
+func (e LockdownLevel) Valid() bool {
+	switch e {
+	case LockdownLevelN0:
+		return true
+	case LockdownLevelN1:
+		return true
+	case LockdownLevelN2:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LockdownInputLevel.
+const (
+	LockdownInputLevelN0 LockdownInputLevel = 0
+	LockdownInputLevelN1 LockdownInputLevel = 1
+	LockdownInputLevelN2 LockdownInputLevel = 2
+)
+
+// Valid indicates whether the value is a known member of the LockdownInputLevel enum.
+func (e LockdownInputLevel) Valid() bool {
+	switch e {
+	case LockdownInputLevelN0:
+		return true
+	case LockdownInputLevelN1:
+		return true
+	case LockdownInputLevelN2:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MonitorCheckSettingsMethod.
 const (
 	MonitorCheckSettingsMethodEmpty MonitorCheckSettingsMethod = ""
@@ -4301,6 +4343,35 @@ type KeyInstallInput struct {
 	User       string  `json:"user"`
 }
 
+// Lockdown defines model for Lockdown.
+type Lockdown struct {
+	// Level 0 off, 1 sign-in for every public request, 2 every public port closed
+	Level LockdownLevel `json:"level"`
+
+	// PrivateSource This request comes from a private address: Level 2 may be turned on
+	PrivateSource bool `json:"private_source"`
+
+	// SignInReady A default sign-in provider exists: Level 1 may be turned on
+	SignInReady bool `json:"sign_in_ready"`
+}
+
+// LockdownLevel 0 off, 1 sign-in for every public request, 2 every public port closed
+type LockdownLevel int
+
+// LockdownInput defines model for LockdownInput.
+type LockdownInput struct {
+	Level LockdownInputLevel `json:"level"`
+}
+
+// LockdownInputLevel defines model for LockdownInput.Level.
+type LockdownInputLevel int
+
+// LockdownResult defines model for LockdownResult.
+type LockdownResult struct {
+	Lockdown Lockdown   `json:"lockdown"`
+	Plans    []SyncPlan `json:"plans"`
+}
+
 // LogLine defines model for LogLine.
 type LogLine struct {
 	// Line One JSON log record (time
@@ -6569,6 +6640,9 @@ type UpdateIPSetElementJSONRequestBody = IPSetElementInput
 // AddDynamicEntryJSONRequestBody defines body for AddDynamicEntry for application/json ContentType.
 type AddDynamicEntryJSONRequestBody = DynamicEntryInput
 
+// PutLockdownJSONRequestBody defines body for PutLockdown for application/json ContentType.
+type PutLockdownJSONRequestBody = LockdownInput
+
 // CreateMonitorEndpointJSONRequestBody defines body for CreateMonitorEndpoint for application/json ContentType.
 type CreateMonitorEndpointJSONRequestBody = MonitorEndpointCreate
 
@@ -7320,6 +7394,12 @@ type ServerInterface interface {
 	// GetIPSetSources Each address the set resolves to and where it comes from (08 §5)
 	// (GET /api/ip-sets/{id}/sources)
 	GetIPSetSources(w http.ResponseWriter, r *http.Request, id string)
+	// GetLockdown The lockdown level, and whether this connection may choose each level (06 §19)
+	// (GET /api/lockdown)
+	GetLockdown(w http.ResponseWriter, r *http.Request)
+	// PutLockdown Switch the lockdown level; its firewall and Traefik plans apply at once (06 §19.4)
+	// (PUT /api/lockdown)
+	PutLockdown(w http.ResponseWriter, r *http.Request)
 	// ListMonitorEndpoints Every endpoint with its 60-minute strip and 24-hour uptime
 	// (GET /api/monitor/endpoints)
 	ListMonitorEndpoints(w http.ResponseWriter, r *http.Request)
@@ -9900,6 +9980,34 @@ func (siw *ServerInterfaceWrapper) GetIPSetSources(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetIPSetSources(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLockdown operation middleware
+func (siw *ServerInterfaceWrapper) GetLockdown(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLockdown(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutLockdown operation middleware
+func (siw *ServerInterfaceWrapper) PutLockdown(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutLockdown(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13580,6 +13688,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/firewall/hosts/{id}/takeover", wrapper.PutFirewallTakeover)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/firewall/bindings", wrapper.GetFirewallBindings)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/firewall/bindings", wrapper.PutFirewallBindings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/lockdown", wrapper.GetLockdown)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/lockdown", wrapper.PutLockdown)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/feeds/recommended", wrapper.ListRecommendedFeeds)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/feeds/preview", wrapper.PreviewFeed)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/feeds", wrapper.CreateFeed)
@@ -17097,6 +17207,83 @@ type GetIPSetSourcesdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetIPSetSourcesdefaultApplicationProblemPlusJSONResponse) VisitGetIPSetSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLockdownRequestObject struct {
+}
+
+type GetLockdownResponseObject interface {
+	VisitGetLockdownResponse(w http.ResponseWriter) error
+}
+
+type GetLockdown200JSONResponse Lockdown
+
+func (response GetLockdown200JSONResponse) VisitGetLockdownResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLockdowndefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetLockdowndefaultApplicationProblemPlusJSONResponse) VisitGetLockdownResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutLockdownRequestObject struct {
+	Body *PutLockdownJSONRequestBody
+}
+
+type PutLockdownResponseObject interface {
+	VisitPutLockdownResponse(w http.ResponseWriter) error
+}
+
+type PutLockdown200JSONResponse LockdownResult
+
+func (response PutLockdown200JSONResponse) VisitPutLockdownResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutLockdowndefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PutLockdowndefaultApplicationProblemPlusJSONResponse) VisitPutLockdownResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -23829,6 +24016,12 @@ type StrictServerInterface interface {
 	// GetIPSetSources Each address the set resolves to and where it comes from (08 §5)
 	// (GET /api/ip-sets/{id}/sources)
 	GetIPSetSources(ctx context.Context, request GetIPSetSourcesRequestObject) (GetIPSetSourcesResponseObject, error)
+	// GetLockdown The lockdown level, and whether this connection may choose each level (06 §19)
+	// (GET /api/lockdown)
+	GetLockdown(ctx context.Context, request GetLockdownRequestObject) (GetLockdownResponseObject, error)
+	// PutLockdown Switch the lockdown level; its firewall and Traefik plans apply at once (06 §19.4)
+	// (PUT /api/lockdown)
+	PutLockdown(ctx context.Context, request PutLockdownRequestObject) (PutLockdownResponseObject, error)
 	// ListMonitorEndpoints Every endpoint with its 60-minute strip and 24-hour uptime
 	// (GET /api/monitor/endpoints)
 	ListMonitorEndpoints(ctx context.Context, request ListMonitorEndpointsRequestObject) (ListMonitorEndpointsResponseObject, error)
@@ -26847,6 +27040,61 @@ func (sh *strictHandler) GetIPSetSources(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetIPSetSourcesResponseObject); ok {
 		if err := validResponse.VisitGetIPSetSourcesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLockdown operation middleware
+func (sh *strictHandler) GetLockdown(w http.ResponseWriter, r *http.Request) {
+	var request GetLockdownRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetLockdown(ctx, request.(GetLockdownRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLockdown")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLockdownResponseObject); ok {
+		if err := validResponse.VisitGetLockdownResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutLockdown operation middleware
+func (sh *strictHandler) PutLockdown(w http.ResponseWriter, r *http.Request) {
+	var request PutLockdownRequestObject
+
+	var body PutLockdownJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.PutLockdown(ctx, request.(PutLockdownRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutLockdown")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutLockdownResponseObject); ok {
+		if err := validResponse.VisitPutLockdownResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

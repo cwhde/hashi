@@ -155,3 +155,14 @@ func TestParsePrivatePrefixes(t *testing.T) {
 		}
 	}
 }
+
+// 06 §19: the private sources lockdown lets through; everything else is public.
+func TestPrivate(t *testing.T) {
+	for s, want := range map[string]bool{"10.1.2.3": true, "172.16.0.1": true, "192.168.1.1": true, "127.0.0.1": true,
+		"100.64.12.34": true, "169.254.1.1": true, "::1": true, "fd00::1": true, "fe80::1": true, "::ffff:10.0.0.1": true,
+		"198.51.100.7": false, "8.8.8.8": false, "100.128.0.1": false, "2001:db8::1": false, "172.32.0.1": false} {
+		if got := Private(netip.MustParseAddr(s)); got != want {
+			t.Errorf("%s: %v, want %v", s, got, want)
+		}
+	}
+}
