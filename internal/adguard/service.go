@@ -19,6 +19,7 @@ import (
 
 	"git.juzo.io/juzo/hashi/internal/audit"
 	"git.juzo.io/juzo/hashi/internal/ipsets"
+	"git.juzo.io/juzo/hashi/internal/pq"
 	"git.juzo.io/juzo/hashi/internal/secrets"
 	"git.juzo.io/juzo/hashi/internal/store"
 	"git.juzo.io/juzo/hashi/internal/store/db"
@@ -105,7 +106,11 @@ type Service struct {
 	resolve    Resolver
 	wanted     func(ctx context.Context) ([]Desired, error)
 	originGone func(ctx context.Context, origin string) bool
+	seen       *pq.Seen
 }
+
+// RecordKeyExchange notes each connection's TLS key exchange (invariant 23: outbound to AdGuard prefers post-quantum).
+func (s *Service) RecordKeyExchange(seen *pq.Seen) { s.seen = seen }
 
 // UseOriginGone says which rewrites lost their owner on purpose (03 §9).
 func (s *Service) UseOriginGone(f func(ctx context.Context, origin string) bool) { s.originGone = f }
@@ -385,7 +390,8 @@ func (s *Service) dialWith(ctx context.Context, row db.AdguardConnection, passwo
 	if len(t.Addresses) == 0 {
 		return Client{}, "", fmt.Errorf("the target has no address: %s", t.Unresolved)
 	}
-	h := &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{TLSClientConfig: tlsConfig(row)}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	h := pq.Wrap(&http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{TLSClientConfig: tlsConfig(row)}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
+		s.seen, pq.Fixed(pq.KeyAdGuard+row.ID))
 	var last error
 	for _, a := range t.Addresses {
 		c := Client{Base: row.Scheme + "://" + net.JoinHostPort(a.String(), strconv.FormatInt(row.Port, 10)) + row.PathPrefix, Username: row.Username, Password: password, HTTP: h, Host: row.ServerName}

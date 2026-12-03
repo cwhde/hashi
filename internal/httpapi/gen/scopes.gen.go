@@ -71,6 +71,7 @@ var Requirements = map[string]Requirement{
 	"GetAppearanceSettings":       {Scopes: []string{"admin.read"}, Session: false, Reauth: false},
 	"GetAuthSession":              {Scopes: []string{}, Session: false, Reauth: false},
 	"GetCaptchaSettings":          {Scopes: []string{"admin.read"}, Session: false, Reauth: false},
+	"GetConnectionsPostQuantum":   {Scopes: []string{"admin.read"}, Session: false, Reauth: false},
 	"GetDNSImport":                {Scopes: []string{"admin.read"}, Session: false, Reauth: false},
 	"GetDashboardSettings":        {Scopes: []string{"admin.read"}, Session: false, Reauth: false},
 	"GetEdgeSSOSettings":          {Scopes: []string{"admin.read"}, Session: false, Reauth: false},

@@ -4602,6 +4602,15 @@ type PasskeyRename struct {
 	Name string `json:"name"`
 }
 
+// PostQuantumList defines model for PostQuantumList.
+type PostQuantumList struct {
+	Connections []struct {
+		// Key dns, geoip, adguard:<id> or signin:<id>
+		Key         string `json:"key"`
+		PostQuantum bool   `json:"post_quantum"`
+	} `json:"connections"`
+}
+
 // Problem defines model for Problem.
 type Problem struct {
 	Detail *string `json:"detail,omitempty"`
@@ -7149,6 +7158,9 @@ type ServerInterface interface {
 	// RenewCertificate Renew now — a low-risk certificates plan for this certificate, applied right away (takes about a minute)
 	// (POST /api/certificates/{id}/renew)
 	RenewCertificate(w http.ResponseWriter, r *http.Request, id string)
+	// GetConnectionsPostQuantum Outbound connections whose last TLS handshake was or was not post-quantum (invariant 23); unknown ones are absent
+	// (GET /api/connections/post-quantum)
+	GetConnectionsPostQuantum(w http.ResponseWriter, r *http.Request)
 	// GetDNSImport Import table; rows without a decision are new since the last import
 	// (GET /api/dns/import/{zoneId})
 	GetDNSImport(w http.ResponseWriter, r *http.Request, zoneId string)
@@ -8515,6 +8527,20 @@ func (siw *ServerInterfaceWrapper) RenewCertificate(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RenewCertificate(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetConnectionsPostQuantum operation middleware
+func (siw *ServerInterfaceWrapper) GetConnectionsPostQuantum(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetConnectionsPostQuantum(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13373,6 +13399,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/security/dashboard", wrapper.GetSecurityDashboard)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/security/counters", wrapper.ListSecurityCounters)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/security/counters/reset", wrapper.ResetSecurityCounters)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/connections/post-quantum", wrapper.GetConnectionsPostQuantum)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/security/geoip", wrapper.GetGeoIP)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/security/geoip", wrapper.PutGeoIP)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/auth/session", wrapper.GetAuthSession)
@@ -14982,6 +15009,44 @@ type RenewCertificatedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response RenewCertificatedefaultApplicationProblemPlusJSONResponse) VisitRenewCertificateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConnectionsPostQuantumRequestObject struct {
+}
+
+type GetConnectionsPostQuantumResponseObject interface {
+	VisitGetConnectionsPostQuantumResponse(w http.ResponseWriter) error
+}
+
+type GetConnectionsPostQuantum200JSONResponse PostQuantumList
+
+func (response GetConnectionsPostQuantum200JSONResponse) VisitGetConnectionsPostQuantumResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConnectionsPostQuantumdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetConnectionsPostQuantumdefaultApplicationProblemPlusJSONResponse) VisitGetConnectionsPostQuantumResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -23602,6 +23667,9 @@ type StrictServerInterface interface {
 	// RenewCertificate Renew now — a low-risk certificates plan for this certificate, applied right away (takes about a minute)
 	// (POST /api/certificates/{id}/renew)
 	RenewCertificate(ctx context.Context, request RenewCertificateRequestObject) (RenewCertificateResponseObject, error)
+	// GetConnectionsPostQuantum Outbound connections whose last TLS handshake was or was not post-quantum (invariant 23); unknown ones are absent
+	// (GET /api/connections/post-quantum)
+	GetConnectionsPostQuantum(ctx context.Context, request GetConnectionsPostQuantumRequestObject) (GetConnectionsPostQuantumResponseObject, error)
 	// GetDNSImport Import table; rows without a decision are new since the last import
 	// (GET /api/dns/import/{zoneId})
 	GetDNSImport(ctx context.Context, request GetDNSImportRequestObject) (GetDNSImportResponseObject, error)
@@ -25254,6 +25322,30 @@ func (sh *strictHandler) RenewCertificate(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RenewCertificateResponseObject); ok {
 		if err := validResponse.VisitRenewCertificateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetConnectionsPostQuantum operation middleware
+func (sh *strictHandler) GetConnectionsPostQuantum(w http.ResponseWriter, r *http.Request) {
+	var request GetConnectionsPostQuantumRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetConnectionsPostQuantum(ctx, request.(GetConnectionsPostQuantumRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetConnectionsPostQuantum")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetConnectionsPostQuantumResponseObject); ok {
+		if err := validResponse.VisitGetConnectionsPostQuantumResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

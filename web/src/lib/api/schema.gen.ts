@@ -283,6 +283,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connections/post-quantum": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Outbound connections whose last TLS handshake was or was not post-quantum (invariant 23); unknown ones are absent */
+        get: operations["getConnectionsPostQuantum"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/security/geoip": {
         parameters: {
             query?: never;
@@ -3964,6 +3981,13 @@ export interface components {
             /** @description Two-letter country of the address from GeoIP; absent when unknown (bug 120) */
             country?: string;
         };
+        PostQuantumList: {
+            connections: {
+                /** @description dns, geoip, adguard:<id> or signin:<id> */
+                key: string;
+                post_quantum: boolean;
+            }[];
+        };
         GeoIPStatus: {
             databases: components["schemas"]["GeoIPDatabase"][];
             account_id: string;
@@ -6802,6 +6826,27 @@ export interface operations {
                     "application/json": {
                         count: number;
                     };
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getConnectionsPostQuantum: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One entry per connection that talked since the start */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostQuantumList"];
                 };
             };
             default: components["responses"]["Problem"];

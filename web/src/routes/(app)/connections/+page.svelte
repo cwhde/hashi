@@ -40,6 +40,9 @@
 	let loaded = $state(false);
 	let error = $state('');
 	let busy = $state(false);
+	// Outbound connections whose last handshake had no post-quantum key exchange (invariant 23): a quiet tag.
+	let classical = $state(new Set<string>());
+	const pqTag = (key: string) => (classical.has(key) ? ['no PQC'] : []);
 
 	async function load() {
 		const [z, t, f, p, a, o, g] = await Promise.all([
@@ -60,6 +63,10 @@
 		firewall = f.data.hosts;
 		agents = p.data.agents;
 		adguard = a.data.connections;
+		void api.GET('/api/connections/post-quantum').then((r) => {
+			if (r.data)
+				classical = new Set(r.data.connections.filter((c) => !c.post_quantum).map((c) => c.key));
+		});
 		// The shared lists other pages pick from follow what changed here.
 		pulseAgents.list = agents;
 		firewallHosts.list = firewall.map((h) => ({
@@ -156,7 +163,7 @@
 				bad: !!z.last_refresh_error,
 				checked: z.last_refreshed_at,
 				health: z.last_refresh_error ? 'down' : 'up',
-				tags: required(zones.length),
+				tags: [...required(zones.length), ...pqTag('dns')],
 				actions: []
 			}))
 		},
@@ -299,7 +306,7 @@
 							: c.last_version
 								? 'up'
 								: 'unknown',
-				tags: [adguardMode[c.mode]],
+				tags: [adguardMode[c.mode], ...pqTag(`adguard:${c.id}`)],
 				actions: [
 					{
 						label: 'Test',
@@ -337,7 +344,7 @@
 				detail: p.discovery_error || p.issuer,
 				bad: !!p.discovery_error,
 				health: p.discovery_error ? 'down' : 'up',
-				tags: p.is_default ? ['default'] : [],
+				tags: [...(p.is_default ? ['default'] : []), ...pqTag(`signin:${p.id}`)],
 				actions: [
 					{ label: 'Edit', run: () => ([signinProvider, signinOpen] = [p, true]) },
 					{
@@ -382,6 +389,7 @@
 										? 'up'
 										: 'unknown',
 							checked: geo.databases[0]?.fetched_at,
+							tags: pqTag('geoip'),
 							actions: [{ label: 'Edit', run: () => (geoOpen = true) }]
 						}
 					]

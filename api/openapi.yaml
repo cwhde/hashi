@@ -336,6 +336,17 @@ paths:
           description: How many records changed
           content: { application/json: { schema: { type: object, required: [count], properties: { count: { type: integer } } } } }
         default: { $ref: "#/components/responses/Problem" }
+  /api/connections/post-quantum:
+    get:
+      operationId: getConnectionsPostQuantum
+      summary: Outbound connections whose last TLS handshake was or was not post-quantum (invariant 23); unknown ones are absent
+      tags: [connections]
+      x-hashi-scopes: [admin.read]
+      responses:
+        "200":
+          description: One entry per connection that talked since the start
+          content: { application/json: { schema: { $ref: "#/components/schemas/PostQuantumList" } } }
+        default: { $ref: "#/components/responses/Problem" }
   /api/security/geoip:
     get:
       operationId: getGeoIP
@@ -3870,6 +3881,18 @@ components:
         suppressed: { type: integer, description: "Further events of this address in the same minute" }
         rules: { type: array, items: { type: integer }, description: "WAF rules that scored" }
         country: { type: string, description: "Two-letter country of the address from GeoIP; absent when unknown (bug 120)" }
+    PostQuantumList:
+      type: object
+      required: [connections]
+      properties:
+        connections:
+          type: array
+          items:
+            type: object
+            required: [key, post_quantum]
+            properties:
+              key: { type: string, description: "dns, geoip, adguard:<id> or signin:<id>" }
+              post_quantum: { type: boolean }
     GeoIPStatus:
       type: object
       required: [databases, account_id, has_key, url, error]

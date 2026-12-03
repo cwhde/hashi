@@ -27,6 +27,7 @@ import (
 	"git.juzo.io/juzo/hashi/internal/logring"
 	"git.juzo.io/juzo/hashi/internal/monitor"
 	"git.juzo.io/juzo/hashi/internal/notify"
+	"git.juzo.io/juzo/hashi/internal/pq"
 	"git.juzo.io/juzo/hashi/internal/scripts"
 	"git.juzo.io/juzo/hashi/internal/security"
 	"git.juzo.io/juzo/hashi/internal/settings"
@@ -40,6 +41,8 @@ import (
 
 // Server implements gen.StrictServerInterface. Fields are wired in internal/app.
 type Server struct {
+	// PQ records the key exchange of outbound connections (invariant 23); nil shows none.
+	PQ       *pq.Seen
 	Health   *Health
 	Version  gen.Version
 	Store    *store.Store

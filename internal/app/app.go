@@ -39,6 +39,7 @@ import (
 	"git.juzo.io/juzo/hashi/internal/logring"
 	"git.juzo.io/juzo/hashi/internal/monitor"
 	"git.juzo.io/juzo/hashi/internal/notify"
+	"git.juzo.io/juzo/hashi/internal/pq"
 	"git.juzo.io/juzo/hashi/internal/pulse"
 	"git.juzo.io/juzo/hashi/internal/rules"
 	"git.juzo.io/juzo/hashi/internal/scripts"
@@ -150,8 +151,10 @@ func Run(ctx context.Context, cfg Config, log *slog.Logger, ready func(adminAddr
 			return err
 		}
 	}
+	// Outbound connections to systems Hashi doesn't run record their key exchange (invariant 23); Connections shows it.
+	seenPQ := pq.NewSeen()
 	if openDNS == nil {
-		openDNS = openDNSProvider
+		openDNS = openDNSProvider(seenPQ)
 	}
 	dnsSvc := dns.NewService(st, v, al, openDNS)
 
@@ -245,6 +248,7 @@ func Run(ctx context.Context, cfg Config, log *slog.Logger, ready func(adminAddr
 		return append(out, agents...), err
 	})
 	adguardSvc.UseOriginGone(pulseSvc.OriginGone)
+	adguardSvc.RecordKeyExchange(seenPQ)
 	ipSets.AddConsumers(adguard.Consumers)
 	subs = append(subs, adguardSvc.Subsystems()...)
 	syncEngine := hsync.New(st, al, append(subs, certMgr.Subsystems()...)...)
@@ -352,7 +356,7 @@ func Run(ctx context.Context, cfg Config, log *slog.Logger, ready func(adminAddr
 	if err := st.Tx(ctx, func(q *db.Queries) error { return rules.EnsureRoots(ctx, q, time.Now()) }); err != nil {
 		return fmt.Errorf("rule sets: %w", err)
 	}
-	geoSvc := geoip.New(filepath.Join(cfg.DataDir, "geoip"), &http.Client{Timeout: 5 * time.Minute}, time.Now)
+	geoSvc := geoip.New(filepath.Join(cfg.DataDir, "geoip"), pq.Wrap(&http.Client{Timeout: 5 * time.Minute}, seenPQ, pq.Fixed(pq.KeyGeoIP)), time.Now)
 	ipSets.UseGeo(geoSvc.Prefixes)
 	edgeEngine := edge.NewEngine(st, ipSets, log.With("component", "edge"))
 	edgeEngine.UseGeo(geoSvc.Lookup)
@@ -441,7 +445,7 @@ func Run(ctx context.Context, cfg Config, log *slog.Logger, ready func(adminAddr
 			log.Warn("forward auth after an IP set change", "err", err)
 		}
 	})
-	sso := edge.NewSSO(st, v, &http.Client{Timeout: 10 * time.Second}, time.Now)
+	sso := edge.NewSSO(st, v, pq.Wrap(&http.Client{Timeout: 10 * time.Second}, seenPQ, pq.ByHost(pq.KeySignInHost)), time.Now)
 	monitorSvc.UseSession(sso.MonitorCookie) // the public checks pass sign-in rules as a visitor would (06 §7)
 	for _, j := range []jobs.Job{
 		{Kind: edge.JobKind, Interval: edge.JobInterval, RunsLocked: true, Run: func(ctx context.Context) (string, error) {
@@ -496,7 +500,7 @@ func Run(ctx context.Context, cfg Config, log *slog.Logger, ready func(adminAddr
 	if err != nil {
 		return err
 	}
-	api := &httpapi.Server{Assets: assetStore, AppIcons: iconSvc, AssetSource: assets.Source{Client: &http.Client{Timeout: 30 * time.Second}}, WAF: wafs, Captcha: capCache, Feeds: feedSvc, CapEnvFile: cfg.CapEnvFile, CapPort: cfg.CapPort,
+	api := &httpapi.Server{PQ: seenPQ, Assets: assetStore, AppIcons: iconSvc, AssetSource: assets.Source{Client: &http.Client{Timeout: 30 * time.Second}}, WAF: wafs, Captcha: capCache, Feeds: feedSvc, CapEnvFile: cfg.CapEnvFile, CapPort: cfg.CapPort,
 		Health: health, Version: gen.Version{Version: Version, Commit: Commit}, Store: st, Sessions: sessions,
 		Passkeys: passkeys, Setup: setupSvc, Settings: cfgSettings, DNS: dnsSvc, Traefik: traefikMgr, Certs: certMgr, IPSets: ipSets, AdGuard: adguardSvc, Pulse: pulseSvc, Monitor: monitorSvc, Notify: notifier, Firewall: fwMgr, Scripts: scriptSvc, Edge: edgeEngine, SSO: sso, Security: abuse, GeoIP: geoSvc, Sync: syncEngine, Vault: v, MasterKeyFile: cfg.MasterKeyFile, Audit: al, IP: ip, Logs: cfg.Logs,
 		CertsSoon: func(ctx context.Context) error { return runner.Soon(ctx, certs.JobKind) },
@@ -541,12 +545,14 @@ func Run(ctx context.Context, cfg Config, log *slog.Logger, ready func(adminAddr
 }
 
 // openDNSProvider opens the adapter for a provider type (03 §1: adding a provider is a new module plus a case here).
-func openDNSProvider(typ string, token secrets.Value) (dns.Provider, error) {
-	switch typ {
-	case "hetzner":
-		return hetzner.New(token), nil
+func openDNSProvider(seen *pq.Seen) dns.Factory {
+	return func(typ string, token secrets.Value) (dns.Provider, error) {
+		switch typ {
+		case "hetzner":
+			return hetzner.New(token, hetzner.WithHTTPClient(pq.Wrap(&http.Client{Timeout: 30 * time.Second}, seen, pq.Fixed(pq.KeyDNS)))), nil
+		}
+		return nil, fmt.Errorf("no adapter for DNS provider type %q", typ)
 	}
-	return nil, fmt.Errorf("no adapter for DNS provider type %q", typ)
 }
 
 // relyingParty resolves where passkeys are bound: the base settings, or a localhost origin in dev builds.
