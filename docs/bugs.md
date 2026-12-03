@@ -24,6 +24,7 @@ All open entries are planned into the 0.13 bug round (slices 13.1 onwards in `do
 | 217 | function | reported | everywhere | Start testing post-quantum behaviour: how does Hashi answer a client that offers no post-quantum key exchange? It shouldn't serve it. Details below. | 2026-12-03 |
 | 218 | later | reported | Services | System services (Hashi, CAPTCHA challenge): the owner wants to decide for these too whether they show on the app dashboard, are monitored and get an internal DNS rewrite. Today the whole options block is locked on system services (all three off). | 2026-12-03 |
 | 219 | function | reported | Services, AdGuard | OpenWrt router service has "Internal DNS rewrite" on, but no rewrite is ever made, and nothing says why. Cause: a rewrite answers with the internal Traefik of the host the upstream sits behind; the router's address is in no host's subnets or internal addresses (the home host lists only one /24 of the home network), so the service is skipped silently. Data fixed 2026-12-03 (home host's subnets widened to the whole home network, set through the API: a host behind a router has no subnets field in the UI). Left: a subnets field for hosts behind a router. | 2026-12-03 |
+| 220 | visual | reported | Top bar | Top-right items take too much space. Vault state down to its icon; search smaller. Room for the lockdown icon (06 §19). | 2026-12-03 |
 
 ## Details
 
