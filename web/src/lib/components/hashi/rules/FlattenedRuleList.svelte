@@ -30,7 +30,7 @@
 						1}{/if}</span
 			>
 			<span class="truncate font-medium"
-				>{r.entry.fallback ? 'Fallback: everyone' : slug(r.entry.applies_to)}</span
+				>{r.entry.fallback ? 'Fallback (all)' : slug(r.entry.applies_to)}</span
 			>
 			<span class="hidden md:inline"
 				>{#if r.entry.match_type}<span class="text-muted-foreground">{r.entry.match_type}</span>

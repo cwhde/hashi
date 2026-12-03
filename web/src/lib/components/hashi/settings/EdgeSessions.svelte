@@ -41,19 +41,16 @@
 	{:else if l}
 		<div class="grid gap-3 sm:grid-cols-2">
 			<div class="space-y-1.5">
-				<Label for="lm">Longest session (hours)</Label>
+				<Label for="lm">Max session (hours)</Label>
 				<Input id="lm" type="number" bind:value={l.max_session_hours} />
 			</div>
 			<div class="space-y-1.5">
-				<Label for="li">Ends when unused for (hours)</Label>
+				<Label for="li">Idle timeout (hours)</Label>
 				<Input id="li" type="number" bind:value={l.idle_timeout_hours} />
 			</div>
 		</div>
 		<div class="mt-3 flex items-center justify-between gap-3">
-			<Label for="lr">Stay signed in after closing the browser</Label><Switch
-				id="lr"
-				bind:checked={l.remember_device}
-			/>
+			<Label for="lr">Remember device</Label><Switch id="lr" bind:checked={l.remember_device} />
 		</div>
 		<div class="mt-3"><SaveBar {saver} dirty={draft.dirty} onsave={save} /></div>
 	{:else}<Skeleton class="h-40 rounded-2xl" />

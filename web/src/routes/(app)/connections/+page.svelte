@@ -154,7 +154,7 @@
 	const sections = $derived<{ title: string; empty: string; kind?: Kind; rows: Row[] }[]>([
 		{
 			title: 'DNS provider',
-			empty: 'Connected during setup.',
+			empty: 'Not configured',
 			rows: zones.map((z) => ({
 				key: z.id,
 				name: z.provider.type === 'hetzner' ? 'Hetzner DNS' : z.provider.type,
@@ -170,7 +170,7 @@
 		{
 			title: 'Traefik hosts',
 			kind: 'traefik',
-			empty: 'No Traefik host yet.',
+			empty: 'No Traefik hosts',
 			rows: traefik.map((c) => ({
 				key: c.id,
 				name: c.name,
@@ -187,7 +187,7 @@
 						danger: true,
 						confirm: {
 							title: `Remove ${c.name}?`,
-							body: 'The host stays as it is',
+							body: 'Remote host is not modified.',
 							verb: 'Remove host'
 						},
 						run: () =>
@@ -203,7 +203,7 @@
 		{
 			title: 'Firewall hosts',
 			kind: 'firewall',
-			empty: 'No firewall host yet.',
+			empty: 'No firewall hosts',
 			rows: firewall.map((h) => ({
 				key: h.id,
 				name: h.name,
@@ -212,7 +212,7 @@
 				detail: [
 					h.host && (h.last_error || `${h.user}@${h.host}:${h.port}`),
 					h.edge_mode === 'external_nat' &&
-						`behind a router${h.address_agent_id ? `, address from ${pulseAgents.list.find((a) => a.id === h.address_agent_id)?.name ?? 'a Pulse agent'}` : ''}`
+						`Behind NAT${h.address_agent_id ? ` · IP from ${pulseAgents.list.find((a) => a.id === h.address_agent_id)?.name ?? 'a Pulse agent'}` : ''}`
 				]
 					.filter(Boolean)
 					.join(' · '),
@@ -226,13 +226,13 @@
 		{
 			title: 'Pulse agents',
 			kind: 'pulse',
-			empty: 'No agent yet.',
+			empty: 'No agents',
 			rows: agents.map((a) => ({
 				key: a.id,
 				name: a.name,
 				href: `/pulse/${a.id}`,
 				detail:
-					[a.selected_ip, a.hostname, a.version].filter(Boolean).join(' · ') || 'no heartbeat yet',
+					[a.selected_ip, a.hostname, a.version].filter(Boolean).join(' · ') || 'No heartbeat',
 				checked: a.last_seen_at,
 				health: agentHealth[a.status],
 				actions: [
@@ -255,7 +255,7 @@
 									danger: true,
 									confirm: {
 										title: `Revoke ${a.name}?`,
-										body: 'Token stops working',
+										body: 'Invalidates the agent token.',
 										verb: 'Revoke agent'
 									},
 									run: () =>
@@ -290,12 +290,12 @@
 		{
 			title: 'AdGuard Home',
 			kind: 'adguard',
-			empty: 'No AdGuard instance yet.',
+			empty: 'No AdGuard instances',
 			rows: adguard.map((c) => ({
 				key: c.id,
 				name: c.name,
 				href: `/dns?tab=adguard&instance=${c.id}`,
-				detail: c.last_error || c.last_version || 'not checked yet',
+				detail: c.last_error || c.last_version || 'Not checked',
 				bad: !!c.last_error,
 				checked: c.last_checked_at,
 				health:
@@ -321,7 +321,7 @@
 						danger: true,
 						confirm: {
 							title: `Remove ${c.name}?`,
-							body: 'Its rewrites stay',
+							body: 'Existing DNS rewrites are kept.',
 							verb: 'Remove connection'
 						},
 						run: () =>
@@ -337,7 +337,7 @@
 		{
 			title: 'Sign-in providers',
 			kind: 'signin',
-			empty: 'No provider yet. Rules that ask for sign-in refuse everyone until there is one.',
+			empty: 'No sign-in providers',
 			rows: (sso?.providers ?? []).map((p) => ({
 				key: p.id,
 				name: p.name,
@@ -352,7 +352,7 @@
 						danger: true,
 						confirm: {
 							title: `Remove ${p.name}?`,
-							body: 'Its sessions end',
+							body: 'Active sessions will be ended.',
 							verb: 'Remove provider'
 						},
 						run: () =>
@@ -374,12 +374,12 @@
 				? [
 						{
 							key: 'geoip',
-							name: geo.account_id ? 'MaxMind' : geo.url ? 'Download address' : 'Not set up',
+							name: geo.account_id ? 'MaxMind' : geo.url ? 'Custom URL' : 'Not configured',
 							detail:
 								geo.error ||
 								(geo.databases.length
 									? geo.databases.map((d) => d.edition).join(', ')
-									: 'Not set up'),
+									: 'Not configured'),
 							bad: !!geo.error,
 							health: geo.error
 								? 'down'
@@ -436,7 +436,7 @@
 						{s.empty}
 						{#if s.kind}<button
 								class="font-medium text-foreground underline underline-offset-2"
-								onclick={() => add(s.kind!)}>Add one</button
+								onclick={() => add(s.kind!)}>Add</button
 							>{/if}
 					</p>
 				{/if}

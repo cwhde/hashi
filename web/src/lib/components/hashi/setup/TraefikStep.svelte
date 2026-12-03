@@ -205,12 +205,12 @@
 				<Label for="tu">User</Label><Input id="tu" bind:value={form.user} class="h-10" />
 			</div>
 			<div class="space-y-1.5">
-				<Label for="tn">Name in Hashi</Label><Input id="tn" bind:value={form.name} class="h-10" />
+				<Label for="tn">Display name</Label><Input id="tn" bind:value={form.name} class="h-10" />
 			</div>
 			<fieldset class="md:col-span-2">
-				<legend class="text-md font-medium">How Hashi logs in</legend>
+				<legend class="text-md font-medium">Authentication</legend>
 				<div class="mt-2 grid gap-1.5 sm:grid-cols-3">
-					{#each [['hashi_key', "Hashi's own key"], ['private_key', 'Private key'], ['password', 'Password']] as [id, label] (id)}
+					{#each [['hashi_key', 'Hashi SSH key'], ['private_key', 'Private key'], ['password', 'Password']] as [id, label] (id)}
 						<label
 							class={cn(
 								'flex h-10 cursor-pointer items-center gap-2.5 rounded-[10px] border px-3 text-md',
@@ -254,7 +254,7 @@
 				</div>
 				{#if form.auth === 'private_key'}
 					<div class="space-y-1.5">
-						<Label for="tpp">Passphrase (if any)</Label><Input
+						<Label for="tpp">Passphrase (optional)</Label><Input
 							id="tpp"
 							type="password"
 							bind:value={form.passphrase}
@@ -266,7 +266,7 @@
 			{/if}
 			<div class="flex gap-2 md:col-span-2">
 				<Button type="submit" disabled={!!busy || !canScan}
-					>{busy === 'scan' ? 'Connecting…' : 'Read the host key'}</Button
+					>{busy === 'scan' ? 'Connecting…' : 'Scan host key'}</Button
 				>
 				{#if conn}<Button variant="ghost" onclick={() => ((editing = false), (scanned = null))}
 						>Cancel</Button
@@ -277,26 +277,26 @@
 		{#if scanned}
 			<div class="mt-5 rounded-2xl border border-primary/40 bg-primary/[0.06] p-4">
 				<div class="flex items-center gap-2 text-md font-medium">
-					<ShieldCheck class="size-4" />Confirm this host key
+					<ShieldCheck class="size-4" />Verify host key
 				</div>
 				<p class="mt-1 text-md text-muted-foreground">
-					First contact: compare with <Mono
+					Verify on host: <Mono
 						>ssh-keygen -lf /etc/ssh/ssh_host_{keyFile(scanned.type)}_key.pub</Mono
-					> on the host
+					>
 				</p>
 				<Mono class="mt-3 block rounded-lg bg-surface-2 px-3 py-2"
 					><span data-testid="host-key">{scanned.type} {scanned.fingerprint}</span></Mono
 				>
 				<div class="mt-3 flex gap-2">
 					<Button size="sm" onclick={pin} disabled={!!busy}
-						>{busy === 'pin' ? 'Checking the host…' : 'It matches, pin it'}</Button
+						>{busy === 'pin' ? 'Verifying…' : 'Trust & pin'}</Button
 					><Button size="sm" variant="ghost" onclick={() => ((scanned = null), (rejected = true))}
-						>It doesn't match</Button
+						>Reject</Button
 					>
 				</div>
 			</div>
 		{:else if rejected}
-			{@render failure('Key mismatch: stopped')}
+			{@render failure('Host key mismatch')}
 		{/if}
 	{/if}
 
@@ -315,7 +315,7 @@
 					{conn.arch}
 				</li>
 				<li class="flex items-center gap-2">
-					<Check class="size-4 text-ok-text" />Hashi can write in <Mono>/var/lib/hashi</Mono>
+					<Check class="size-4 text-ok-text" /><Mono>/var/lib/hashi</Mono> writable
 				</li>
 				<li class="flex items-center gap-2">
 					<Check
@@ -324,7 +324,7 @@
 						Existing Traefik: {[conn.existing_binary, ...conn.existing_configs]
 							.filter(Boolean)
 							.join(', ')}
-					{:else}No Traefik found on the host{/if}
+					{:else}No existing Traefik{/if}
 				</li>
 			{/if}
 		</ul>
@@ -334,16 +334,16 @@
 
 {#if conn && validated && !editing}
 	<section class="mt-8">
-		<h2 class="text-lg font-semibold">Take over the host</h2>
+		<h2 class="text-lg font-semibold">Confirm ownership</h2>
 		{#if conn.ownership_confirmed}
 			<p class="mt-2 flex items-center gap-2 text-md">
-				<Check class="size-4 text-ok-text" />Confirmed. Hashi manages Traefik on {conn.name}.
+				<Check class="size-4 text-ok-text" />Ownership confirmed
 			</p>
 		{:else}
 			<label class="mt-2 flex max-w-[70ch] items-start gap-2.5 text-md">
 				<input type="checkbox" bind:checked={takeover} class="mt-0.5 accent-primary" />
 				<span>
-					Hashi may run its own Traefik service on {conn.name}.
+					Allow Hashi to manage Traefik on {conn.name}.
 					{#if conn.existing_configs.length}The config in <Mono
 							>{conn.existing_configs.join(', ')}</Mono
 						> is copied to <Mono>/var/lib/hashi/traefik/backup</Mono> first.{/if}
@@ -357,7 +357,7 @@
 		<section class="mt-8">
 			<h2 class="text-lg font-semibold">Install</h2>
 			<p class="mt-1 mb-3 max-w-[70ch] text-md text-muted-foreground">
-				{#if installed}Traefik {conn.installed_version} runs on the host{/if}
+				{#if installed}Traefik {conn.installed_version} installed{/if}
 			</p>
 			{#if plan}
 				<PlanReview
@@ -367,12 +367,12 @@
 					items={reviewItems(plan)}
 				>
 					{#snippet badge()}
-						{#if plan?.status === 'applied'}<Tag tone="ok">Installed and verified</Tag
+						{#if plan?.status === 'applied'}<Tag tone="ok">Installed</Tag
 							>{:else if plan?.status === 'failed'}<Tag tone="bad">Failed</Tag>{/if}
 					{/snippet}
 					{#snippet footer()}
 						{#if plan?.status === 'pending' || plan?.status === 'approved'}
-							<Button variant="ghost" size="sm" onclick={() => (plan = null)}>Not now</Button>
+							<Button variant="ghost" size="sm" onclick={() => (plan = null)}>Cancel</Button>
 							<Button size="sm" disabled={!!busy} onclick={() => plan && runPlan(plan.id)}
 								>{busy === 'run' ? 'Installing…' : 'Approve and run'}</Button
 							>
@@ -381,21 +381,21 @@
 							{#if plan.status === 'failed'}<Button
 									size="sm"
 									variant="outline"
-									onclick={planInstall}>Plan again</Button
+									onclick={planInstall}>Retry</Button
 								>{/if}
 						{/if}
 					{/snippet}
 				</PlanReview>
 			{:else if installed}
 				<p class="flex items-center gap-2 text-md">
-					<Check class="size-4 text-ok-text" />Hashi's Traefik runs on {conn.name} and loaded every file.
+					<Check class="size-4 text-ok-text" />Running on {conn.name}
 				</p>
 				<Button class="mt-3" variant="outline" onclick={planInstall} disabled={!!busy}
 					>Check again</Button
 				>
 			{:else}
 				<Button variant="outline" onclick={planInstall} disabled={!!busy}
-					>{busy === 'plan' ? 'Planning…' : 'Plan the install'}</Button
+					>{busy === 'plan' ? 'Planning…' : 'Plan install'}</Button
 				>
 			{/if}
 		</section>

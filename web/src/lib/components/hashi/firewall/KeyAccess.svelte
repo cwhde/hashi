@@ -36,32 +36,32 @@
 </script>
 
 <fieldset class="space-y-3 rounded-xl border p-3 md:col-span-2">
-	<legend class="px-1 text-md font-medium">Hashi's key on this host</legend>
+	<legend class="px-1 text-md font-medium">SSH key setup</legend>
 	<label class="flex items-start gap-2.5 text-md">
 		<input type="radio" bind:group={access.mode} value="install" class="mt-0.5 accent-primary" />
-		<span>Let Hashi install its key</span>
+		<span>Install automatically</span>
 	</label>
 	<label class="flex items-start gap-2.5 text-md">
 		<input type="radio" bind:group={access.mode} value="manual" class="mt-0.5 accent-primary" />
-		<span>I'll do it myself</span>
+		<span>Manual setup</span>
 	</label>
 	{#if access.mode === 'install'}
 		<div class="grid gap-3 md:grid-cols-2">
 			<div class="space-y-1.5">
-				<Label for="ka-kind">Log in once with</Label>
+				<Label for="ka-kind">One-time auth</Label>
 				<Choice
 					id="ka-kind"
 					bind:value={access.kind}
 					class="h-10"
 					options={[
-						{ value: 'password', label: 'A password' },
-						{ value: 'private_key', label: 'A private key' }
+						{ value: 'password', label: 'Password' },
+						{ value: 'private_key', label: 'Private key' }
 					]}
 				/>
 			</div>
 			{#if access.kind === 'password'}
 				<div class="space-y-1.5">
-					<Label for="ka-pw">Password for {user || 'this user'}</Label>
+					<Label for="ka-pw">Password</Label>
 					<Input
 						id="ka-pw"
 						type="password"
@@ -72,7 +72,7 @@
 				</div>
 			{:else}
 				<div class="space-y-1.5">
-					<Label for="ka-pass">Passphrase (if any)</Label>
+					<Label for="ka-pass">Passphrase (optional)</Label>
 					<Input
 						id="ka-pass"
 						type="password"
@@ -96,8 +96,7 @@
 	{:else}
 		<div>
 			<p class="text-sm text-muted-foreground">
-				Add this line to <Mono>~/.ssh/authorized_keys</Mono> of {user || 'this user'} on the host, then
-				continue.
+				Add to <Mono>~/.ssh/authorized_keys</Mono> for {user || 'the SSH user'}:
 			</p>
 			<div class="mt-2 flex items-start gap-2">
 				<Mono class="block flex-1 rounded-lg bg-surface-2 px-3 py-2 break-all"

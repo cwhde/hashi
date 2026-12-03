@@ -205,7 +205,7 @@
 		try {
 			const res = await api.DELETE('/api/dns/records/{id}', { params: { path: { id: entry.id } } });
 			if (res.error || !res.data) throw res.error;
-			describe(res.data, `${entry.name} ${entry.type} removed from Hashi`);
+			describe(res.data, `${entry.name} ${entry.type} removed`);
 			editing = null;
 			await pendingPlans.refresh();
 			await load();
@@ -252,7 +252,7 @@
 	function takeOver(r: RRSet) {
 		decisions[rrsetKey(r)] = 'import';
 		outcome = {
-			text: `${r.name} ${r.type} is marked for import. Save decisions to let Hashi own it.`,
+			text: `${r.name} ${r.type} marked for import. Save to apply.`,
 			review: false
 		};
 		void setTab('import');
@@ -275,14 +275,14 @@
 	{#snippet actions()}
 		{#if zone}
 			<span class="text-sm text-muted-foreground"
-				><Mono>{zone.name}</Mono> · Hetzner · read {fmtTime(zone.last_refreshed_at)}</span
+				><Mono>{zone.name}</Mono> · Hetzner · updated {fmtTime(zone.last_refreshed_at)}</span
 			>
 			<Button variant="outline" size="sm" onclick={probe} disabled={!!busy}
 				><FlaskConical />Test write access</Button
 			>
 			<Button variant="outline" size="sm" onclick={refresh} disabled={!!busy}
 				><RefreshCw class={busy === 'refresh' ? 'animate-spin' : ''} />{busy === 'refresh'
-					? 'Reading…'
+					? 'Refreshing…'
 					: 'Refresh'}</Button
 			>
 		{/if}
@@ -294,12 +294,12 @@
 {:else if !loaded}
 	<Skeleton class="mb-4 h-9 w-56" /><Skeleton class="h-96 rounded-2xl" />
 {:else if !zone}
-	<Panel title="No zone yet">
+	<Panel title="No DNS zone">
 		<Button size="sm" href="/setup">Continue setup</Button>
 	</Panel>
 {:else}
 	{#if zone.last_refresh_error}
-		{@render failure(`The last read of ${zone.name} failed: ${zone.last_refresh_error}`)}
+		{@render failure(`Refresh failed for ${zone.name}: ${zone.last_refresh_error}`)}
 	{/if}
 	{#if error}{@render failure(error)}{/if}
 	{#if outcome}
@@ -320,7 +320,7 @@
 				>Import{#if newCount > 0}<Tag class="ml-1">{newCount} new</Tag>{/if}</Tabs.Trigger
 			>
 			<Tabs.Trigger value="adguard">AdGuard rewrites</Tabs.Trigger>
-			<Tabs.Trigger value="agents">Internal agent names</Tabs.Trigger>
+			<Tabs.Trigger value="agents">Agent DNS</Tabs.Trigger>
 		</Tabs.List>
 
 		<Tabs.Content value="records">
@@ -406,8 +406,8 @@
 									<Button
 										variant="ghost"
 										size="icon-sm"
-										title="Import it to edit it"
-										aria-label="Import {r.name} {r.type} to edit it"
+										title="Import to edit"
+										aria-label="Import {r.name} {r.type} to edit"
 										onclick={() => takeOver(r)}><Pencil /></Button
 									>
 								{/if}
@@ -426,9 +426,7 @@
 						{/if}
 					{:else}
 						<p class="px-4 py-6 text-center text-muted-foreground">
-							{rrsets.length === 0
-								? 'The zone has no records yet.'
-								: 'No record matches the filter.'}
+							{rrsets.length === 0 ? 'No records' : 'No matching records'}
 						</p>
 					{/each}
 				</div>

@@ -82,7 +82,7 @@
 </script>
 
 {#if view && !view.editable}
-	<Panel title="WAF" description="Fixed"><span></span></Panel>
+	<Panel title="WAF" description="Read-only"><span></span></Panel>
 {:else if view}
 	<div class="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
 		<Panel flush title="Mode per path">
@@ -99,7 +99,7 @@
 				>{/snippet}
 			<ul class="divide-y text-md">
 				<li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5">
-					<span><Mono>/</Mono> <span class="text-muted-foreground">whole service</span></span>
+					<span><Mono>/</Mono> <span class="text-muted-foreground">Default</span></span>
 					<Select.Root type="single" bind:value={mode}>
 						<Select.Trigger class="w-44" aria-label="WAF mode for the whole service"
 							>{serviceMode}</Select.Trigger
@@ -127,10 +127,10 @@
 							<Select.Root type="single" bind:value={p.mode}>
 								<Select.Trigger
 									class="flex-1 sm:w-44 sm:flex-none"
-									aria-label="WAF mode for {p.path}">{label(p.mode, 'as service')}</Select.Trigger
+									aria-label="WAF mode for {p.path}">{label(p.mode, 'Inherit')}</Select.Trigger
 								>
 								<Select.Content>
-									<Select.Item value="">as service</Select.Item>
+									<Select.Item value="">Inherit</Select.Item>
 									<Select.Item value="headers_only">headers only</Select.Item>
 									<Select.Item value="disabled">off</Select.Item>
 								</Select.Content>
@@ -147,9 +147,6 @@
 			</ul>
 		</Panel>
 		<Panel flush title="Exclusions">
-			{#snippet help()}<HelpTip topic="WAF exclusions"
-					><p>Off for this service only.</p>
-				</HelpTip>{/snippet}
 			{#snippet actions()}<WafRulePicker
 					{rules}
 					chosen={exclusions}
@@ -163,8 +160,7 @@
 							<span class="min-w-0 flex-1">
 								<span class="block">{rule?.name ?? `Rule ${id}`}</span>
 								<span class="block text-xs text-muted-foreground"
-									>{id}{#if rule}{' '}· {rule.group}{:else if rules.length}{' '}· not a rule in this
-										WAF version{/if}</span
+									>{id}{#if rule}{' '}· {rule.group}{:else if rules.length}{' '}· unknown rule{/if}</span
 								>
 							</span>
 							<Button

@@ -26,7 +26,7 @@
 		if (parts.length < 2) return;
 		e.preventDefault();
 		value.address = parts[0] ?? '';
-		pasteNote = `Kept ${parts[0]} · several: IP set`;
+		pasteNote = `Using ${parts[0]} — use an IP set for multiple addresses`;
 	}
 </script>
 
@@ -58,7 +58,7 @@
 		{:else if value.mode === 'agent'}
 			<Select.Root type="single" bind:value={value.agentId}>
 				<Select.Trigger {id} aria-label="Pulse agent" class="w-full"
-					>{targetNames.agentName(value.agentId) ?? 'Choose an agent'}</Select.Trigger
+					>{targetNames.agentName(value.agentId) ?? 'Select agent'}</Select.Trigger
 				>
 				<Select.Content>
 					{#each pulseAgents.list as a (a.id)}<Select.Item value={a.id}

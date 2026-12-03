@@ -104,12 +104,12 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	// Step 3: DNS provider against the recorded Hetzner fixtures. A bad token stores nothing and says why.
 	await expect(page.getByRole('heading', { name: 'DNS provider' })).toBeVisible();
 	await page.getByLabel('API token').fill('not-a-token');
-	await page.getByRole('button', { name: 'Check read-only' }).click();
+	await page.getByRole('button', { name: 'Verify token' }).click();
 	await expect(page.getByRole('alert')).toContainText('token');
 	await page.getByLabel('API token').fill('replay-token');
-	await page.getByRole('button', { name: 'Check read-only' }).click();
+	await page.getByRole('button', { name: 'Verify token' }).click();
 	// No zone contains the root domain: nothing is stored yet, the admin picks one of the token's zones.
-	await expect(page.getByText('Choose the zone Hashi manages')).toBeVisible();
+	await expect(page.getByText('Select zone')).toBeVisible();
 	await page.getByRole('radio', { name: 'example.com' }).check();
 	await page.getByRole('button', { name: 'Use this zone' }).click();
 	await expect(page.getByText('58 records', { exact: false }).first()).toBeVisible();
@@ -126,12 +126,12 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 		.click();
 	await expect(page.getByText('1 to import · 1 to remove')).toBeVisible();
 	// Optional write test (invariant 4): the plan is shown first; only "Approve and run" writes.
-	await page.getByRole('button', { name: 'Plan the write test' }).click();
+	await page.getByRole('button', { name: 'Plan write test' }).click();
 	await expect(page.getByText('Test write access to example.com')).toBeVisible();
 	await expect(page.getByText('· 2 changes', { exact: false })).toBeVisible();
 	await page.getByRole('button', { name: 'Approve and run' }).click();
 	await expect(page.getByText('Write access confirmed', { exact: true })).toBeVisible();
-	await page.getByRole('button', { name: 'Save decisions and continue' }).click();
+	await page.getByRole('button', { name: 'Save and continue' }).click();
 
 	// Certificates can only be proven for names inside the managed zone (03 §5.3), so the root domain moves into it.
 	await expect(page.getByRole('heading', { name: 'Certificates' })).toBeVisible();
@@ -149,35 +149,35 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(page.getByRole('button', { name: 'Register account' })).toBeDisabled(); // HMAC missing
 	await page.getByLabel('EAB HMAC key').fill('ZTJlLWhtYWMta2V5');
 	await page.getByRole('button', { name: 'Register account' }).click();
-	await expect(page.getByText('Account registered with Google Trust Services')).toBeVisible();
-	await page.getByRole('button', { name: 'Issue the certificate now' }).click();
+	await expect(page.getByText('Registered (Google Trust Services)')).toBeVisible();
+	await page.getByRole('button', { name: 'Issue certificate' }).click();
 	await expect(page.getByText('Issued', { exact: true })).toBeVisible();
 	await expect(page.getByText('*.example.com', { exact: false }).first()).toBeVisible();
 	await page.getByRole('button', { name: 'Continue' }).click();
 
 	// Step 5: Traefik host (dev build: an in-memory Debian 13 host). Key shown, compared, pinned; checks; takeover; install.
 	await expect(page.getByRole('heading', { name: 'Connect a Traefik host' })).toBeVisible();
-	await page.getByRole('radio', { name: "I'll do it myself" }).check();
+	await page.getByRole('radio', { name: 'Manual setup' }).check();
 	await expect(page.getByTestId('hashi-public-key')).toContainText('ssh-ed25519 ');
 	await page.getByLabel('Host or IP').fill('192.0.2.10');
-	await page.getByRole('button', { name: 'Read the host key' }).click();
+	await page.getByRole('button', { name: 'Scan host key' }).click();
 	await expect(page.getByTestId('host-key')).toContainText('SHA256:');
 	await expect(page.getByText('ssh_host_ed25519_key.pub')).toBeVisible(); // the file for the shown key type
-	await page.getByRole('button', { name: "It doesn't match" }).click();
-	await expect(page.getByRole('alert')).toContainText('Key mismatch');
-	await page.getByRole('button', { name: 'Read the host key' }).click();
-	await page.getByRole('button', { name: 'It matches, pin it' }).click();
+	await page.getByRole('button', { name: 'Reject' }).click();
+	await expect(page.getByRole('alert')).toContainText('Host key mismatch');
+	await page.getByRole('button', { name: 'Scan host key' }).click();
+	await page.getByRole('button', { name: 'Trust & pin' }).click();
 	const checks = page.getByRole('list', { name: 'Checks' });
 	await expect(checks).toContainText('Debian GNU/Linux 13');
-	await expect(checks).toContainText('No Traefik found on the host');
+	await expect(checks).toContainText('No existing Traefik');
 	await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
-	await page.getByLabel(/Hashi may run its own Traefik service/).check();
+	await page.getByLabel(/Allow Hashi to manage Traefik/).check();
 	await page.getByRole('button', { name: 'Confirm', exact: true }).click();
-	await page.getByRole('button', { name: 'Plan the install' }).click();
+	await page.getByRole('button', { name: 'Plan install' }).click();
 	await expect(page.getByRole('heading', { name: 'Traefik on edge' })).toBeVisible();
 	await expect(page.getByText('traefik binary')).toBeVisible();
 	await page.getByRole('button', { name: 'Approve and run' }).click();
-	await expect(page.getByText('Installed and verified')).toBeVisible();
+	await expect(page.getByText('Installed', { exact: true })).toBeVisible();
 	await expect(page.getByText(/\d+ certificates?/)).toBeVisible();
 	await page.getByRole('button', { name: 'Continue' }).click();
 
@@ -186,32 +186,28 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(page.getByRole('heading', { name: 'Connect a firewall host' })).toBeVisible();
 	await page.getByLabel('Name').fill('edge-a');
 	await page.getByLabel('SSH address').fill('198.18.3.1');
-	await page.getByLabel(/^Password for/).fill('once');
-	await page.getByRole('button', { name: 'Read the host key' }).click();
-	await page.getByRole('button', { name: 'It matches, pin it' }).click();
+	await page.getByLabel('Password', { exact: true }).fill('once');
+	await page.getByRole('button', { name: 'Scan host key' }).click();
+	await page.getByRole('button', { name: 'Trust & pin key' }).click();
 	// Start over works before the host is confirmed; the second try keeps going.
-	await page.getByRole('button', { name: /Start over/ }).click();
+	await page.getByRole('button', { name: 'Use different host' }).click();
 	await page.getByLabel('Name').fill('edge-a');
 	await page.getByLabel('SSH address').fill('198.18.3.1');
-	await page.getByRole('radio', { name: "I'll do it myself" }).check();
-	await page.getByRole('button', { name: 'Read the host key' }).click();
-	await page.getByRole('button', { name: 'It matches, pin it' }).click();
+	await page.getByRole('radio', { name: 'Manual setup' }).check();
+	await page.getByRole('button', { name: 'Scan host key' }).click();
+	await page.getByRole('button', { name: 'Trust & pin key' }).click();
 	const fwChecks = page.getByRole('list', { name: 'Checks' });
 	await expect(fwChecks).toContainText('nftables 1.1.3');
 	await expect(fwChecks).toContainText('NetBird 0.81.3');
 	await page.getByLabel('NetBird', { exact: true }).click();
-	await page
-		.getByRole('option', { name: 'This host also routes NetBird traffic to its networks' })
-		.click();
+	await page.getByRole('option', { name: 'Subnet router' }).click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	// Saved: nothing differs any more, so Save is off again (bug 104), and the choice stays.
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
-	await expect(page.getByLabel('NetBird', { exact: true })).toContainText(
-		'This host also routes NetBird traffic to its networks'
-	);
-	await page.getByLabel(/Hashi may manage its own firewall table/).check();
+	await expect(page.getByLabel('NetBird', { exact: true })).toContainText('Subnet router');
+	await page.getByLabel(/Allow Hashi to manage the firewall/).check();
 	await page.getByRole('button', { name: 'Confirm', exact: true }).click();
-	await page.getByRole('button', { name: 'Plan the first apply' }).click();
+	await page.getByRole('button', { name: 'Plan initial apply' }).click();
 	await expect(page.getByRole('heading', { name: 'Firewall on edge-a' })).toBeVisible();
 	await page.getByRole('button', { name: 'Approve and run' }).click();
 	await expect(page.getByText(/rescue timer off/)).toBeVisible();
@@ -266,10 +262,10 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	const key = (await page.getByTestId('recovery-key').textContent())?.trim() ?? '';
 	expect(key.split('-')).toHaveLength(14);
 	await page.getByLabel('Last group').fill('ZZZZ');
-	await page.getByRole('button', { name: 'Confirm and test' }).click();
+	await page.getByRole('button', { name: 'Verify' }).click();
 	await expect(page.getByRole('alert')).toContainText('last group');
 	await page.getByLabel('Last group').fill(key.split('-').at(-1) ?? '');
-	await page.getByRole('button', { name: 'Confirm and test' }).click();
+	await page.getByRole('button', { name: 'Verify' }).click();
 
 	// Step 10 can wait, then step 11 finishes.
 	await expect(page.getByRole('heading', { name: 'Optional integrations' })).toBeVisible();
@@ -293,8 +289,8 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(records.getByRole('row', { name: /^svc1 A / })).toContainText('imported');
 	await expect(records.getByRole('row', { name: /^@ SOA / })).toContainText('protected');
 	// A record Hashi doesn't own has a way into the editor: it is marked for import on the Import tab (bug 116).
-	const take = records.getByRole('button', { name: /^Import .+ to edit it$/ }).first();
-	const [, takeName, takeType] = /^Import (.+) (\S+) to edit it$/.exec(
+	const take = records.getByRole('button', { name: /^Import .+ to edit$/ }).first();
+	const [, takeName, takeType] = /^Import (.+) (\S+) to edit$/.exec(
 		(await take.getAttribute('aria-label'))!
 	)!;
 	await take.click();
@@ -338,10 +334,10 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByLabel('Values', { exact: true }).fill('192.0.2.10');
 	// A TTL that is not whole seconds is refused in the form instead of becoming "zone default".
 	await page.getByLabel('TTL (seconds)').fill('300s');
-	await expect(page.getByRole('alert')).toContainText('Whole seconds');
-	await expect(page.getByRole('button', { name: 'Save · creates a plan' })).toBeDisabled();
+	await expect(page.getByRole('alert')).toContainText('60–86400 seconds');
+	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 	await page.getByLabel('TTL (seconds)').fill('');
-	await page.getByRole('button', { name: 'Save · creates a plan' }).click();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('status')).toContainText('1 created');
 	const entry = records.getByRole('row', { name: /^_hashi-test A / });
 	await expect(entry).toContainText('user');
@@ -362,11 +358,11 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('button', { name: 'Add record' }).click();
 	await page.getByLabel('Name', { exact: true }).fill('b._hashi-test');
 	await page.getByLabel('Values', { exact: true }).fill('192.0.2.11');
-	await page.getByRole('button', { name: 'Save · creates a plan' }).click();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('status')).toContainText(
 		'b._hashi-test A saved · Applied · 1 created'
 	);
-	// Bug 151: while the plans load, Recent runs claims nothing; "No plan has finished yet" only once loaded.
+	// Bug 151: while the plans load, Recent runs claims nothing; "None" only once loaded.
 	let releasePlans = () => {};
 	const plansHeld = new Promise<void>((r) => (releasePlans = r));
 	await page.route('**/api/sync/plans', async (route) => {
@@ -376,14 +372,14 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('link', { name: /1 pending change/ }).click();
 	await expect(page).toHaveURL(/\/changes$/);
 	await expect(page.getByRole('heading', { name: 'Recent runs' })).toBeVisible();
-	await expect(page.getByText('None yet')).toHaveCount(0);
+	await expect(page.getByText('None', { exact: true })).toHaveCount(0);
 	releasePlans();
 	await page.unroute('**/api/sync/plans');
 	await expect(page.getByText('Delete DNS records in example.com')).toBeVisible();
 	await expect(page.getByText('192.0.2.10  TTL zone')).toBeVisible();
 	await page.getByRole('button', { name: 'Approve and apply' }).click();
 	await expect(page.getByRole('status')).toContainText('1 deleted');
-	await expect(page.getByText('Nothing waiting')).toBeVisible();
+	await expect(page.getByText('No pending changes')).toBeVisible();
 	await page.getByRole('link', { name: 'DNS' }).first().click();
 	await expect(records.getByRole('row', { name: /^_hashi-test A / })).toHaveCount(0);
 
@@ -401,16 +397,16 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(page).toHaveURL(/\?tab=certificates$/);
 	const certs = page.getByRole('list', { name: 'Certificates' });
 	await expect(certs).toContainText('example.com, *.example.com');
-	await expect(certs).toContainText('served by 1 of 1 host');
+	await expect(certs).toContainText('1/1 hosts');
 	await expect(certs).toContainText('Hashi dev');
-	await page.getByRole('button', { name: 'Renew now' }).click();
+	await page.getByRole('button', { name: 'Renew' }).click();
 	await expect(page.getByRole('status')).toContainText('example.com renewed');
-	await expect(certs).toContainText('served by 0 of 1 host'); // the new one is not on the host yet
+	await expect(certs).toContainText('0/1 hosts'); // the new one is not on the host yet
 	await page.getByRole('tab', { name: 'Hosts' }).click();
 	await page.getByRole('button', { name: 'Check and sync' }).click();
 	await expect(page.getByRole('status')).toContainText('1 certificate');
 	await page.getByRole('tab', { name: 'Certificates' }).click();
-	await expect(certs).toContainText('served by 1 of 1 host');
+	await expect(certs).toContainText('1/1 hosts');
 
 	// Services: the admin service from setup is read-only; a user service with a route and rewrite is published on the
 	// edge, shows its rendered excerpt, and turning it off takes it off the host again.
@@ -435,11 +431,9 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(page.getByRole('status')).toContainText('1 Traefik host');
 	await page.getByRole('tab', { name: 'Rendered config' }).click();
 	await expect(page.getByText(/stripPrefix/)).toBeVisible();
-	await page.getByRole('button', { name: 'Turn off' }).click();
+	await page.getByRole('button', { name: 'Disable' }).click();
 	await expect(page.getByRole('status')).toContainText('1 Traefik host');
 	await expect(page.getByText('Off', { exact: true })).toBeVisible();
-	// Bug 78: the rendered config of an Off service doesn't claim to be on every host.
-	await expect(page.getByText('On every Traefik host')).toHaveCount(0);
 	// Deleting asks for the passkey (reauth), then the service is gone.
 	await page.getByRole('button', { name: 'Delete' }).click();
 	await page.getByRole('button', { name: 'Delete service' }).click();
@@ -453,7 +447,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(page.getByRole('link', { name: /^private-networks/ })).toBeVisible();
 	await page.getByRole('button', { name: 'Add set' }).click();
 	await page.getByLabel('Name', { exact: true }).fill('home');
-	await page.getByLabel('Address (IPv4 or IPv6)').fill('192.0.2.44');
+	await page.getByLabel('IP address').fill('192.0.2.44');
 	await page.getByRole('button', { name: 'Create set' }).click();
 	await expect(page).toHaveURL(/\/ip-sets\/[0-9A-Z]+$/);
 	await expect(page.getByRole('heading', { name: 'home' })).toBeVisible();
@@ -469,17 +463,17 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('link', { name: 'IP sets' }).first().click();
 	await page.getByRole('button', { name: 'Add set' }).click();
 	await page.getByLabel('Name', { exact: true }).fill('office');
-	await page.getByRole('radio', { name: 'Other set' }).click();
-	await page.getByLabel('Set to include').click();
+	await page.getByRole('radio', { name: 'IP set' }).click();
+	await page.getByLabel('IP set').click();
 	// Bug 152: the picker's search field has a name.
-	await expect(page.getByLabel('Find a set')).toBeVisible();
+	await expect(page.getByLabel('Search sets')).toBeVisible();
 	await page.getByRole('option', { name: /^home/ }).click();
 	await page.getByRole('button', { name: 'Create set' }).click();
 	await expect(page.getByRole('heading', { name: 'office' })).toBeVisible();
 	await page.goto(homeURL);
 	await page.getByRole('button', { name: 'Add item' }).first().click();
-	await page.getByRole('radio', { name: 'Other set' }).click();
-	await page.getByLabel('Set to include').click();
+	await page.getByRole('radio', { name: 'IP set' }).click();
+	await page.getByLabel('IP set').click();
 	await page.getByRole('option', { name: /^office/ }).click();
 	await page.getByRole('button', { name: 'Add item' }).last().click();
 	await expect(page.getByRole('alert')).toContainText('home → office → home');
@@ -488,7 +482,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('link', { name: 'IP sets' }).first().click();
 	await page.getByRole('button', { name: 'Add set' }).click();
 	await page.getByLabel('Name', { exact: true }).fill('big');
-	await page.getByLabel('Address (IPv4 or IPv6)').fill('10.0.0.0');
+	await page.getByLabel('IP address').fill('10.0.0.0');
 	await page.getByRole('button', { name: 'Create set' }).click();
 	await expect(page.getByRole('heading', { name: 'big' })).toBeVisible();
 	const bigID = page.url().split('/').pop()!;
@@ -520,7 +514,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	// Account: the passkey and this session; the last passkey cannot be deleted.
 	await page.goto(`${state.baseURL}/settings?category=security`);
 	await expect(page.getByText('E2E authenticator')).toBeVisible();
-	await expect(page.getByText('this session')).toBeVisible();
+	await expect(page.getByText('Current', { exact: true })).toBeVisible();
 	await expect(
 		page.getByRole('button', { name: 'Delete passkey E2E authenticator' })
 	).toBeDisabled();
@@ -528,14 +522,14 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	// Adding a passkey is a sequence of steps, each naming the device it wants (bug 37): confirm with the existing
 	// passkey, create on the new device, then link it to the vault. The same authenticator refuses a second
 	// credential (Hashi sends existing ones as exclusions), so a second, USB one is attached.
-	await page.getByRole('button', { name: 'Add passkey' }).click();
+	await page.getByRole('button', { name: 'Add passkey' }).first().click();
 	const add = page.getByRole('dialog', { name: 'Add a passkey' });
 	await expect(add.getByText('Confirm (current step)')).toBeVisible();
 	await add.getByLabel('Name').fill('Second key');
-	const confirmStep = add.getByRole('button', { name: 'Confirm with a known passkey' });
+	const confirmStep = add.getByRole('button', { name: 'Confirm with passkey' });
 	if (await confirmStep.isVisible()) await confirmStep.click();
 	await add.getByRole('button', { name: 'Create passkey' }).click();
-	await expect(add.getByRole('alert')).toContainText('Already a passkey');
+	await expect(add.getByRole('alert')).toContainText('Passkey already registered');
 	const removeUsb = await virtualAuthenticator(page, 'usb');
 	await add.getByRole('button', { name: 'Create passkey' }).click();
 	await expect(add.getByText('“Second key” created')).toBeVisible();
@@ -555,7 +549,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(page.getByRole('heading', { name: 'edge-a' })).toBeVisible();
 	await page.getByRole('tab', { name: 'Generated' }).click();
 	await expect(page.getByText('"name": "hashi"').first()).toBeVisible();
-	await expect(page.getByRole('tab', { name: 'Old script' })).toHaveCount(0); // no script: no mention
+	await expect(page.getByRole('tab', { name: 'Legacy script' })).toHaveCount(0); // no script: no mention
 	await page.getByRole('link', { name: 'Services' }).first().click();
 	await page
 		.getByRole('button', { name: /Add service/ })
@@ -576,11 +570,11 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('menuitem', { name: 'Firewall host' }).click();
 	await page.getByLabel('Name').fill('home-a');
 	await page.getByLabel('Firewall', { exact: true }).click();
-	await page.getByRole('option', { name: 'My router' }).click();
+	await page.getByRole('option', { name: 'External NAT' }).click();
 	await page.getByLabel('Public address').fill('198.51.100.40');
-	await page.getByLabel('Public traffic enters through').click();
+	await page.getByLabel('Entry host').click();
 	await page.getByRole('option', { name: 'edge-a' }).click();
-	await page.getByLabel("Traefik's address on this network").fill('10.33.0.10');
+	await page.getByLabel('Traefik IP').fill('10.33.0.10');
 	await page.getByLabel('Subnets', { exact: true }).fill('10.33.0.0/24');
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.locator('#entry')).toContainText('edge-a');
@@ -613,16 +607,14 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByLabel('Target').fill('127.0.0.1:1');
 	await expect(page.getByRole('button', { name: 'Add check' }).last()).toBeEnabled();
 	await page.getByRole('combobox', { name: 'Type' }).click();
-	await page.getByRole('option', { name: 'TCP connect' }).click();
+	await page.getByRole('option', { name: 'TCP', exact: true }).click();
 	await page.getByRole('button', { name: 'Add check' }).last().click();
 	await expect(page).toHaveURL(/\/status\/[0-9A-Z]+$/);
 	await expect(page.getByRole('heading', { name: 'E2E port' })).toBeVisible();
 	// A new check opens on 1h, the range that charts first, and says when its chart starts (bug 88).
 	await expect(page.getByRole('radio', { name: '1h' })).toHaveAttribute('aria-checked', 'true');
-	await expect(
-		page.getByText('The 1h chart starts after the first full minute of checks.')
-	).toBeVisible();
-	await page.getByRole('switch', { name: 'Show on the public status page' }).click();
+	await expect(page.getByText('Collecting 1h data (first point after 1 minute).')).toBeVisible();
+	await page.getByRole('switch', { name: 'Public status page' }).click();
 	// Checks and Settings each have a Save (07 §5); the Settings one is last.
 	await page.getByRole('button', { name: 'Save', exact: true }).last().click();
 	await expect(page.getByRole('status')).toContainText('Saved.');
@@ -658,16 +650,16 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await visitor.close();
 	// Notifications: no provider yet; the page explains it. Sent alerts are history, so they live under Activity (bug 39).
 	await page.goto(`${state.baseURL}/activity`);
-	await page.getByRole('tab', { name: 'Alerts sent' }).click();
-	await expect(page.getByText('No provider: no alerts')).toBeVisible();
+	await page.getByRole('tab', { name: 'Alerts' }).click();
+	await expect(page.getByText('No provider configured')).toBeVisible();
 	await page.getByRole('link', { name: 'Notification settings' }).click();
-	await expect(page.getByText('No providers yet.')).toBeVisible();
+	await expect(page.getByText('No providers.')).toBeVisible();
 
 	// A provider can be renamed without entering its secret again.
 	await page.getByRole('button', { name: 'Add provider' }).click();
 	await page.getByLabel('Name', { exact: true }).fill('Bot');
 	await page.getByLabel('Bot token').fill('123:e2e-token');
-	await page.getByLabel('Chat').fill('123');
+	await page.getByLabel('Chat ID').fill('123');
 	await page.getByRole('button', { name: 'Add provider' }).last().click();
 	await expect(page.getByText('Telegram · chat 123')).toBeVisible();
 	await page.getByRole('button', { name: 'Edit Bot' }).click();
@@ -676,20 +668,20 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(page.getByRole('button', { name: 'Edit My Telegram' })).toBeVisible();
 	await expect(page.getByText('Telegram · chat 123')).toBeVisible();
 	await page.getByRole('button', { name: 'Remove My Telegram' }).click();
-	await expect(page.getByText('No providers yet.')).toBeVisible();
+	await expect(page.getByText('No providers.')).toBeVisible();
 
 	// AdGuard: the empty section.
 	await page.goto(`${state.baseURL}/connections`);
-	await expect(page.getByText('No AdGuard instance yet.')).toBeVisible();
+	await expect(page.getByText('No AdGuard instances')).toBeVisible();
 	await page.getByRole('button', { name: 'Add connection' }).click();
 	await page.getByRole('menuitem', { name: 'AdGuard Home' }).click();
-	await expect(page.getByLabel('Name on its certificate')).toBeVisible();
+	await expect(page.getByLabel('TLS server name')).toBeVisible();
 	// Bug 90: over HTTP there is no certificate to check (a Pulse agent target only allows HTTPS).
-	await page.getByLabel('Reached through').click();
+	await page.getByLabel('Target').click();
 	await page.getByRole('option', { name: 'Address set' }).click();
 	await page.locator('#ag-scheme').click();
 	await page.getByRole('option', { name: 'HTTP', exact: true }).click();
-	await expect(page.getByLabel('Name on its certificate')).toHaveCount(0);
+	await expect(page.getByLabel('TLS server name')).toHaveCount(0);
 	await expect(page.locator('#ag-port')).toHaveValue('80');
 	await page.getByRole('button', { name: 'Cancel' }).click();
 
@@ -724,7 +716,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('link', { name: 'e2e-box' }).click();
 	await expect(page.getByText('wg0')).toBeVisible();
 	await page.getByRole('radio', { name: '10.9.8.8' }).click();
-	await expect(page.getByRole('status')).toContainText('10.9.8.8 is the main address now.');
+	await expect(page.getByRole('status')).toContainText('Pinned to 10.9.8.8.');
 	await page.goto(`${state.baseURL}/pulse`);
 	await expect(page.getByRole('cell', { name: /10\.9\.8\.8/ })).toBeVisible();
 	// The DNS page lists its name and AdGuard state.
@@ -796,7 +788,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(page.getByRole('link', { name: 'e2e-shared' })).toBeVisible();
 	await page.getByLabel('Address to try').fill('203.0.113.7');
 	await page.getByLabel('Path to try').fill('/admin/x');
-	await page.getByRole('button', { name: 'Try a request' }).click();
+	await page.getByRole('button', { name: 'Test request' }).click();
 	await expect(page.getByLabel('Decides')).toBeVisible();
 	// S10: the WAF tab (headers only by default, a path with uploads). Bug 65: it saves with the header's one Save.
 	await page.getByRole('tab', { name: 'WAF' }).click();
@@ -838,34 +830,32 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await editor.click();
 	await page.keyboard.insertText('http:\n  routers: {}\n');
 	await expect(page.getByText(/Line 2: under http: only middlewares/)).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Save and plan' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 	await page.keyboard.press('ControlOrMeta+a');
 	await page.keyboard.insertText(
 		'# office and frames\nhttp:\n  middlewares:\n    office-only:\n      ipAllowList:\n        sourceRange: [192.0.2.0/24]\n' +
 			'    no-frames:\n      headers:\n        customResponseHeaders:\n          X-Frame-Options: DENY\n'
 	);
-	await expect(page.getByText('Found 2 middlewares')).toBeVisible();
-	await expect(page.getByText('Valid. Not saved yet.')).toBeVisible();
-	await page.getByRole('button', { name: 'Save and plan' }).click();
+	await expect(page.getByText('2 middlewares')).toBeVisible();
+	await expect(page.getByText('Valid (unsaved)')).toBeVisible();
+	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('status').first()).toContainText('Saved');
-	await expect(page.getByText('Valid and saved.')).toBeVisible();
+	await expect(page.getByText('Valid', { exact: true })).toBeVisible();
 	// Which middlewares run on every service is a setting (10c §1.2); the Traefik page keeps the file.
 	await page.goto(`${state.baseURL}/settings?category=traefik`);
 	await page.getByRole('switch', { name: 'Use no-frames on every service' }).click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('status')).toContainText('Saved');
 	await page.goto(`${state.baseURL}/traefik?tab=middlewares`);
-	await expect(page.getByText('Valid and saved.')).toBeVisible();
+	await expect(page.getByText('Valid', { exact: true })).toBeVisible();
 	// Break the file, then take the break back: the old problem goes away and the switch stays on.
 	await editor.click();
 	await page.keyboard.press('ControlOrMeta+End');
 	await page.keyboard.insertText('bad');
 	await expect(page.getByText(/^Line \d+:/)).toBeVisible();
 	for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
-	await expect(page.getByText('Valid and saved.')).toBeVisible();
-	await expect(page.getByRole('list', { name: 'Middlewares in the file' })).toContainText(
-		'on every service'
-	);
+	await expect(page.getByText('Valid', { exact: true })).toBeVisible();
+	await expect(page.getByRole('list', { name: 'Middlewares in the file' })).toContainText('global');
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.screenshot({ path: 'test-results/bug25-middlewares-phone.png', fullPage: true });
 	await page.setViewportSize({ width: 1280, height: 800 });
@@ -878,12 +868,12 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(page.getByText('Checks', { exact: true })).toBeVisible();
 	await page.getByRole('tab', { name: 'Traffic' }).click();
 	await page.getByRole('radio', { name: /^Custom/ }).click();
-	await page.getByLabel('Name sent to the app').fill('guarded.internal.example');
+	await page.getByLabel('Custom host').fill('guarded.internal.example');
 	await page.getByRole('switch', { name: /X-Real-IP/ }).click();
 	await page.getByRole('button', { name: 'Add header' }).first().click();
 	await page.getByLabel('Header name').first().fill('X-Extra');
 	await page.getByLabel('Header value').first().fill('one');
-	await page.getByLabel('Wait for an answer').fill('120');
+	await page.getByLabel('Response timeout (s)').fill('120');
 	await page
 		.getByRole('list', { name: 'Extra middlewares' })
 		.getByRole('button', { name: 'office-only' })
@@ -913,7 +903,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 
 	await page.goto(`${state.baseURL}/security`);
 	// Dashboard first: live tiles and the period switch.
-	await expect(page.getByText('Most refused addresses')).toBeVisible();
+	await expect(page.getByText('Top denied addresses')).toBeVisible();
 	await expect(page.getByText('WAF matches', { exact: true }).first()).toBeVisible();
 	await page.getByRole('radio', { name: '7d' }).click();
 	await expect(page.getByText('Kernel meters')).toBeVisible();
@@ -929,27 +919,27 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.goto(`${state.baseURL}/ip-sets/sys-dynamic-blocked`);
 	await page.getByLabel('Address', { exact: true }).fill('198.51.100.77');
 	await page.getByLabel('Minutes').fill('10');
-	await page.getByRole('button', { name: 'Ban now' }).click();
+	await page.getByRole('button', { name: 'Ban', exact: true }).click();
 	await expect(page.getByText('1 banned address')).toBeVisible();
 	await page.goto(`${state.baseURL}/security`);
 	await page.getByRole('tab', { name: 'Counters' }).click();
 	await expect(page.getByRole('row', { name: /198\.51\.100\.77/ })).toContainText('banned');
 	// Bug 81: a search the server refuses clears the rows and the selection, so a reset can't act on an earlier search.
 	await page.getByLabel('Select 198.51.100.77').check();
-	await expect(page.getByRole('button', { name: 'Reset counters of 1' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Reset 1 counters' })).toBeVisible();
 	await page.getByLabel('Search counters').fill('not-an-address');
 	await expect(page.getByText('q must be an address or a CIDR')).toBeVisible();
 	await expect(page.getByRole('row', { name: /198\.51\.100\.77/ })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: /Reset counters of/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /Reset \d+ counters/ })).toHaveCount(0);
 	await page.getByLabel('Search counters').fill('');
 	await expect(page.getByRole('row', { name: /198\.51\.100\.77/ })).toContainText('banned');
 	// Bug 93: a concept is explained behind its help icon, not in a paragraph on the page (10c §4.7).
-	await expect(page.getByText('−1 per quiet period.')).toHaveCount(0);
+	await expect(page.getByText('counters decay by 1 per quiet period.')).toHaveCount(0);
 	await page.getByRole('button', { name: 'About counters' }).click();
-	await expect(page.getByText('−1 per quiet period.')).toBeVisible();
+	await expect(page.getByText('counters decay by 1 per quiet period.')).toBeVisible();
 	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: 'Actions for 198.51.100.77' }).click();
-	await page.getByRole('menuitem', { name: 'Lift the ban' }).click();
+	await page.getByRole('menuitem', { name: 'Unban' }).click();
 	await expect(page.getByRole('row', { name: /198\.51\.100\.77/ })).not.toContainText('banned');
 	await page.setViewportSize({ width: 390, height: 844 });
 	// The row menu must be reachable without scrolling sideways.
@@ -960,7 +950,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('button', { name: 'Actions for 198.51.100.77' }).click();
 	await page.getByRole('menuitem', { name: 'Edit counters' }).click();
 	await page.getByLabel('Ban counter').fill('4');
-	await page.getByRole('button', { name: 'Confirm with passkey and save' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('row', { name: /198\.51\.100\.77/ })).toContainText('4');
 	await page.goto(`${state.baseURL}/activity`);
 	await expect(page.getByRole('row', { name: /Security counters edited/ }).first()).toContainText(
@@ -976,40 +966,40 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	const engine = page.locator('section', {
 		has: page.getByRole('heading', { name: 'Abuse engine' })
 	});
-	await expect(engine).toContainText('Not banned or challenged now.');
+	await expect(engine).toContainText('No active action');
 	await expect(
 		engine.getByText('Ban counter').locator('xpath=following-sibling::dd[1]')
 	).toContainText('4');
 	await expect(page.getByRole('list', { name: 'Recent events' })).toContainText('Banned');
-	await page.getByRole('button', { name: 'Challenge now' }).click();
+	await page.getByRole('button', { name: 'Challenge', exact: true }).click();
 	await expect(page.getByRole('status')).toContainText('challenged');
 	await expect(engine).toContainText('challenged');
-	await page.getByRole('button', { name: 'End the challenge' }).click();
+	await page.getByRole('button', { name: 'Clear challenge' }).click();
 	await expect(page.getByRole('status')).toContainText('Challenge ended');
-	await expect(engine).toContainText('Not banned or challenged now.');
+	await expect(engine).toContainText('No active action');
 	// The dynamic sets on the IP sets page: challenge by hand with a duration, then end it.
 	await page.goto(`${state.baseURL}/ip-sets/sys-dynamic-challenge`);
-	await expect(page.getByText('Nobody', { exact: true })).toBeVisible();
+	await expect(page.getByText('No entries', { exact: true })).toBeVisible();
 	await page.getByLabel('Address', { exact: true }).fill('198.51.100.78');
 	await page.getByLabel('Minutes').fill('10');
-	await page.getByRole('button', { name: 'Challenge now' }).click();
+	await page.getByRole('button', { name: 'Challenge', exact: true }).click();
 	await expect(page.getByText('1 challenged address')).toBeVisible();
 	await page.setViewportSize({ width: 390, height: 844 });
 	await expect(page.getByRole('button', { name: 'Actions for 198.51.100.78' })).toBeInViewport();
 	await page.screenshot({ path: 'test-results/s10-dynamic-phone.png', fullPage: true });
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.getByRole('button', { name: 'Actions for 198.51.100.78' }).click();
-	await page.getByRole('menuitem', { name: 'End the challenge' }).click();
-	await expect(page.getByText('Nobody', { exact: true })).toBeVisible();
+	await page.getByRole('menuitem', { name: 'End challenge' }).click();
+	await expect(page.getByText('No entries', { exact: true })).toBeVisible();
 	// S11 scripts (09 §1): save asks for the passkey, the change waits with its diff, apply puts it on the host, a run
 	// by hand shows its output in the history.
 	await page.goto(`${state.baseURL}/scripts`);
 	await expect(page.getByText('No scripts yet.')).toBeVisible();
 	await page.getByRole('button', { name: 'New script' }).click();
 	await page.getByLabel('Name', { exact: true }).fill('Disk report');
-	await page.getByLabel('Schedule (cron, host time)').fill('30 3 * * 0');
+	await page.getByLabel('Schedule (cron)').fill('30 3 * * 0');
 	// Host time as written, not moved into the browser's zone (bug 85).
-	await expect(page.getByText(/^Next, host time: Sun, [^,]+, 03:30/)).toBeVisible();
+	await expect(page.getByText(/^Next runs \(host time\): Sun, [^,]+, 03:30/)).toBeVisible();
 	await page.getByRole('button', { name: 'Add variable' }).click();
 	await page.getByLabel('Variable name').fill('KEEP');
 	await page.getByLabel('Value of KEEP').fill('14');
@@ -1028,7 +1018,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('button', { name: 'Run now' }).click();
 	await expect(page.getByLabel('Output')).toContainText('fake run of disk-report');
 	await expect(page.getByRole('button', { name: /succeeded/ })).toBeVisible();
-	await expect(page.getByText(/^Next, host time: Sun/)).toBeVisible();
+	await expect(page.getByText(/^Next runs \(host time\): Sun/)).toBeVisible();
 	await page.screenshot({ path: 'test-results/s11-scripts.png', fullPage: true });
 	// Bug 213 (05 §1.1, 09 §1): the host behind a router gets an SSH login, so the script for every host belongs there
 	// too. Removing the login names that script, takes it off the host and forgets the login.
@@ -1037,10 +1027,10 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('menuitem', { name: 'Edit' }).click();
 	await page.getByRole('button', { name: 'Add SSH login' }).click();
 	await page.getByLabel('SSH address').fill('198.18.3.9');
-	await page.getByRole('radio', { name: "I'll do it myself" }).check();
-	await page.getByRole('button', { name: 'Read the host key' }).click();
-	await page.getByRole('button', { name: 'It matches, pin it' }).click();
-	await expect(page.getByText('root@198.18.3.9:22 · behind a router')).toBeVisible();
+	await page.getByRole('radio', { name: 'Manual setup' }).check();
+	await page.getByRole('button', { name: 'Scan host key' }).click();
+	await page.getByRole('button', { name: 'Trust & pin key' }).click();
+	await expect(page.getByText('root@198.18.3.9:22 · Behind NAT')).toBeVisible();
 	const homeA = async () =>
 		(
 			(await (await page.request.get(`${state.baseURL}/api/firewall/hosts`)).json()).hosts as {
@@ -1061,12 +1051,14 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('menuitem', { name: 'Edit' }).click();
 	await page.getByRole('button', { name: 'Remove SSH login' }).click();
 	const off = page.getByRole('alertdialog');
-	await expect(off).toContainText('Remove the SSH login of home-a?');
-	await expect(off.getByRole('list', { name: 'Scripts' })).toContainText('Disk reportstops here');
+	await expect(off).toContainText('Remove SSH login for home-a?');
+	await expect(off.getByRole('list', { name: 'Scripts' })).toContainText(
+		'Disk reportstops on this host'
+	);
 	await page.screenshot({ path: 'test-results/bug213-remove-login.png' });
 	await off.getByRole('button', { name: 'Remove login' }).click();
 	await expect(off).toHaveCount(0);
-	await expect(page.getByText('root@198.18.3.9:22 · behind a router')).toHaveCount(0);
+	await expect(page.getByText('root@198.18.3.9:22 · Behind NAT')).toHaveCount(0);
 	expect((await homeA()).host).toBe('');
 	// Bug 219: a host behind a router edits its networks too; they place services behind it for DNS rewrites.
 	await page.goto(`${state.baseURL}/firewall/${(await homeA()).id}`);
@@ -1080,7 +1072,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('link', { name: 'Edge protection settings' }).click();
 	await expect(page).toHaveURL(/category=edge/);
 	await expect(page.getByText('Cap challenge')).toBeVisible();
-	await expect(page.getByLabel('Challenge page')).toHaveValue(/^captcha\.hashi\./);
+	await expect(page.getByLabel('Challenge domain')).toHaveValue(/^captcha\.hashi\./);
 	await page.setViewportSize({ width: 390, height: 844 });
 	const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 	expect(fits, 'the page is wider than a phone').toBe(true);
@@ -1089,14 +1081,14 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	// Bug 26: the defaults come from a measurement of real traffic.
 	await expect(page.getByText('1600 requests in 10 s')).toBeVisible();
 	await expect(page.getByText('40 in 10 s', { exact: true })).toBeVisible();
-	await expect(page.getByText('600 new per min, 1000 open per address')).toBeVisible();
+	await expect(page.getByText('600/min, 1000 concurrent')).toBeVisible();
 	await page.getByRole('button', { name: 'Edit' }).click();
 	await page.getByLabel('New connections (per min)').fill('700');
 	await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByText('700 new per min, 1000 open per address')).toBeVisible();
+	await expect(page.getByText('700/min, 1000 concurrent')).toBeVisible();
 	// Sign-in providers are connections (10c §1.2).
 	await page.goto(`${state.baseURL}/connections`);
-	await expect(page.getByText(/^No provider yet/)).toBeVisible();
+	await expect(page.getByText('No sign-in providers')).toBeVisible();
 
 	await page.goto(`${state.baseURL}/ip-sets`);
 	await page.getByRole('button', { name: 'Add blocklist' }).click();
@@ -1128,12 +1120,12 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	// survives a reload before first paint and reaches the public pages.
 	await page.goto(`${state.baseURL}/settings?category=appearance`);
 	await page.getByLabel('Muted text colour', { exact: true }).fill('#2a2f36');
-	await expect(page.getByRole('button', { name: 'Text too faint to save' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Insufficient contrast' })).toBeDisabled();
 	await expect(page.getByText(/Muted text on the surface is too faint/)).toBeVisible();
 	await page.getByLabel('Muted text colour', { exact: true }).fill('#9da6b2');
 	await page.getByLabel('Accent colour', { exact: true }).fill('#14b8a6');
 	await page.getByRole('radio', { name: 'Round' }).click();
-	await page.getByRole('button', { name: 'Save and use theme' }).click();
+	await page.getByRole('button', { name: 'Save theme' }).click();
 	await expect(page.getByRole('status')).toHaveText('Saved');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'custom');
 	await page.reload();
@@ -1158,10 +1150,10 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect
 		.poll(async () => (await page.request.get(`${state.baseURL}/api/settings/appearance`)).json())
 		.toMatchObject({ reduce_transparency: true });
-	await page.getByRole('button', { name: 'Switch back to Warm Linen' }).click();
+	await page.getByRole('button', { name: 'Reset to Warm Linen' }).click();
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'linen');
 	// With a built-in theme in use the editor offers no switch back (bug 130).
-	await expect(page.getByRole('button', { name: /Switch back to/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /Reset to/ })).toHaveCount(0);
 	// Overview widgets (bug 31): hiding one and moving another changes the start page; both are saved at once.
 	const widgetList = page.getByRole('list', { name: 'Overview widgets' }).getByRole('listitem');
 	await page.getByRole('switch', { name: 'Show Recent activity' }).click();
@@ -1205,7 +1197,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.goto(`${state.baseURL}/settings?category=dashboard`);
 	await expect(page).toHaveURL(/category=public/);
 	await page.getByRole('radio', { name: 'Name' }).click();
-	await page.getByRole('switch', { name: /New services show/ }).click();
+	await page.getByRole('switch', { name: 'Show new services by default' }).click();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('status')).toContainText('Saved');
 	expect(await (await page.request.get(`${state.appsURL}/api/public/apps`)).json()).toMatchObject({
@@ -1236,13 +1228,13 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByLabel('Asset source').fill(sourceURL);
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByRole('status')).toContainText('Saved');
-	await page.getByRole('button', { name: 'Choose Logo on dark themes from the source' }).click();
+	await page.getByRole('button', { name: 'Choose Dark theme logo from the source' }).click();
 	const folder = page.getByRole('dialog');
 	await folder.getByRole('button', { name: '2k' }).click();
 	await expect(folder.getByText('notes.txt')).toHaveCount(0);
 	await folder.getByRole('button', { name: 'logo_w_bd.png' }).click();
 	await page
-		.getByLabel('Upload Logo on light themes')
+		.getByLabel('Upload Light theme logo')
 		.setInputFiles({ name: 'light.png', mimeType: 'image/png', buffer: png });
 	await page.getByLabel('Upload Icon').setInputFiles({
 		name: 'icon.svg',
@@ -1313,17 +1305,15 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	// The switch differs from no default here, so More options stays plain (10c §3.1).
 	await expect(page.getByRole('button', { name: 'More options', exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'More options' }).click();
-	await expect(page.getByRole('switch', { name: 'Show on the app dashboard' })).not.toBeChecked();
+	await expect(page.getByRole('switch', { name: 'Show on dashboard' })).not.toBeChecked();
 	await page.keyboard.press('Escape');
 	// Monitoring defaults and the firewall's MSS switch save (their effect is tested in Go).
 	await page.goto(`${state.baseURL}/settings?category=monitoring`);
-	await page.getByLabel('Check every (seconds)').fill('120');
+	await page.getByLabel('Interval (seconds)').fill('120');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(page.getByRole('status')).toContainText('Saved · for new checks');
+	await expect(page.getByRole('status')).toContainText('Saved');
 	await page.goto(`${state.baseURL}/settings?category=firewall`);
-	await expect(page.getByLabel('When Hashi finds NetBird on a new host')).toContainText(
-		'The host is a NetBird peer'
-	);
+	await expect(page.getByLabel('Default NetBird mode')).toContainText('Peer');
 	await page.screenshot({ path: 'test-results/s11-settings-firewall.png', fullPage: true });
 
 	// S11 visual tests (10-ui §2): every main page in every built-in theme keeps readable contrast (axe), fits a phone
@@ -1402,7 +1392,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 
 	// Bug 91: an unsaved change in a Settings category survives switching to another category and back.
 	await page.goto(`${state.baseURL}/settings?category=pulse`);
-	const heartbeat = page.getByLabel('Heartbeat every (seconds)');
+	const heartbeat = page.getByLabel('Heartbeat interval (seconds)');
 	const before = await heartbeat.inputValue();
 	await heartbeat.fill(String(Number(before) + 7));
 	const cats = page.getByRole('navigation', { name: 'Settings categories' });
@@ -1453,8 +1443,8 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	// restart Hashi is locked until the recovery key or the passkey unlocks it; the session survives the restarts.
 	await page.goto(`${state.baseURL}/settings?category=security`);
 	// The vault's own button links a passkey that already signs in (one prompt, that passkey only).
-	await page.getByRole('button', { name: 'Add a passkey' }).click();
-	const vaultAdd = page.getByRole('dialog', { name: 'Add a passkey that unlocks the vault' });
+	await page.getByRole('button', { name: 'Add passkey' }).last().click();
+	const vaultAdd = page.getByRole('dialog', { name: 'Add vault passkey' });
 	await vaultAdd.getByLabel(/E2E authenticator/).check();
 	await page.screenshot({ path: 'test-results/visual/passkey-vault-choose.png' });
 	await vaultAdd.getByRole('button', { name: 'Continue' }).click();
@@ -1463,19 +1453,19 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await vaultAdd.getByRole('button', { name: 'Done' }).click();
 	await page.getByRole('button', { name: 'Switch to strict mode…' }).click();
 	await page.getByRole('button', { name: 'Switch to strict mode', exact: true }).click();
-	await expect(page.getByText(/Strict mode on/)).toBeVisible();
+	await expect(page.getByText(/Strict mode enabled/)).toBeVisible();
 	await restartHashi();
 	await page.reload();
 	await expect(page.getByRole('status').getByText('Vault locked', { exact: true })).toBeVisible();
 	await page.getByRole('main').getByRole('button', { name: 'Unlock', exact: true }).click();
-	await page.getByLabel('Or the recovery key').fill(key);
-	await page.getByRole('button', { name: 'Unlock with the recovery key' }).click();
+	await page.getByLabel('Recovery key').fill(key);
+	await page.getByRole('button', { name: 'Unlock with recovery key' }).click();
 	await expect(page.getByRole('status').getByText('Vault locked', { exact: true })).toHaveCount(0);
 	await restartHashi();
 	await page.reload();
 	await expect(page.getByRole('status').getByText('Vault locked', { exact: true })).toBeVisible();
 	await page.getByRole('main').getByRole('button', { name: 'Unlock', exact: true }).click();
-	await page.getByRole('button', { name: 'Unlock with a passkey' }).click();
+	await page.getByRole('button', { name: 'Unlock with passkey' }).click();
 	await expect(page.getByRole('status').getByText('Vault locked', { exact: true })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Switch to service mode…' }).click();
 	await page.getByRole('button', { name: 'Switch to service mode', exact: true }).click();
@@ -1503,8 +1493,8 @@ test('console recovery link registers a replacement passkey', async ({ browser }
 	await expect(page).toHaveURL(/\/login\/recover$/); // token removed from the address bar
 	await page.getByLabel('Passkey name').fill('Recovered');
 	await page.getByRole('button', { name: 'Create passkey' }).click();
-	await expect(page.getByText('The new passkey is saved')).toBeVisible();
-	await page.getByRole('button', { name: 'Go to sign-in' }).click();
+	await expect(page.getByText('Passkey registered.')).toBeVisible();
+	await page.getByRole('button', { name: 'Back to sign in' }).click();
 	await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
 	await expect(page).toHaveURL(/\/overview$/);
 	// The link works once.

@@ -221,7 +221,7 @@
 			{/if}
 		</div>
 		<dl class="mt-4 grid grid-cols-2 gap-3 text-md sm:grid-cols-4 lg:grid-cols-8">
-			{#each [['Last check', m.last_check_at ? dateTime(m.last_check_at) : 'not yet'], ['Response min', ms(d.min_ms)], ['avg', ms(d.avg_ms)], ['max', ms(d.max_ms)], ['Uptime 1 h', uptimeText(d.uptime_1h)], ['24 h', uptimeText(m.uptime_24h)], ['7 d', uptimeText(d.uptime_7d)], ['30 d', uptimeText(d.uptime_30d)]] as [k, v] (k)}
+			{#each [['Last check', m.last_check_at ? dateTime(m.last_check_at) : 'Never'], ['Response min', ms(d.min_ms)], ['avg', ms(d.avg_ms)], ['max', ms(d.max_ms)], ['Uptime 1 h', uptimeText(d.uptime_1h)], ['24 h', uptimeText(m.uptime_24h)], ['7 d', uptimeText(d.uptime_7d)], ['30 d', uptimeText(d.uptime_30d)]] as [k, v] (k)}
 				<div>
 					<dt class="text-xs text-muted-foreground">{k}</dt>
 					<dd class="tnum">{v}</dd>
@@ -248,7 +248,7 @@
 	</div>
 	{#if series.length === 0}
 		<p class="mb-4 text-center text-md text-muted-foreground">
-			The {range} chart starts after the first full {startsAfter[range]} of checks.
+			Collecting {range} data (first point after 1 {startsAfter[range]}).
 		</p>
 	{:else}
 		<div class="mb-4 grid gap-4 lg:grid-cols-3">
@@ -321,7 +321,7 @@
 							</div>
 						</div>
 						<div class="space-y-1.5">
-							<Label for="ck-codes">Healthy HTTP codes</Label><Input
+							<Label for="ck-codes">Expected status codes</Label><Input
 								id="ck-codes"
 								class="font-mono"
 								placeholder="200-399"
@@ -330,7 +330,7 @@
 						</div>
 					{/if}
 					{#if m.checks.some((x) => x.type !== 'self')}<div class="space-y-1.5">
-							<Label for="ck-family">Addresses</Label>
+							<Label for="ck-family">IP version</Label>
 							<Select.Root type="single" value={c.family} onValueChange={(v) => (c.family = v)}>
 								<Select.Trigger id="ck-family" class="w-full">{families[c.family]}</Select.Trigger>
 								<Select.Content>
@@ -342,7 +342,7 @@
 						</div>{/if}
 					{#if m.checks.some((x) => http(x.type))}
 						<div class="col-span-2 space-y-1.5">
-							<Label for="ck-contains">The answer contains</Label><Input
+							<Label for="ck-contains">Response body contains</Label><Input
 								id="ck-contains"
 								bind:value={c.contains}
 							/>
@@ -350,9 +350,9 @@
 					{/if}
 					{#if m.checks.some((x) => x.role === 'internal' && x.type === 'https')}
 						<label class="col-span-2 flex items-center justify-between gap-3">
-							<span>Skip the internal certificate check</span><Switch
+							<span>Skip internal TLS verification</span><Switch
 								bind:checked={c.skip_verify}
-								aria-label="Skip the internal certificate check"
+								aria-label="Skip internal TLS verification"
 							/>
 						</label>
 					{/if}
@@ -384,7 +384,7 @@
 						<Label for="ep-group">Group</Label><Input id="ep-group" bind:value={s.group} />
 					</div>
 					<div class="space-y-1.5">
-						<Label for="ep-int">Every (seconds)</Label><Input
+						<Label for="ep-int">Interval (seconds)</Label><Input
 							id="ep-int"
 							type="number"
 							min="10"
@@ -401,7 +401,7 @@
 						/>
 					</div>
 					<div class="space-y-1.5">
-						<Label for="ep-slow">Degraded over (ms)</Label><Input
+						<Label for="ep-slow">Degraded threshold (ms)</Label><Input
 							id="ep-slow"
 							type="number"
 							min="0"
@@ -409,7 +409,7 @@
 						/>
 					</div>
 					<div class="space-y-1.5">
-						<Label for="ep-route">Alerts go to</Label>
+						<Label for="ep-route">Notification provider</Label>
 						<Select.Root
 							type="single"
 							value={s.route_provider_id ?? ''}
@@ -426,9 +426,9 @@
 						</Select.Root>
 					</div>
 					<label class="col-span-2 flex items-center justify-between gap-3">
-						<span>Show on the public status page</span><Switch
+						<span>Public status page</span><Switch
 							bind:checked={s.public}
-							aria-label="Show on the public status page"
+							aria-label="Public status page"
 						/>
 					</label>
 				</div>
@@ -445,7 +445,7 @@
 		</Panel>
 	</div>
 	<Panel title="Events" class="mt-4">
-		{#if d.events.length === 0}<p class="text-md text-muted-foreground">No changes yet.</p>{/if}
+		{#if d.events.length === 0}<p class="text-md text-muted-foreground">No events.</p>{/if}
 		<ol class="space-y-2.5 text-md">
 			{#each d.events as e (e.id)}
 				<li class="grid gap-x-3 sm:grid-cols-[9rem_1fr]">
@@ -460,7 +460,7 @@
 {#if d}<ConfirmDelete
 		bind:open={confirming}
 		title="Delete {d.endpoint.name}?"
-		body="History too · permanent"
+		body="Permanently deletes this check and its history."
 		verb="Delete check"
 		onconfirm={remove}
 	/>{/if}

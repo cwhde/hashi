@@ -139,7 +139,7 @@
 			? r.until
 				? `until ${dateTime(r.until)}`
 				: 'permanent'
-			: `${r.failures} of ${r.max_failures} unsolved${r.until ? ` · ends ${dateTime(r.until)}` : ''}`;
+			: `${r.failures}/${r.max_failures} failed${r.until ? ` · until ${dateTime(r.until)}` : ''}`;
 </script>
 
 {#if error}<p
@@ -161,8 +161,7 @@
 			/>
 		</div>
 		<HelpTip topic="counters"
-			><p>Ban counter: next ban's length. Challenge counter: info.</p>
-			<p>−1 per quiet period.</p>
+			><p>Ban counter sets the next ban duration; counters decay by 1 per quiet period.</p>
 		</HelpTip>
 		<ToggleGroup.Root
 			type="single"
@@ -172,9 +171,9 @@
 			size="sm"
 			class="max-w-full overflow-x-auto"
 		>
-			<ToggleGroup.Item value="banned">Banned now</ToggleGroup.Item>
-			<ToggleGroup.Item value="challenged">Challenged now</ToggleGroup.Item>
-			<ToggleGroup.Item value="active">Any active</ToggleGroup.Item>
+			<ToggleGroup.Item value="banned">Banned</ToggleGroup.Item>
+			<ToggleGroup.Item value="challenged">Challenged</ToggleGroup.Item>
+			<ToggleGroup.Item value="active">Active</ToggleGroup.Item>
 			<ToggleGroup.Item value="all">All</ToggleGroup.Item>
 		</ToggleGroup.Root>
 		<Select.Root type="single" bind:value={source} onValueChange={() => reload()}>
@@ -211,13 +210,13 @@
 	{#if selected.length || (view !== 'all' && total)}
 		<div class="flex flex-wrap items-center gap-2 border-b bg-surface-2/40 px-4 py-2 text-md">
 			{#if selected.length}<span>{selected.length} selected</span>{:else}<span
-					>{total} addresses match the filter</span
+					>{total} matching</span
 				>{/if}
 			<Button size="xs" variant="outline" onclick={() => (bulkOpen = true)}
-				>Reset counters of {selected.length || 'all ' + total}</Button
+				>Reset {selected.length || total} counters</Button
 			>
 			{#if selected.length}<Button size="xs" variant="ghost" onclick={() => (selected = [])}
-					>Clear selection</Button
+					>Clear</Button
 				>{/if}
 		</div>
 	{/if}
@@ -234,7 +233,7 @@
 				<Table.Head>Address</Table.Head>
 				<Table.Head class="text-right">Bans</Table.Head>
 				<Table.Head class="hidden text-right sm:table-cell">Challenges</Table.Head>
-				<Table.Head>Now</Table.Head>
+				<Table.Head>Status</Table.Head>
 				<Table.Head class="hidden lg:table-cell">Last ban · challenge</Table.Head>
 				<Table.Head class="hidden xl:table-cell">Next decrement</Table.Head>
 				<Table.Head class="hidden md:table-cell">Last source</Table.Head>
@@ -293,21 +292,18 @@
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content align="end">
 								<DropdownMenu.Item onclick={() => openEdit(c)}>Edit counters</DropdownMenu.Item>
-								<DropdownMenu.Item onclick={() => resetOne(c)}>Reset to zero</DropdownMenu.Item>
+								<DropdownMenu.Item onclick={() => resetOne(c)}>Reset counters</DropdownMenu.Item>
 								<DropdownMenu.Separator />
 								{#if c.state !== 'banned'}<DropdownMenu.Item
-										onclick={() => enter(c, 'sys-dynamic-blocked')}>Ban now</DropdownMenu.Item
+										onclick={() => enter(c, 'sys-dynamic-blocked')}>Ban</DropdownMenu.Item
 									>{/if}
 								{#if c.state === 'none'}<DropdownMenu.Item
-										onclick={() => enter(c, 'sys-dynamic-challenge')}
-										>Challenge now</DropdownMenu.Item
+										onclick={() => enter(c, 'sys-dynamic-challenge')}>Challenge</DropdownMenu.Item
 									>{/if}
 								{#if c.state !== 'none'}<DropdownMenu.Item
 										class="text-bad-text"
 										onclick={() => remove(c)}
-										>{c.state === 'banned'
-											? 'Lift the ban'
-											: 'End the challenge'}</DropdownMenu.Item
+										>{c.state === 'banned' ? 'Unban' : 'End challenge'}</DropdownMenu.Item
 									>{/if}
 							</DropdownMenu.Content>
 						</DropdownMenu.Root>
@@ -317,7 +313,7 @@
 				{#if loaded}
 					<Table.Row
 						><Table.Cell colspan={9} class="py-10 text-center text-muted-foreground"
-							>No address matches.</Table.Cell
+							>No matching addresses</Table.Cell
 						></Table.Row
 					>
 				{:else}
@@ -348,14 +344,12 @@
 <Dialog.Root bind:open={bulkOpen}>
 	<Dialog.Content class="sm:max-w-md">
 		<Dialog.Header>
-			<Dialog.Title>Reset counters of {selected.length || total} addresses?</Dialog.Title>
-			<Dialog.Description>Running bans stay</Dialog.Description>
+			<Dialog.Title>Reset {selected.length || total} counters?</Dialog.Title>
+			<Dialog.Description>Active bans remain unchanged.</Dialog.Description>
 		</Dialog.Header>
 		<Dialog.Footer>
 			<Button variant="ghost" onclick={() => (bulkOpen = false)}>Cancel</Button>
-			<Button variant="destructive" disabled={busy} onclick={resetBulk}
-				><KeyRound />Confirm with passkey and reset</Button
-			>
+			<Button variant="destructive" disabled={busy} onclick={resetBulk}><KeyRound />Reset</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>

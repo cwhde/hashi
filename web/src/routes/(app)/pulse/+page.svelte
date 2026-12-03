@@ -47,7 +47,7 @@
 				<Table.Head class="pl-4">Agent</Table.Head>
 				<Table.Head>Main address</Table.Head>
 				<Table.Head class="hidden md:table-cell">Public address</Table.Head>
-				<Table.Head class="hidden sm:table-cell">Reachable from Hashi</Table.Head>
+				<Table.Head class="hidden sm:table-cell">Reachable</Table.Head>
 				<Table.Head class="pr-4">Last seen</Table.Head>
 			</Table.Row>
 		</Table.Header>
@@ -57,7 +57,7 @@
 					<Table.Cell class="pl-4">
 						<a href="/pulse/{a.id}" class="font-medium hover:underline">{a.name}</a>
 						<div class="text-xs text-muted-foreground">
-							{a.version || 'No heartbeat yet'}{a.hostname ? ` · ${a.hostname}` : ''}
+							{a.version || 'No heartbeat'}{a.hostname ? ` · ${a.hostname}` : ''}
 						</div>
 						{#if a.version_state === 'older'}<Tag tone="warn">older than {a.expected_version}</Tag>
 						{:else if a.version_state === 'newer'}<Tag tone="info"
@@ -66,7 +66,7 @@
 					</Table.Cell>
 					<Table.Cell
 						><Mono>{a.selected_ip || '—'}</Mono>{#if a.pinned_ip}{' '}
-							<Tag>chosen</Tag>{/if}</Table.Cell
+							<Tag>pinned</Tag>{/if}</Table.Cell
 					>
 					<Table.Cell class="hidden md:table-cell"
 						><Mono>{a.public_ip || '—'}</Mono>{#if a.public_ip_source === 'reported'}{' '}
@@ -90,7 +90,7 @@
 				{#if loaded}
 					<Table.Row>
 						<Table.Cell colspan={5} class="px-4 py-4 text-md text-muted-foreground"
-							>No agents yet.</Table.Cell
+							>No agents</Table.Cell
 						>
 					</Table.Row>
 				{:else}

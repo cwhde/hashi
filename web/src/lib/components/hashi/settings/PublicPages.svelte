@@ -90,10 +90,8 @@
 			if (!res.data) {
 				// Say which file failed and what is already saved: the files go first, so nothing else is (bug 171).
 				const label = slotNames.find((x) => x.id === slot)!.label;
-				const earlier = done.length
-					? ` ${done.join(', ')} saved; nothing else changed.`
-					: ' Nothing was changed.';
-				throw { detail: `${label} not saved: ${problemText(res.error)}.${earlier}` };
+				const earlier = done.length ? ` (${done.join(', ')} saved)` : '';
+				throw { detail: `${label} failed: ${problemText(res.error)}${earlier}` };
 			}
 			done.push(slotNames.find((x) => x.id === slot)!.label);
 			assets = res.data;
@@ -141,7 +139,7 @@
 {:else if pages && d}
 	<Panel title="Pages">
 		<div class="grid gap-3 md:grid-cols-2">
-			{#each [['dashboard', 'Public app dashboard', links?.apps], ['status', 'Public status page', links?.status]] as const as [k, label, at] (k)}
+			{#each [['dashboard', 'App dashboard', links?.apps], ['status', 'Status page', links?.status]] as const as [k, label, at] (k)}
 				<div class="rounded-xl border px-3 py-2.5 text-md">
 					<label class="flex items-center justify-between gap-3"
 						>{label}<Switch bind:checked={pages[k]} /></label
@@ -162,7 +160,7 @@
 								</li>
 							{:else}
 								<li class="text-muted-foreground">
-									Not published yet. <a href="/services" class="underline">Add a service</a>
+									Not published · <a href="/services" class="underline">Add service</a>
 								</li>
 							{/each}
 						</ul>
@@ -174,7 +172,7 @@
 	<Panel title="App dashboard">
 		<div class="space-y-4">
 			<div class="space-y-1.5">
-				<span class="block text-md font-medium">Visitors first see the apps sorted by</span>
+				<span class="block text-md font-medium">Default sort</span>
 				<ToggleGroup.Root
 					type="single"
 					variant="outline"
@@ -188,7 +186,7 @@
 				</ToggleGroup.Root>
 			</div>
 			<label class="flex items-center justify-between gap-3 text-md"
-				>New services show on the dashboard<Switch bind:checked={d.new_services_visible} /></label
+				>Show new services by default<Switch bind:checked={d.new_services_visible} /></label
 			>
 		</div>
 	</Panel>
@@ -209,7 +207,7 @@
 				</ToggleGroup.Root>
 			</div>
 			<div class="space-y-1.5">
-				<span class="block text-md font-medium">Opens with</span>
+				<span class="block text-md font-medium">Default range</span>
 				<ToggleGroup.Root
 					type="single"
 					variant="outline"
@@ -225,7 +223,7 @@
 		</div>
 	</Panel>
 	{#if assets}
-		<Panel title="Look">
+		<Panel title="Branding">
 			<AssetSlots bind:look bind:pending saved={assets} {files} {domain} />
 		</Panel>
 	{/if}

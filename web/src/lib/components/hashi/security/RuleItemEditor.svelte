@@ -32,7 +32,7 @@
 					<Select.Item value="regex">regex</Select.Item>
 				</Select.Content>
 			</Select.Root>
-			<Input id="pp" class="font-mono" placeholder="/ (every path)" />
+			<Input id="pp" class="font-mono" placeholder="/ (all paths)" />
 		</div>
 	</div>
 	<fieldset class="space-y-2">
@@ -66,7 +66,7 @@
 				</Select.Root>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="gr">Allowed groups</Label><Input id="gr" placeholder="Anyone who signs in" />
+				<Label for="gr">Allowed groups</Label><Input id="gr" placeholder="All groups" />
 			</div>
 		</div>
 	{/if}

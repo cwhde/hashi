@@ -303,10 +303,7 @@
 								{#if s.status === 'done'}<Check class="size-3" />{:else}{s.n}{/if}
 							</span>
 							<span class="flex-1 truncate">{s.title}</span>
-							{#if !s.built}<Clock
-									class="size-3.5 shrink-0"
-									aria-label="Arrives in a later slice"
-								/>{/if}
+							{#if !s.built}<Clock class="size-3.5 shrink-0" aria-label="Not yet available" />{/if}
 						</button>
 					</li>
 				{/each}
@@ -329,7 +326,7 @@
 			<p class="text-md text-muted-foreground">Step {step.n} of 11</p>
 
 			{#if step.n === 1}
-				<h1 class="mt-1 text-title font-semibold">Sign in with the bootstrap login</h1>
+				<h1 class="mt-1 text-title font-semibold">Bootstrap sign-in</h1>
 				<p class="mt-1 max-w-[62ch] text-md text-muted-foreground">From the container log</p>
 				<section class="mt-6 rounded-3xl border bg-card p-6">
 					{#if isSetupSession}
@@ -359,7 +356,7 @@
 							</div>
 							<div class="md:col-span-2">
 								<p class="text-sm text-muted-foreground">
-									Lost it? Run <code class="font-mono">hashi bootstrap reset</code> in the container.
+									To reset, run <code class="font-mono">hashi bootstrap reset</code> in the container.
 								</p>
 								<Button type="submit" class="mt-4" disabled={busy || !username || !password}
 									>Sign in</Button
@@ -392,14 +389,14 @@
 							/>
 						</div>
 						<div class="space-y-1.5">
-							<Label for="iu">Address Traefik uses to reach Hashi</Label><Input
+							<Label for="iu">Internal URL</Label><Input
 								id="iu"
 								bind:value={base.internal_url}
 								class="h-10 font-mono"
 							/>
 						</div>
 						<div class="space-y-1.5">
-							<Label for="si">Reconcile every (minutes)</Label>
+							<Label for="si">Sync interval (minutes)</Label>
 							<Input
 								id="si"
 								type="number"
@@ -456,13 +453,13 @@
 								></span
 							>
 							<span class="tnum text-muted-foreground"
-								>{dnsZone.rrset_count} records · default TTL {setup.dns?.provider?.default_ttl} seconds</span
+								>{dnsZone.rrset_count} records · TTL {setup.dns?.provider?.default_ttl}s</span
 							>
 							<Button
 								variant="ghost"
 								size="sm"
 								class="ml-auto"
-								onclick={() => (changingToken = true)}>Change token or TTL</Button
+								onclick={() => (changingToken = true)}>Edit</Button
 							>
 						</div>
 					{:else}
@@ -495,13 +492,13 @@
 								/>
 							</div>
 							<p class="text-sm text-muted-foreground md:col-span-3">
-								Hetzner Cloud token, read and write
+								Requires read/write permissions
 							</p>
 							{#if zoneChoices.length > 0}
 								<fieldset class="md:col-span-3">
-									<legend class="text-md font-medium">Choose the zone Hashi manages</legend>
+									<legend class="text-md font-medium">Select zone</legend>
 									<p class="mt-0.5 text-sm text-muted-foreground">
-										None of the {zoneChoices.length} zones this token sees contains the root domain.
+										No zone matches the root domain.
 									</p>
 									<div class="mt-2 grid gap-1.5 sm:grid-cols-2">
 										{#each zoneChoices as z (z.id)}
@@ -529,10 +526,10 @@
 										(!dnsForm.token && !dnsZone) ||
 										(zoneChoices.length > 0 && !zoneId)}
 									>{busy
-										? 'Reading the zone…'
+										? 'Reading zone…'
 										: zoneChoices.length > 0
 											? 'Use this zone'
-											: 'Check read-only'}</Button
+											: 'Verify token'}</Button
 								>
 								{#if dnsZone}<Button
 										variant="ghost"
@@ -563,7 +560,7 @@
 								{#snippet footer()}
 									{#if probePlan?.status === 'pending' || probePlan?.status === 'approved'}
 										<Button variant="ghost" size="sm" onclick={() => (probePlan = null)}
-											>Not now</Button
+											>Cancel</Button
 										>
 										<Button
 											size="sm"
@@ -580,7 +577,7 @@
 							</PlanReview>
 						{:else}
 							<Button variant="outline" onclick={planProbe} disabled={probing}
-								>{probing ? 'Planning…' : 'Plan the write test'}</Button
+								>{probing ? 'Planning…' : 'Plan write test'}</Button
 							>
 						{/if}
 						{#if probeError}{@render failure(probeError)}{/if}
@@ -591,7 +588,7 @@
 					<ImportTable rows={importRows} bind:decisions />
 					<div class="mt-6 flex justify-end">
 						<Button onclick={saveImport} disabled={busy}
-							>{busy ? 'Saving…' : 'Save decisions and continue'}</Button
+							>{busy ? 'Saving…' : 'Save and continue'}</Button
 						>
 					</div>
 				{:else if dnsZone}
@@ -626,7 +623,7 @@
 			{:else if step.n === 9}
 				<h1 class="mt-1 text-title font-semibold">Passkey and recovery key</h1>
 				<p class="mt-1 max-w-[62ch] text-md text-muted-foreground">
-					Recovery key → password manager
+					Save the recovery key in a password manager.
 				</p>
 				<section class="mt-6 rounded-3xl border bg-card p-6">
 					<h2 class="text-base font-semibold">1. Passkey</h2>
@@ -637,7 +634,7 @@
 								: 's'} registered
 						</p>
 					{:else if !passkeysSupported()}
-						<p class="mt-2 text-md text-warn-text">Needs HTTPS: open the admin domain</p>
+						<p class="mt-2 text-md text-warn-text">Requires HTTPS on the admin domain.</p>
 					{:else}
 						<div class="mt-3 flex flex-wrap items-end gap-3">
 							<div class="space-y-1.5">
@@ -656,7 +653,7 @@
 					<h2 class="mt-7 text-base font-semibold">2. Recovery key</h2>
 					{#if step.status === 'done'}
 						<p class="mt-2 flex items-center gap-2 text-md">
-							<Check class="size-4 text-ok-text" />Recovery key confirmed and tested
+							<Check class="size-4 text-ok-text" />Recovery key verified
 						</p>
 					{:else if recoveryKey}
 						<p class="mt-2 text-md text-muted-foreground">Shown once.</p>
@@ -677,9 +674,7 @@
 									class="h-10 w-28 font-mono uppercase"
 								/>
 							</div>
-							<Button onclick={confirmKey} disabled={busy || checksum.length !== 4}
-								>Confirm and test</Button
-							>
+							<Button onclick={confirmKey} disabled={busy || checksum.length !== 4}>Verify</Button>
 						</div>
 					{:else}
 						<Button
@@ -706,9 +701,8 @@
 							>
 						</li>
 						<li>
-							Alerts by Telegram or email: <a
-								href="/settings?category=monitoring"
-								class="underline underline-offset-2">Settings → Monitoring and notifications</a
+							Alerts: <a href="/settings?category=monitoring" class="underline underline-offset-2"
+								>Settings → Monitoring and notifications</a
 							>
 						</li>
 					</ul>
@@ -720,7 +714,7 @@
 			{:else if step.n === 11}
 				<h1 class="mt-1 text-title font-semibold">Finish setup</h1>
 				<p class="mt-1 max-w-[62ch] text-md text-muted-foreground">
-					Deletes the bootstrap login, signs out
+					Deletes bootstrap credentials and signs you out.
 				</p>
 				<section class="mt-6 rounded-3xl border bg-card p-6">
 					<ul class="space-y-1.5 text-md">
@@ -742,7 +736,7 @@
 				<h1 class="mt-1 text-title font-semibold">{step.title}</h1>
 				<section class="mt-6 rounded-3xl border bg-card p-6">
 					<p class="flex gap-2 text-md text-muted-foreground">
-						<Clock class="mt-0.5 size-4 shrink-0" />Not in this version
+						<Clock class="mt-0.5 size-4 shrink-0" />Not yet available
 					</p>
 				</section>
 			{/if}

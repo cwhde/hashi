@@ -38,10 +38,10 @@
 	// with leaves none, and one the owner no longer offers falls back to it.
 	type Range = Schemas['StatusRange'];
 	const RANGES: Record<Range, string> = {
-		hour: 'Last hour',
-		day: 'Last day',
-		month: 'Last month',
-		'90d': '90 days'
+		hour: '1h',
+		day: '24h',
+		month: '30d',
+		'90d': '90d'
 	};
 	let wanted = $state(page.url.searchParams.get('view'));
 	const span = $derived<Range>(
@@ -144,7 +144,9 @@
 			role="alert"
 			class="mt-4 rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3 text-base font-medium text-warn-text"
 		>
-			Data may be stale since {data?.updated_at ? when(data.updated_at) : 'the page was opened'}.
+			{data?.updated_at
+				? `Stale data (last updated ${when(data.updated_at)})`
+				: 'Unable to load latest status'}
 		</div>
 	{:else if summary}
 		<!-- The update time sits in the banner, so it belongs to it and not to the first card (bug 145). -->
@@ -166,7 +168,7 @@
 		</div>
 	{/if}
 	{#if data && all.length === 0}
-		<p class="mt-6 text-md text-muted-foreground">Nothing is listed here.</p>
+		<p class="mt-6 text-md text-muted-foreground">No services</p>
 	{/if}
 
 	{#if data && data.groups.length > 1}
@@ -191,7 +193,7 @@
 						/></span
 					>
 					<span class="tnum mt-0.5 block text-sm text-muted-foreground"
-						>{up(g.entries)} of {g.entries.length} up</span
+						>{up(g.entries)}/{g.entries.length} up</span
 					>
 				</li>
 			{/each}
@@ -229,8 +231,7 @@
 						: '-rotate-90'}"
 				/>
 				<h2 class="min-w-0 flex-1 truncate text-base font-semibold" title={g.name}>{g.name}</h2>
-				<span class="tnum text-sm text-muted-foreground"
-					>{up(g.entries)} of {g.entries.length} up</span
+				<span class="tnum text-sm text-muted-foreground">{up(g.entries)}/{g.entries.length} up</span
 				>
 				<StatusDot
 					state={worst(g.entries.map((e) => e.state))}

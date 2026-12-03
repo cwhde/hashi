@@ -276,7 +276,7 @@
 			confirmDelete = false;
 			selected = null;
 			await load();
-			message = 'Deleted · hosts: pending removal';
+			message = 'Deleted (pending host removal)';
 		} catch (e) {
 			formError = problemText(e);
 		}
@@ -328,7 +328,7 @@
 					<div class="flex items-center gap-2 text-md font-medium">
 						<span class="truncate">{x.name}</span>
 						{#if !x.enabled}<Tag>off</Tag>{/if}
-						{#if x.targets.some((t) => t.pending)}<Tag tone="warn">waiting</Tag>{/if}
+						{#if x.targets.some((t) => t.pending)}<Tag tone="warn">pending</Tag>{/if}
 					</div>
 					<div class="mt-1 flex items-center gap-1" aria-label="Last runs">
 						{#each [...x.last_runs].reverse() as r, i (i)}<span
@@ -339,7 +339,7 @@
 								title={statusText[r]}
 							></span>{/each}
 						<span class="ml-1.5 truncate text-xs text-muted-foreground"
-							>{#if x.schedule}<Mono>{x.schedule}</Mono>{:else}by hand{/if}</span
+							>{#if x.schedule}<Mono>{x.schedule}</Mono>{:else}manual{/if}</span
 						>
 					</div>
 				</button>
@@ -355,7 +355,7 @@
 					description={current
 						? current.targets.length
 							? `Runs on ${current.targets.map((t) => t.name).join(', ')}`
-							: 'Runs on no host'
+							: 'No target hosts'
 						: undefined}
 					flush
 				>
@@ -374,7 +374,7 @@
 									</DropdownMenu.Trigger>
 									<DropdownMenu.Content align="end">
 										{#each current.targets as t (t.id)}<DropdownMenu.Item onclick={() => run(t.id)}
-												>On {t.name}</DropdownMenu.Item
+												>{t.name}</DropdownMenu.Item
 											>{/each}
 									</DropdownMenu.Content>
 								</DropdownMenu.Root>
@@ -386,7 +386,7 @@
 						<div class="space-y-1.5">
 							<Label for="sname">Name</Label><Input id="sname" bind:value={form.name} />
 							{#if current}<p class="text-xs text-muted-foreground">
-									File on the hosts: <Mono>{current.slug}.sh</Mono>
+									Host file: <Mono>{current.slug}.sh</Mono>
 								</p>{/if}
 						</div>
 						<div class="space-y-1.5">
@@ -401,7 +401,7 @@
 					</div>
 					<div class="grid gap-4 p-4 md:grid-cols-3">
 						<div class="space-y-1.5">
-							<Label for="ssched">Schedule (cron, host time)</Label><Input
+							<Label for="ssched">Schedule (cron)</Label><Input
 								id="ssched"
 								bind:value={form.schedule}
 								placeholder="30 3 * * 0"
@@ -409,7 +409,7 @@
 							/>
 							{#if previewError}<p class="text-xs text-bad-text">{previewError}</p>
 							{:else if preview}<p class="text-xs text-muted-foreground">
-									Next, host time: {preview.next.slice(0, 3).map(hostTime).join(', ')}
+									Next runs (host time): {preview.next.slice(0, 3).map(hostTime).join(', ')}
 								</p>
 							{/if}
 						</div>
@@ -424,7 +424,7 @@
 						</div>
 						<div class="flex items-center gap-3 pt-6">
 							<Switch id="sen" bind:checked={form.enabled} /><Label for="sen"
-								>{form.enabled ? 'On' : 'Off: removed from the hosts'}</Label
+								>{form.enabled ? 'On' : 'Disabled'}</Label
 							>
 						</div>
 					</div>
@@ -473,9 +473,9 @@
 					<fieldset class="border-t px-4 py-3">
 						<legend class="sr-only">Target hosts</legend>
 						<div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-md">
-							<span class="text-muted-foreground">Runs on</span>
+							<span class="text-muted-foreground">Targets</span>
 							<label class="flex items-center gap-2"
-								><Checkbox bind:checked={form.allHosts} />every firewall host</label
+								><Checkbox bind:checked={form.allHosts} />All firewall hosts</label
 							>
 							{#if !form.allHosts}
 								{#each reachable as h (h.id)}
@@ -489,14 +489,12 @@
 										/>{h.name}</label
 									>
 								{:else}
-									<span class="text-muted-foreground"
-										>No firewall host is reachable over SSH yet.</span
-									>
+									<span class="text-muted-foreground">No SSH-reachable firewall hosts</span>
 								{/each}
 							{/if}
 						</div>
 						{#if !form.allHosts && form.hosts.length === 0}<p class="mt-1.5 text-xs text-warn-text">
-								No host picked: the script runs nowhere.
+								No target hosts selected
 							</p>{/if}
 					</fieldset>
 					{#if formError || message || current}
@@ -519,14 +517,14 @@
 				</Panel>
 
 				{#if current && (pending.length > 0 || plans.length > 0)}
-					<section class="space-y-3" aria-label="Waiting changes">
+					<section class="space-y-3" aria-label="Pending changes">
 						{#if plans.length === 0}
 							<div class="flex flex-wrap items-center gap-3 rounded-2xl border bg-card px-4 py-3">
 								<p class="mr-auto text-md">
-									A change waits for {pending.map((t) => t.name).join(', ')}.
+									Pending changes for {pending.map((t) => t.name).join(', ')}
 								</p>
 								<Button size="sm" variant="outline" disabled={planBusy} onclick={plan}
-									>Show the change</Button
+									>Review plan</Button
 								>
 							</div>
 						{/if}
@@ -539,7 +537,7 @@
 							>
 								{#snippet badge()}
 									{#if p.status === 'pending' || p.status === 'approved'}<Tag tone="warn"
-											>waiting</Tag
+											>pending</Tag
 										>{:else}<Tag tone={p.status === 'applied' ? 'ok' : 'bad'}>{outcomeText(p)}</Tag
 										>{/if}
 								{/snippet}
@@ -575,7 +573,7 @@
 												· {duration(r)}{/if}</span
 										>
 										<span class="hidden text-muted-foreground sm:inline"
-											>{r.trigger === 'manual' ? 'by hand' : 'scheduled'}</span
+											>{r.trigger === 'manual' ? 'manual' : 'scheduled'}</span
 										>
 									</button>
 									{#if openRun?.id === r.id}
@@ -593,7 +591,7 @@
 													data-state
 													class="mt-1 text-xs text-muted-foreground"
 												>
-													Output cut at 1 MB.
+													Output truncated at 1 MB
 												</p>{/if}
 										</div>
 									{/if}
@@ -613,7 +611,8 @@
 	<AlertDialog.Content>
 		<AlertDialog.Header>
 			<AlertDialog.Title>Delete {current?.name}?</AlertDialog.Title>
-			<AlertDialog.Description>Runs too · hosts: pending removal</AlertDialog.Description>
+			<AlertDialog.Description>Deletes run history and queues host removal.</AlertDialog.Description
+			>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>

@@ -62,7 +62,7 @@
 			'mode',
 			() => withReauth(() => api.PUT('/api/vault/mode', { body: { mode } })),
 			mode === 'strict'
-				? 'Strict mode on · remove hashi_master_key from the deployment'
+				? 'Strict mode enabled. Remove hashi_master_key from deployment.'
 				: 'Service mode on'
 		);
 </script>
@@ -83,8 +83,9 @@
 					<Tag tone={vault.locked ? 'warn' : 'ok'}>{vault.locked ? 'locked' : 'unlocked'}</Tag>
 				</p>
 				<p class="text-muted-foreground">
-					{vault.secrets} stored secret{vault.secrets === 1 ? '' : 's'} · master key version {vault.key_version}
-					· recovery key {vault.recovery_key_confirmed ? 'confirmed' : 'not confirmed'}
+					{vault.secrets} secrets · key v{vault.key_version} · recovery {vault.recovery_key_confirmed
+						? 'confirmed'
+						: 'unconfirmed'}
 				</p>
 			</div>
 			{#if vault.locked}
@@ -109,16 +110,16 @@
 
 		<div class="rounded-xl border">
 			<div class="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
-				<span class="text-sm font-medium">Passkeys that unlock the vault</span>
+				<span class="text-sm font-medium">Unlock passkeys</span>
 				<Button
 					size="xs"
 					variant="ghost"
 					disabled={!!busy || vault.locked}
-					onclick={() => (adding = true)}><Fingerprint />Add a passkey</Button
+					onclick={() => (adding = true)}><Fingerprint />Add passkey</Button
 				>
 			</div>
 			{#if vault.unlockers.length === 0}
-				<p class="px-3 py-3 text-muted-foreground">None yet.</p>
+				<p class="px-3 py-3 text-muted-foreground">No passkeys configured</p>
 			{:else}
 				<ul class="divide-y">
 					{#each vault.unlockers as u (u.id)}
@@ -152,12 +153,12 @@
 			<AlertDialog.Description>
 				<span class="block space-y-2 text-left">
 					<span class="block"
-						>Starts locked after every restart. While locked: syncs, scripts and alerts wait.</span
+						>Starts locked on restart; syncs, scripts, and alerts pause until unlocked.</span
 					>
 					<span class="block">Monitoring, public pages, sign-ins and agents keep working.</span>
 					<span class="block">Then remove <Mono>hashi_master_key</Mono> from the deployment.</span>
 					{#if vault.unlockers.length === 0}<span class="block font-medium text-warn-text"
-							>Recovery key only: no passkey unlocks yet</span
+							>No unlock passkeys configured (recovery key required).</span
 						>{/if}
 				</span>
 			</AlertDialog.Description>

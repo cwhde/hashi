@@ -47,7 +47,7 @@
 		},
 		{ v: 'dns', l: 'DNS name', target: true },
 		{ v: 'geo', l: 'Geo', target: false },
-		{ v: 'set', l: 'Other set', target: true }
+		{ v: 'set', l: 'IP set', target: true }
 	]);
 	const unavailable = $derived(types.filter((t) => t.why).map((t) => t.why));
 	const scopes = [
@@ -85,7 +85,7 @@
 
 	{#if form.type === 'ip' || form.type === 'cidr'}
 		<div class="space-y-1.5">
-			<Label for="iv">{form.type === 'ip' ? 'Address (IPv4 or IPv6)' : 'Prefix'}</Label>
+			<Label for="iv">{form.type === 'ip' ? 'IP address' : 'Prefix'}</Label>
 			<Input
 				id="iv"
 				class="font-mono"
@@ -100,7 +100,7 @@
 				<Select.Root type="single" bind:value={form.agentId}>
 					<Select.Trigger id="{uid}-agent" class="w-full"
 						>{pulseAgents.list.find((a) => a.id === form.agentId)?.name ??
-							'Choose an agent'}</Select.Trigger
+							'Select agent'}</Select.Trigger
 					>
 					<Select.Content>
 						{#each pulseAgents.list as a (a.id)}<Select.Item value={a.id}>{a.name}</Select.Item
@@ -109,7 +109,7 @@
 				</Select.Root>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="{uid}-scope">Which addresses</Label>
+				<Label for="{uid}-scope">Address scope</Label>
 				<Select.Root type="single" bind:value={form.scope}>
 					<Select.Trigger id="{uid}-scope" class="w-full"
 						>{scopes.find((s) => s.v === form.scope)?.l}</Select.Trigger
@@ -122,17 +122,17 @@
 		</div>
 		{#if form.scope !== 'public'}
 			<div class="space-y-1.5">
-				<Label for="item-selector">Only from (optional)</Label>
+				<Label for="item-selector">Interface or subnet (optional)</Label>
 				<Input id="item-selector" bind:value={form.selector} placeholder="eth0 or 10.0.0.0/24" />
 			</div>
 		{/if}
 	{:else if form.type === 'host'}
 		<div class="grid gap-3 sm:grid-cols-2">
 			<div class="space-y-1.5">
-				<Label for="{uid}-host">Firewall or edge host</Label>
+				<Label for="{uid}-host">Host</Label>
 				<Select.Root type="single" bind:value={form.hostId}>
 					<Select.Trigger id="{uid}-host" class="w-full"
-						>{hosts.find((h) => h.id === form.hostId)?.name ?? 'Choose a host'}</Select.Trigger
+						>{hosts.find((h) => h.id === form.hostId)?.name ?? 'Select host'}</Select.Trigger
 					>
 					<Select.Content>
 						{#each hosts as h (h.id)}<Select.Item value={h.id}>{h.name}</Select.Item>{/each}
@@ -140,7 +140,7 @@
 				</Select.Root>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="{uid}-scope">Which addresses</Label>
+				<Label for="{uid}-scope">Address scope</Label>
 				<Select.Root type="single" bind:value={form.scope}>
 					<Select.Trigger id="{uid}-scope" class="w-full"
 						>{scopes.find((s) => s.v === form.scope)?.l}</Select.Trigger
@@ -157,16 +157,16 @@
 				<Label for="{uid}-kind">Kind</Label>
 				<Select.Root type="single" bind:value={form.geoKind}>
 					<Select.Trigger id="{uid}-kind" class="w-full"
-						>{form.geoKind === 'asn' ? 'Network (AS number)' : 'Country'}</Select.Trigger
+						>{form.geoKind === 'asn' ? 'ASN' : 'Country'}</Select.Trigger
 					>
 					<Select.Content>
 						<Select.Item value="country">Country</Select.Item>
-						<Select.Item value="asn">Network (AS number)</Select.Item>
+						<Select.Item value="asn">ASN</Select.Item>
 					</Select.Content>
 				</Select.Root>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="gv">{form.geoKind === 'asn' ? 'AS number' : 'ISO country code'}</Label>
+				<Label for="gv">{form.geoKind === 'asn' ? 'AS number' : 'Country code'}</Label>
 				<Input
 					id="gv"
 					class="font-mono"
@@ -177,7 +177,7 @@
 		</div>
 	{:else if form.type === 'dns'}
 		<div class="space-y-1.5">
-			<Label for="fq">Name</Label><Input
+			<Label for="fq">Hostname</Label><Input
 				id="fq"
 				class="font-mono"
 				bind:value={form.value}
@@ -186,7 +186,7 @@
 		</div>
 	{:else}
 		<div class="space-y-1.5">
-			<Label for="ref">Set to include</Label><IpSetPicker
+			<Label for="ref">IP set</Label><IpSetPicker
 				id="ref"
 				{sets}
 				bind:value={form.setId}

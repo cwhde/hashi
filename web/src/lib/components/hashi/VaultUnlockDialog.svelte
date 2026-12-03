@@ -61,20 +61,18 @@
 <Dialog.Root bind:open>
 	<Dialog.Content class="sm:max-w-md">
 		<Dialog.Header>
-			<Dialog.Title>Unlock the vault</Dialog.Title>
+			<Dialog.Title>Unlock vault</Dialog.Title>
 		</Dialog.Header>
 		{#if unlockers.length}
 			<Button onclick={withPasskey} disabled={!!busy} class="w-full">
-				<Fingerprint />{busy === 'passkey' ? 'Waiting for the passkey…' : 'Unlock with a passkey'}
+				<Fingerprint />{busy === 'passkey' ? 'Waiting for passkey…' : 'Unlock with passkey'}
 			</Button>
 			<p class="text-center text-xs text-muted-foreground">
 				{unlockers.map((u) => u.passkey_name).join(', ')}
 			</p>
 		{/if}
 		<form class="space-y-2" onsubmit={withKey}>
-			<Label for="vault-recovery-key"
-				>{unlockers.length ? 'Or the recovery key' : 'Recovery key'}</Label
-			>
+			<Label for="vault-recovery-key">Recovery key</Label>
 			<Input
 				id="vault-recovery-key"
 				bind:value={key}
@@ -89,7 +87,7 @@
 				disabled={!!busy || key.trim().length < 20}
 				class="w-full"
 			>
-				<KeyRound />{busy === 'key' ? 'Unlocking…' : 'Unlock with the recovery key'}
+				<KeyRound />{busy === 'key' ? 'Unlocking…' : 'Unlock with recovery key'}
 			</Button>
 		</form>
 		{#if error}<p role="alert" class="text-md text-bad-text">{error}</p>{/if}

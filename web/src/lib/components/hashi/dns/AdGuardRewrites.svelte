@@ -48,12 +48,12 @@
 		create: 'Add',
 		update: 'Change',
 		delete: 'Remove',
-		conflict: 'Left alone'
+		conflict: 'Skipped'
 	};
 	const label = (it: One) => {
 		const changes = it.data?.planned.filter((p) => p.action !== 'conflict').length ?? 0;
 		if (it.conn.mode === 'read_only') return 'Read-only';
-		return changes ? `${changes} to change` : 'In sync';
+		return changes ? `${changes} pending` : 'In sync';
 	};
 </script>
 
@@ -73,7 +73,7 @@
 			class="max-w-72"
 		/>
 		{#if only}<a href="/dns?tab=adguard" class="text-md underline underline-offset-2"
-				>Show every instance</a
+				>Show all instances</a
 			>{/if}
 	</div>
 {/if}
@@ -82,7 +82,7 @@
 		<Panel
 			title={it.conn.name}
 			description={it.data
-				? `${it.data.rewrites.length} rewrites, ${it.data.rewrites.filter((r) => r.owned).length} owned by Hashi`
+				? `${it.data.rewrites.length} rewrites · ${it.data.rewrites.filter((r) => r.owned).length} managed`
 				: ''}
 		>
 			{#snippet actions()}<StatusBadge
@@ -102,18 +102,35 @@
 						</li>
 					{/each}
 				</ul>
-				{#if it.data.planned.length}
+				{@const pending = it.data.planned.filter(
+					(p) => p.action !== 'conflict' && match(p.domain, p.answer)
+				)}
+				{@const conflicts = it.data.planned.filter(
+					(p) => p.action === 'conflict' && match(p.domain, p.answer)
+				)}
+				{#if pending.length}
 					<h3 class="mt-4 mb-1 text-sm font-medium text-muted-foreground">
-						{it.conn.mode === 'read_only' ? 'Would change if active' : 'Waiting to change'}
+						{it.conn.mode === 'read_only' ? 'Planned (read-only)' : 'Pending changes'}
 					</h3>
 					<ul class="space-y-1.5 text-md">
-						{#each it.data.planned.filter((p) => match(p.domain, p.answer)) as p, i (i)}
+						{#each pending as p, i (i)}
 							<li class="flex flex-wrap items-center gap-2">
-								<Tag tone={p.action === 'conflict' ? 'warn' : 'neutral'}
-									>{actionText[p.action] ?? p.action}</Tag
-								><Mono class="min-w-0 flex-1 truncate">{p.domain}</Mono><Mono
-									class="text-muted-foreground">{p.answer ?? ''}</Mono
-								>
+								<Tag tone="neutral">{actionText[p.action] ?? p.action}</Tag><Mono
+									class="min-w-0 flex-1 truncate">{p.domain}</Mono
+								><Mono class="text-muted-foreground">{p.answer ?? ''}</Mono>
+								{#if p.note}<span class="w-full text-xs text-muted-foreground">{p.note}</span>{/if}
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				{#if conflicts.length}
+					<h3 class="mt-4 mb-1 text-sm font-medium text-muted-foreground">Conflicts</h3>
+					<ul class="space-y-1.5 text-md">
+						{#each conflicts as p, i (i)}
+							<li class="flex flex-wrap items-center gap-2">
+								<Tag tone="warn">{actionText[p.action] ?? p.action}</Tag><Mono
+									class="min-w-0 flex-1 truncate">{p.domain}</Mono
+								><Mono class="text-muted-foreground">{p.answer ?? ''}</Mono>
 								{#if p.note}<span class="w-full text-xs text-muted-foreground">{p.note}</span>{/if}
 							</li>
 						{/each}

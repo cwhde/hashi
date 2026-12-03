@@ -67,7 +67,7 @@
 		{/if}
 		{#if !supported}
 			<p class="mt-5 w-full rounded-xl border border-warn/30 bg-warn/10 p-3 text-md text-warn-text">
-				Needs HTTPS and a current browser
+				Requires HTTPS and a supported browser
 			</p>
 		{/if}
 		{#if failed}
@@ -84,7 +84,7 @@
 		<details class="group mt-6 text-sm text-muted-foreground">
 			<summary
 				class="cursor-pointer list-none rounded-md px-2 py-1 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-				>Lost every passkey?</summary
+				>Lost access?</summary
 			>
 			<p class="mt-2">
 				Run <code class="font-mono text-foreground">hashi admin recover</code> on the server.

@@ -52,7 +52,7 @@
 	const verdictText = {
 		allowed: 'allowed',
 		blocked: 'blocked',
-		neutral: 'no firewall decision'
+		neutral: 'no match'
 	} as const;
 	const verdictTone = { allowed: 'ok', blocked: 'bad', neutral: 'neutral' } as const;
 	const memberOf = $derived(lookup?.sets.filter((m) => m.set.system_key !== 'all') ?? []);
@@ -123,7 +123,7 @@
 	const stateDetail = $derived.by(() => {
 		const c = counter;
 		if (!c || c.state === 'none') return '';
-		if (c.state === 'banned') return c.until ? `until ${dateTime(c.until)}` : 'with no end';
+		if (c.state === 'banned') return c.until ? `until ${dateTime(c.until)}` : 'permanent';
 		return `${c.failures} of ${c.max_failures} unsolved${c.until ? `, ends ${dateTime(c.until)}` : ''}`;
 	});
 
@@ -176,7 +176,7 @@
 			return;
 		}
 		addOpen = false;
-		outcome = `Added to the new set ${slug}.`;
+		outcome = `Added to ${slug}`;
 		await load(address);
 	}
 
@@ -214,12 +214,7 @@
 	}}
 >
 	<Search class="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-	<Input
-		bind:value={jump}
-		placeholder="Look up an address"
-		class="pl-8 font-mono"
-		aria-label="Address"
-	/>
+	<Input bind:value={jump} placeholder="IP address" class="pl-8 font-mono" aria-label="Address" />
 </form>
 
 {#if address && loadError}
@@ -247,7 +242,7 @@
 							<span class="text-foreground">{lookup.as_name}</span>{/if}</span
 					>{/if}
 				{#if lookup.network}<span>network <Mono>{lookup.network}</Mono></span>{/if}
-				{#if !lookup.country && !lookup.asn}<span>No GeoIP data for this address.</span>{/if}
+				{#if !lookup.country && !lookup.asn}<span>No GeoIP data</span>{/if}
 			</p>
 			{#if outcome}<p role="status" class="mt-1 text-md text-muted-foreground">
 					{outcome}
@@ -262,18 +257,18 @@
 				newSet = null;
 				addError = '';
 				addOpen = true;
-			}}>Add to an IP set</Button
+			}}>Add to set</Button
 		>
 		{#if counter && counter.state !== 'none'}
 			<Button variant="outline" size="sm" onclick={lift} disabled={busy}
-				>{counter.state === 'banned' ? 'Lift the ban' : 'End the challenge'}</Button
+				>{counter.state === 'banned' ? 'Unban' : 'Clear challenge'}</Button
 			>
 		{:else}
 			<Button
 				variant="outline"
 				size="sm"
 				onclick={() => enter('sys-dynamic-challenge')}
-				disabled={busy}>Challenge now</Button
+				disabled={busy}>Challenge</Button
 			>
 		{/if}
 		{#if counter?.state !== 'banned'}
@@ -281,7 +276,7 @@
 				variant="outline"
 				size="sm"
 				onclick={() => enter('sys-dynamic-blocked')}
-				disabled={busy}>Ban now</Button
+				disabled={busy}>Ban</Button
 			>
 		{/if}
 	</div>
@@ -289,7 +284,7 @@
 	{#snippet firewall()}{#if lookup}
 			<Panel title="Firewall">
 				{#if lookup.firewall.length === 0}
-					<p class="text-md text-muted-foreground">No firewall host managed by Hashi.</p>
+					<p class="text-md text-muted-foreground">No managed firewall hosts</p>
 				{:else}
 					<ul class="space-y-2 text-md" aria-label="Firewall verdicts">
 						{#each lookup.firewall as v (v.host_id)}
@@ -301,7 +296,7 @@
 										>by <a href="/ip-sets/{v.set_id}" class="hover:underline">{v.set_name}</a>
 										<Mono>{v.prefix}</Mono></span
 									>{/if}
-								{#if v.host_access}<Tag tone="info">may reach the host</Tag>{/if}
+								{#if v.host_access}<Tag tone="info">host access</Tag>{/if}
 							</li>
 						{/each}
 					</ul>
@@ -327,9 +322,7 @@
 						{/each}
 					</ul>
 				{:else}
-					<p class="text-md text-muted-foreground">
-						No set of yours contains it, only <span class="font-medium text-foreground">all</span>.
-					</p>
+					<p class="text-md text-muted-foreground">Not in any custom set</p>
 				{/if}
 			</Panel>
 			{#if counter}{@render firewall()}{/if}
@@ -340,16 +333,14 @@
 						<p class="flex flex-wrap items-center gap-2 text-md">
 							{#if counter.state === 'banned'}<Tag tone="bad">banned</Tag
 								>{:else if counter.state === 'challenged'}<Tag tone="warn">challenged</Tag
-								>{:else}<span data-state class="text-muted-foreground"
-									>Not banned or challenged now.</span
-								>{/if}
+								>{:else}<span data-state class="text-muted-foreground">No active action</span>{/if}
 							{#if stateDetail}<span class="text-muted-foreground">{stateDetail}</span>{/if}
 						</p>
 						<dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-md">
 							<dt class="text-muted-foreground">Ban counter</dt>
 							<dd class="tnum">
 								{counter.ban_count}{#if counter.last_ban}{' '}<span class="text-muted-foreground">
-										· last ban {dateTime(counter.last_ban)}</span
+										· last {dateTime(counter.last_ban)}</span
 									>{/if}
 							</dd>
 							<dt class="text-muted-foreground">Challenge counter</dt>
@@ -357,7 +348,7 @@
 								{counter.challenge_count}{#if counter.last_challenge}{' '}<span
 										class="text-muted-foreground"
 									>
-										· last challenge {dateTime(counter.last_challenge)}</span
+										· last {dateTime(counter.last_challenge)}</span
 									>{/if}
 							</dd>
 							{#if counter.last_source}<dt class="text-muted-foreground">Last cause</dt>
@@ -367,7 +358,7 @@
 								data-state
 								class="mt-2 text-sm text-muted-foreground"
 							>
-								Counted for the whole network <Mono>{counter.address}</Mono>.
+								Tracked as <Mono>{counter.address}</Mono>
 							</p>{/if}
 						<div class="mt-3 flex flex-wrap gap-2">
 							<Button variant="outline" size="sm" onclick={() => (editCounters = counter!.address)}
@@ -377,7 +368,7 @@
 								variant="ghost"
 								size="sm"
 								disabled={busy || (counter.ban_count === 0 && counter.challenge_count === 0)}
-								onclick={resetCounters}>Reset to zero</Button
+								onclick={resetCounters}>Reset counters</Button
 							>
 						</div>
 					</Panel>
@@ -404,9 +395,7 @@
 					><Tag tone={sev[e.severity]}>{e.severity}</Tag>
 				</li>
 			{:else}
-				<li class="px-4 py-6 text-center text-muted-foreground">
-					No security events for this address.
-				</li>
+				<li class="px-4 py-6 text-center text-muted-foreground">No recent events</li>
 			{/each}
 		</ul>
 	</Panel>
@@ -441,7 +430,7 @@
 							<Label for="ns">New set</Label><button
 								type="button"
 								class="text-sm text-muted-foreground hover:text-foreground hover:underline"
-								onclick={() => (newSet = null)}>Pick an existing set</button
+								onclick={() => (newSet = null)}>Use existing set</button
 							>
 						</div>
 						<Input
@@ -452,9 +441,7 @@
 							{@attach (el) => el.focus()}
 						/>
 						{#if newSet.slug && !slugOk(newSet.slug)}<p class="text-sm text-bad-text">
-								{slugTaken(newSet.slug)
-									? 'Another set already uses this name.'
-									: 'a–z, 0–9, dashes; max 63'}
+								{slugTaken(newSet.slug) ? 'Name already in use' : 'a–z, 0–9, dashes; max 63'}
 							</p>{/if}
 					</div>
 					<div class="space-y-1.5">

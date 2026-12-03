@@ -36,8 +36,7 @@
 				>
 				<span class="hidden truncate text-muted-foreground md:inline">{rs?.description}</span>
 				<span class="hidden md:inline"
-					><Tag>{rs?.entries.length} {rs?.entries.length === 1 ? 'rule' : 'rules'} inside</Tag
-					></span
+					><Tag>{rs?.entries.length} {rs?.entries.length === 1 ? 'rule' : 'rules'}</Tag></span
 				>
 			{:else}
 				<span class="min-w-0"
@@ -86,7 +85,7 @@
 			<Lock class="size-3.5 text-muted-foreground" aria-label="Locked" />
 			<span class="min-w-0"
 				><span class="font-medium">Fallback</span><span class="block text-xs text-muted-foreground"
-					>Everyone else, any path · after the global rules</span
+					>Default after global rules</span
 				></span
 			>
 			<span class="hidden md:inline"></span>
@@ -96,14 +95,14 @@
 					variant={fallback === 'none' ? 'secondary' : 'ghost'}
 					role="radio"
 					aria-checked={fallback === 'none'}
-					onclick={() => (fallback = 'none')}>Open (None)</Button
+					onclick={() => (fallback = 'none')}>Allow</Button
 				>
 				<Button
 					size="xs"
 					variant={fallback === 'deny' ? 'secondary' : 'ghost'}
 					role="radio"
 					aria-checked={fallback === 'deny'}
-					onclick={() => (fallback = 'deny')}>Closed (Deny)</Button
+					onclick={() => (fallback = 'deny')}>Deny</Button
 				>
 			</span>
 		</li>

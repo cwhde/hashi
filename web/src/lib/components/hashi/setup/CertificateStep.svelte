@@ -28,9 +28,9 @@
 		{
 			id: 'gts',
 			name: 'Google Trust Services',
-			hint: 'Needs an External Account Binding key from Google Cloud.'
+			hint: 'Requires Google Cloud EAB key'
 		},
-		{ id: 'letsencrypt', name: "Let's Encrypt", hint: 'No key needed.' },
+		{ id: 'letsencrypt', name: "Let's Encrypt", hint: 'No EAB required' },
 		{ id: 'custom', name: 'Other ACME CA', hint: '' }
 	] as const;
 
@@ -121,16 +121,16 @@
 
 <h1 class="mt-1 text-title font-semibold">Certificates</h1>
 <p class="mt-1 max-w-[62ch] text-md text-muted-foreground">
-	One certificate for <Mono>{root}</Mono> and <Mono>*.{root}</Mono>.
+	Covers <Mono>{root}</Mono> and <Mono>*.{root}</Mono>
 </p>
 
 <section class="mt-6 rounded-3xl border bg-card p-6">
 	{#if provider?.account_registered && !editing}
 		<div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-md">
 			<span class="flex items-center gap-2"
-				><Check class="size-4 text-ok-text" />Account registered with {cas.find(
+				><Check class="size-4 text-ok-text" />Registered ({cas.find(
 					(c) => c.id === provider.directory
-				)?.name}</span
+				)?.name})</span
 			>
 			<span class="text-muted-foreground">{provider.email}</span>
 			<Button variant="ghost" size="sm" class="ml-auto" onclick={() => (editing = true)}
@@ -209,7 +209,7 @@
 				<summary class="cursor-pointer text-md font-medium">DNS check</summary>
 				<div class="mt-3 grid gap-4 md:grid-cols-2">
 					<div class="space-y-1.5">
-						<Label for="cres">DNS servers to check</Label><Input
+						<Label for="cres">DNS resolvers</Label><Input
 							id="cres"
 							bind:value={form.resolvers}
 							placeholder="Zone name servers"
@@ -217,7 +217,7 @@
 						/>
 					</div>
 					<div class="space-y-1.5">
-						<Label for="cdelay">Extra wait (seconds)</Label><Input
+						<Label for="cdelay">Propagation delay (s)</Label><Input
 							id="cdelay"
 							type="number"
 							min="0"
@@ -274,7 +274,7 @@
 			</p>
 		{:else}
 			<Button variant="outline" onclick={issue} disabled={busy}
-				>{busy ? 'Issuing…' : 'Issue the certificate now'}</Button
+				>{busy ? 'Issuing…' : 'Issue certificate'}</Button
 			>
 		{/if}
 	</section>

@@ -81,13 +81,13 @@
 		if (e && typeof e === 'object' && 'type' in e) return problemText(e);
 		const dom = e instanceof DOMException ? e.name : '';
 		if (at === 'confirm' && (dom === 'NotAllowedError' || dom === 'AbortError'))
-			return `No known passkey answered. Use one Hashi already has (${known}), not the new device: it holds nothing for Hashi yet.`;
-		if (at === 'create' && dom === 'InvalidStateError') return 'Already a passkey for Hashi';
+			return `Use an existing passkey (${known}), not the new device.`;
+		if (at === 'create' && dom === 'InvalidStateError') return 'Passkey already registered';
 		if (at === 'create' && (dom === 'NotAllowedError' || dom === 'AbortError'))
-			return 'The prompt was closed before a passkey was created. Nothing was saved; try again.';
+			return 'Passkey creation cancelled.';
 		if (at === 'link' && (dom === 'NotAllowedError' || dom === 'AbortError'))
-			return `The prompt was closed, or a different device answered. Use ${linkName()}.`;
-		return e instanceof Error ? e.message : 'Failed, nothing changed';
+			return `Cancelled or wrong device. Use ${linkName()}.`;
+		return e instanceof Error ? e.message : 'Passkey setup failed';
 	}
 
 	async function act(at: Step, f: () => Promise<void>) {
@@ -152,13 +152,12 @@
 			body: () => `Known passkey: ${known}`
 		},
 		create: {
-			title: 'Create the passkey on the new device',
+			title: 'Create passkey',
 			body: () => ''
 		},
 		link: {
-			title: 'Let it unlock the vault',
-			body: () =>
-				`Touch ${linkName()} once more. Hashi asks it for a secret only that device can make (PRF) and wraps the vault key with it.`
+			title: 'Link to vault',
+			body: () => `Touch ${linkName()} to wrap the vault key (PRF).`
 		}
 	};
 </script>
@@ -166,11 +165,7 @@
 <Dialog.Root bind:open>
 	<Dialog.Content class="sm:max-w-lg">
 		<Dialog.Header>
-			<Dialog.Title
-				>{purpose === 'vault'
-					? 'Add a passkey that unlocks the vault'
-					: 'Add a passkey'}</Dialog.Title
-			>
+			<Dialog.Title>{purpose === 'vault' ? 'Add vault passkey' : 'Add a passkey'}</Dialog.Title>
 		</Dialog.Header>
 
 		{#if step === 'choose'}
@@ -196,11 +191,11 @@
 				>
 					<input type="radio" bind:group={choice} value="new" class="accent-primary" />
 					<Usb class="size-4 text-muted-foreground" />
-					<span class="flex-1">A new passkey</span>
+					<span class="flex-1">New passkey</span>
 				</label>
 			</fieldset>
 			{#if purpose === 'vault'}
-				<p class="text-xs text-muted-foreground">Password managers often can’t</p>
+				<p class="text-xs text-muted-foreground">Requires WebAuthn PRF support</p>
 			{/if}
 			<Dialog.Footer>
 				<Button variant="ghost" onclick={() => (open = false)}>Cancel</Button>
@@ -222,7 +217,7 @@
 					{#if purpose === 'signin' && vault && !vault.locked}
 						<label class="flex h-9 items-center gap-2 text-md">
 							<Checkbox bind:checked={alsoVault} disabled={busy || step === 'link'} />
-							Also unlock the vault with it
+							Use to unlock vault
 						</label>
 					{/if}
 				</div>
@@ -275,9 +270,9 @@
 									onclick={s === 'confirm' ? confirm : s === 'create' ? create : link}
 								>
 									<Fingerprint />{busy
-										? 'Waiting for the device…'
+										? 'Waiting for device…'
 										: s === 'confirm'
-											? 'Confirm with a known passkey'
+											? 'Confirm with passkey'
 											: s === 'create'
 												? 'Create passkey'
 												: `Link ${linkName()}`}
@@ -299,7 +294,7 @@
 					<Button onclick={() => (open = false)}>Done</Button>
 				{:else}
 					<Button variant="ghost" onclick={() => (open = false)}
-						>{created ? 'Close (the passkey stays added)' : 'Cancel'}</Button
+						>{created ? 'Close' : 'Cancel'}</Button
 					>
 				{/if}
 			</Dialog.Footer>

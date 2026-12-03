@@ -190,9 +190,7 @@
 						class="size-[18px] shrink-0"
 						strokeWidth={1.75}
 					/>{/if}
-				<span class={cn(!expanded && 'sr-only')}
-					>{pinned ? 'Unpin navigation' : 'Keep navigation open'}</span
-				>
+				<span class={cn(!expanded && 'sr-only')}>{pinned ? 'Unpin sidebar' : 'Pin sidebar'}</span>
 			</button>
 		</div>
 	</aside>
@@ -379,8 +377,8 @@
 					<DropdownMenu.Label class="font-normal">
 						<div class="text-md font-medium">Admin</div>
 						<div class="text-xs text-muted-foreground">
-							{#if live}Session ends {time(s?.absolute_expires_at)} · bound to {s?.bound_ip}{:else}Session
-								ends 19:10 · bound to 192.0.2.10{/if}
+							{#if live}Expires {time(s?.absolute_expires_at)} · {s?.bound_ip}{:else}Session ends
+								19:10 · bound to 192.0.2.10{/if}
 						</div>
 					</DropdownMenu.Label>
 					<DropdownMenu.Separator />

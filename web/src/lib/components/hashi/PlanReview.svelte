@@ -59,7 +59,7 @@
 		{:else if risk === 'high'}
 			<Tag tone="warn"><ShieldAlert class="size-3" />{highCount} high-risk</Tag>
 		{:else}
-			<Tag tone="ok">Low risk · applies automatically</Tag>
+			<Tag tone="ok">Low risk · auto-apply</Tag>
 		{/if}
 	</header>
 

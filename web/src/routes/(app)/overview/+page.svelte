@@ -127,7 +127,7 @@
 				key: `f${h.id}`,
 				state: hostState(h),
 				title: h.name,
-				detail: h.last_error || 'The last check failed',
+				detail: h.last_error || 'Last check failed',
 				href: `/firewall/${h.id}`
 			});
 		for (const h of tr.filter(bad))
@@ -135,7 +135,7 @@
 				key: `t${h.id}`,
 				state: hostState(h),
 				title: h.name,
-				detail: h.last_error || 'The last check failed',
+				detail: h.last_error || 'Last check failed',
 				href: '/traefik?tab=hosts'
 			});
 		for (const c of certs)
@@ -156,7 +156,7 @@
 			out.push({
 				key: `s${f.set_id}`,
 				state: 'degraded',
-				title: `${f.name} is stale`,
+				title: `Stale feed: ${f.name}`,
 				detail: f.last_success ? `Last fetched ${dateTime(f.last_success)}` : 'Never fetched',
 				href: `/ip-sets/${f.set_id}`
 			});
@@ -251,7 +251,7 @@
 		{/if}
 	{:else if id === 'health'}
 		{#if !endpoints}{@render waiting()}
-		{:else if live.length === 0}<p class="text-md text-muted-foreground">No checks yet.</p>
+		{:else if live.length === 0}<p class="text-md text-muted-foreground">No checks</p>
 		{:else}
 			<div class="mb-3 flex gap-5 text-md">
 				{#each [['up', 'up', 'text-ok-text'], ['degraded', 'slow', 'text-warn-text'], ['down', 'down', 'text-bad-text']] as [s, word, tone] (s)}
@@ -292,7 +292,7 @@
 								{#if h.public_ip}<Mono>{h.public_ip}</Mono> ·
 									{' '}{/if}{h.last_applied_at
 									? `applied ${dateTime(h.last_applied_at)}`
-									: 'not applied yet'}
+									: 'Not applied'}
 							</div>
 						</a>
 					</li>
@@ -307,7 +307,7 @@
 							<div class="truncate text-sm text-muted-foreground">
 								{t.installed_version
 									? `v${t.installed_version.replace(/^v/, '')}`
-									: 'not installed yet'}{#if t.last_validated_at}{' '}
+									: 'Not installed'}{#if t.last_validated_at}{' '}
 									· checked {dateTime(t.last_validated_at)}{/if}
 							</div>
 						</a>
@@ -365,7 +365,7 @@
 		{/if}
 	{:else if id === 'activity'}
 		{#if !audit}{@render waiting()}
-		{:else if audit.length === 0}<p class="text-md text-muted-foreground">Nothing yet.</p>
+		{:else if audit.length === 0}<p class="text-md text-muted-foreground">No activity</p>
 		{:else}
 			<ul class="space-y-2.5">
 				{#each audit as a (a.id)}

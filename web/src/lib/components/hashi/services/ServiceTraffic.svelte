@@ -34,11 +34,11 @@
 	} = $props();
 
 	const hostModes = [
-		{ v: '', label: 'The public name', help: () => publicName || 'the service domain' },
+		{ v: '', label: 'Public domain', help: () => publicName || 'the service domain' },
 		{
 			v: 'upstream',
-			label: 'The upstream address',
-			help: () => upstream + ', as written in the target'
+			label: 'Upstream address',
+			help: () => upstream
 		},
 		{ v: 'custom', label: 'Custom', help: () => '' }
 	] as const;
@@ -60,9 +60,9 @@
 		traffic[k] = v.trim() && Number.isFinite(n) ? n : undefined;
 	}
 	const timeouts = [
-		['dial_timeout', 'Connect within (seconds)'],
-		['response_header_timeout', 'Wait for an answer (seconds)'],
-		['idle_timeout', 'Keep idle connections (seconds)']
+		['dial_timeout', 'Connect timeout (s)'],
+		['response_header_timeout', 'Response timeout (s)'],
+		['idle_timeout', 'Idle timeout (s)']
 	] as const;
 </script>
 
@@ -70,7 +70,7 @@
 	{#if rows.length}
 		<ul
 			class="space-y-2"
-			aria-label={which === 'request_headers' ? 'Headers to the app' : 'Headers to the visitor'}
+			aria-label={which === 'request_headers' ? 'Upstream headers' : 'Response headers'}
 		>
 			{#each rows as h, i (i)}
 				<li class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] gap-2">
@@ -128,7 +128,7 @@
 				</RadioGroup.Root>
 				{#if hostMode === 'custom'}
 					<div class="mt-3 space-y-1.5">
-						<Label for="hostv">Name sent to the app</Label>
+						<Label for="hostv">Custom host</Label>
 						<Input
 							id="hostv"
 							bind:value={traffic.host_value}
@@ -138,7 +138,7 @@
 					</div>
 				{/if}
 			</Panel>
-			<Panel title="Extra headers to the app">
+			<Panel title="Upstream headers">
 				<div class="space-y-3">
 					{@render headerList('request_headers', traffic.request_headers ?? [])}
 				</div>
@@ -161,7 +161,7 @@
 			</Panel>
 		{/snippet}
 		{#snippet right()}
-			<Panel title="Visitor address">
+			<Panel title="Client IP headers">
 				<div class="space-y-3">
 					<div class="flex items-center justify-between gap-3">
 						<Label for="xff">Send <Mono>X-Forwarded-For</Mono></Label>
@@ -181,12 +181,12 @@
 					</div>
 				</div>
 			</Panel>
-			<Panel title="Extra headers to the visitor">
+			<Panel title="Response headers">
 				<div class="space-y-3">
 					{@render headerList('response_headers', traffic.response_headers ?? [])}
 				</div>
 			</Panel>
-			<Panel title="Extra middlewares">
+			<Panel title="Middlewares">
 				<div class="space-y-3">
 					{#if names.length || middlewares.length}
 						<MiddlewarePicker
@@ -198,7 +198,7 @@
 					{/if}
 					{#if every.length}
 						<p class="text-sm text-muted-foreground">
-							On every service: {#each every as n, i (n)}{i ? ', ' : ''}<Mono>{n}</Mono>{/each}
+							Global: {#each every as n, i (n)}{i ? ', ' : ''}<Mono>{n}</Mono>{/each}
 						</p>
 					{/if}
 					<Button size="sm" variant="outline" href="/traefik?tab=middlewares"

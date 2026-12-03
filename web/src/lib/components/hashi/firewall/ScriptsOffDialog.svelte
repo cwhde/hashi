@@ -26,7 +26,7 @@
 	const effectText: Record<string, string> = {
 		off: 'off',
 		dropped: 'other hosts only',
-		stops: 'stops here'
+		stops: 'stops on this host'
 	};
 	let scripts = $state<Schemas['ScriptImpactList']['scripts']>([]);
 	let unreachable = $state('');
@@ -60,7 +60,11 @@
 	<AlertDialog.Content>
 		<AlertDialog.Header>
 			<AlertDialog.Title>{unreachable ? 'Host unreachable' : title}</AlertDialog.Title>
-			<AlertDialog.Description>{unreachable ? 'Script files stay' : note}</AlertDialog.Description>
+			<AlertDialog.Description
+				>{unreachable
+					? 'Remote script files will remain on the host.'
+					: note}</AlertDialog.Description
+			>
 		</AlertDialog.Header>
 		{#if !unreachable && scripts.length}
 			<ul class="space-y-1 text-md" aria-label="Scripts">
@@ -74,7 +78,7 @@
 		{#if unreachable}<p class="text-sm break-words text-muted-foreground">{unreachable}</p>{/if}
 		{#if error}<p role="alert" class="text-md text-bad-text">{error}</p>{/if}
 		<AlertDialog.Footer>
-			<AlertDialog.Cancel>Keep it</AlertDialog.Cancel>
+			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
 			<Button
 				class="border border-bad/30 bg-bad/15 text-bad-text hover:bg-bad/25"
 				disabled={busy}

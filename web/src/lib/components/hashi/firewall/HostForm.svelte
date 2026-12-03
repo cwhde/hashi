@@ -130,20 +130,20 @@
 				bind:value={form.mode}
 				class="h-10"
 				options={[
-					{ value: 'managed', label: 'Hashi' },
-					{ value: 'external_nat', label: 'My router' }
+					{ value: 'managed', label: 'Managed' },
+					{ value: 'external_nat', label: 'External NAT' }
 				]}
 			/>
 		</div>{/if}
 	{#if form.mode === 'external_nat' && !existing}
 		<div class="space-y-1.5">
-			<Label for="fw-src">Its address comes from</Label>
+			<Label for="fw-src">Address source</Label>
 			<Choice
 				id="fw-src"
 				bind:value={form.agent}
 				class="h-10"
 				options={[
-					{ value: '', label: 'What I type here' },
+					{ value: '', label: 'Manual' },
 					...pulseAgents.list.map((a) => ({ value: a.id, label: `Pulse agent ${a.name}` }))
 				]}
 			/>
@@ -156,13 +156,13 @@
 		{/if}
 		{#if hosts.length}
 			<div class="space-y-1.5">
-				<Label for="fw-entry">Public traffic enters through</Label>
+				<Label for="fw-entry">Entry host</Label>
 				<Choice
 					id="fw-entry"
 					bind:value={form.entry}
 					class="h-10"
 					options={[
-						{ value: '', label: 'This host (ports forwarded on its router)' },
+						{ value: '', label: 'This host (direct)' },
 						...hosts.map((h) => ({ value: h.id, label: h.name }))
 					]}
 				/>
@@ -194,9 +194,9 @@
 				bind:value={form.auth}
 				class="h-10"
 				options={[
-					{ value: 'hashi_key', label: "Hashi's SSH key" },
-					{ value: 'private_key', label: 'A private key' },
-					{ value: 'password', label: 'A password' }
+					{ value: 'hashi_key', label: 'Hashi SSH key' },
+					{ value: 'private_key', label: 'Private key' },
+					{ value: 'password', label: 'Password' }
 				]}
 			/>
 		</div>
@@ -227,7 +227,7 @@
 				></textarea>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="fw-pass">Passphrase (if any)</Label>
+				<Label for="fw-pass">Passphrase (optional)</Label>
 				<Input
 					id="fw-pass"
 					type="password"
@@ -240,7 +240,7 @@
 	{/if}
 	{#if !existing}{#if conns.length > 1}
 			<div class="space-y-1.5">
-				<Label for="fw-traefik">Traefik on this network</Label>
+				<Label for="fw-traefik">Traefik host</Label>
 				<Choice
 					id="fw-traefik"
 					bind:value={form.traefikId}
@@ -251,7 +251,7 @@
 			</div>
 		{/if}
 		<div class="space-y-1.5">
-			<Label for="fw-tip">Traefik's address on this network</Label>
+			<Label for="fw-tip">Traefik IP</Label>
 			<Input id="fw-tip" bind:value={form.traefikIp} class="h-10" required />
 		</div>
 		<div class="space-y-1.5">
@@ -266,7 +266,7 @@
 		</div>{/if}
 	<div class="md:col-span-2">
 		<Button type="submit" disabled={busy}>
-			{#if login}{busy ? 'Connecting…' : 'Read the host key'}{:else}Save{/if}
+			{#if login}{busy ? 'Connecting…' : 'Scan host key'}{:else}Save{/if}
 		</Button>
 	</div>
 </form>
@@ -281,10 +281,10 @@
 		>
 		<div class="mt-3 flex gap-2">
 			<Button size="sm" disabled={busy} onclick={pin}>
-				{busy ? 'Checking the host…' : 'It matches, pin it'}
+				{busy ? 'Verifying…' : 'Trust & pin key'}
 			</Button>
 			<Button size="sm" variant="ghost" onclick={() => ((scanned = null), (rejected = true))}
-				>It doesn't match</Button
+				>Reject</Button
 			>
 		</div>
 	</div>
@@ -293,6 +293,6 @@
 		role="alert"
 		class="mt-5 max-w-[62ch] rounded-2xl border border-bad/30 bg-bad/10 p-4 text-md text-bad-text"
 	>
-		Key mismatch: stopped
+		Host key mismatch.
 	</p>
 {/if}

@@ -68,7 +68,7 @@
 			</li>
 		{/if}
 		{#if f.ssh_from}<li class="flex items-center gap-2">
-				<Check class="size-4 text-ok-text" />Hashi reaches it from <Mono>{f.ssh_from}</Mono>
+				<Check class="size-4 text-ok-text" />SSH source: <Mono>{f.ssh_from}</Mono>
 			</li>{/if}
 		{#each f.warnings as w (w)}
 			<li class="flex items-start gap-2 text-warn-text">
@@ -84,7 +84,7 @@
 		<Input id="fs-sub" bind:value={subnets} class="h-10" />
 		{#if f?.candidates.length}
 			<p class="text-xs text-muted-foreground">
-				Found on the host: <Mono>{f.candidates.join(', ')}</Mono>
+				Detected: <Mono>{f.candidates.join(', ')}</Mono>
 			</p>
 		{/if}
 	</div>
@@ -95,11 +95,11 @@
 			bind:value={mode}
 			class="h-10"
 			options={[
-				{ value: 'disabled', label: 'Not used on this host' },
-				{ value: 'peer', label: 'This host is a NetBird peer', disabled: !nb },
+				{ value: 'disabled', label: 'Disabled' },
+				{ value: 'peer', label: 'Peer', disabled: !nb },
 				{
 					value: 'routing',
-					label: 'This host also routes NetBird traffic to its networks',
+					label: 'Subnet router',
 					disabled: !nb
 				}
 			]}
@@ -109,7 +109,7 @@
 		<span class="flex items-center gap-1"
 			><Label for="fs-drop">Block all other inbound connections</Label><HelpTip
 				topic="blocking other connections"
-				><p>Off: SSH, Proxmox and the rest stay public.</p></HelpTip
+				><p>When off, unmanaged inbound ports remain open.</p></HelpTip
 			></span
 		>
 		<Switch id="fs-drop" bind:checked={drop} />

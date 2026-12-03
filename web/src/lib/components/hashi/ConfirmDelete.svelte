@@ -24,7 +24,7 @@
 			<AlertDialog.Description>{body}</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
-			<AlertDialog.Cancel>Keep it</AlertDialog.Cancel>
+			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
 			<AlertDialog.Action
 				class="border border-bad/30 bg-bad/15 text-bad-text hover:bg-bad/25"
 				onclick={() => {

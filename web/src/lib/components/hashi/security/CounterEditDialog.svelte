@@ -43,7 +43,7 @@
 		if (!address) return;
 		error = '';
 		if (!whole(editBan) || !whole(editChallenge)) {
-			error = 'Both counters are whole numbers from 0.';
+			error = 'Counters must be non-negative integers.';
 			return;
 		}
 		busy = true;
@@ -68,7 +68,7 @@
 	<Dialog.Content class="sm:max-w-md">
 		<Dialog.Header>
 			<Dialog.Title>Counters for <span class="font-mono">{shown}</span></Dialog.Title>
-			<Dialog.Description>Applies from the next ban</Dialog.Description>
+			<Dialog.Description>Applies on next ban.</Dialog.Description>
 		</Dialog.Header>
 		<form class="grid gap-4" onsubmit={save}>
 			<div class="grid grid-cols-2 gap-3">
@@ -94,7 +94,7 @@
 			{#if error}<p role="alert" class="text-md text-bad-text">{error}</p>{/if}
 			<Dialog.Footer>
 				<Button type="button" variant="ghost" onclick={() => (address = null)}>Cancel</Button>
-				<Button type="submit" disabled={busy}><KeyRound />Confirm with passkey and save</Button>
+				<Button type="submit" disabled={busy}><KeyRound />Save</Button>
 			</Dialog.Footer>
 		</form>
 	</Dialog.Content>

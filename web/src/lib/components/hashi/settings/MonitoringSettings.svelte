@@ -32,17 +32,17 @@
 				if (!r.data) throw r.error;
 				m = r.data;
 			},
-			'Saved · for new checks',
+			'Saved',
 			draft
 		);
 </script>
 
 {#if error}<p role="alert" class="text-md text-bad-text">{error}</p>
 {:else if m}
-	<Panel title="New checks">
+	<Panel title="Check defaults">
 		<div class="grid gap-4 md:grid-cols-2">
 			<div class="space-y-1.5">
-				<Label for="mi">Check every (seconds)</Label><Input
+				<Label for="mi">Interval (seconds)</Label><Input
 					id="mi"
 					type="number"
 					min="10"
@@ -50,7 +50,7 @@
 				/>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="mt">Give up after (seconds)</Label><Input
+				<Label for="mt">Timeout (seconds)</Label><Input
 					id="mt"
 					type="number"
 					min="1"
@@ -78,7 +78,7 @@
 				</div>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="md">Slow above (ms)</Label><Input
+				<Label for="md">Degraded threshold (ms)</Label><Input
 					id="md"
 					type="number"
 					min="0"
@@ -87,7 +87,7 @@
 				/>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="mr">Keep the up/down history for (days)</Label><Input
+				<Label for="mr">History retention (days)</Label><Input
 					id="mr"
 					type="number"
 					min="1"

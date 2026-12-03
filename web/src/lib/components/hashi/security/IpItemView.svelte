@@ -48,7 +48,7 @@
 		</div>
 		{#if item.resolved?.length}
 			<div class="truncate text-xs text-muted-foreground">
-				now <Mono class="text-xs">{item.resolved.join(', ')}</Mono>
+				→ <Mono class="text-xs">{item.resolved.join(', ')}</Mono>
 			</div>
 		{/if}
 	</div>

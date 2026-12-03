@@ -41,7 +41,7 @@
 <section class="mt-6 rounded-3xl border bg-card p-6">
 	{#if step?.status === 'done' && here}
 		<p class="flex items-center gap-2 text-md">
-			<Check class="size-4 text-ok-text" />HTTPS through Traefik
+			<Check class="size-4 text-ok-text" />HTTPS verified
 		</p>
 	{:else if step?.status === 'done'}
 		<p class="flex items-center gap-2 text-md">

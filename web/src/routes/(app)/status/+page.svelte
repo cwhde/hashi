@@ -60,7 +60,7 @@
 		event: (a, b) => (b.state_since ?? '').localeCompare(a.state_since ?? '')
 	};
 	const groupNames: Record<string, string> = {
-		group: 'Group by group',
+		group: 'By group',
 		status: 'Group by status',
 		source: 'Group by type',
 		none: 'No grouping'

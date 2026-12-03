@@ -139,7 +139,7 @@
 <Sheet.Root bind:open>
 	<Sheet.Content class="w-full sm:max-w-2xl">
 		<Sheet.Header>
-			<Sheet.Title>{host ? `Edit ${host.name}` : 'Add a firewall host'}</Sheet.Title>
+			<Sheet.Title>{host ? `Edit ${host.name}` : 'Add firewall host'}</Sheet.Title>
 		</Sheet.Header>
 		<div class="space-y-3 overflow-y-auto px-4 pb-4 text-md">
 			{#if error}<p role="alert" class="text-bad-text">{error}</p>{/if}
@@ -174,7 +174,7 @@
 				{#if login}
 					<div class="grid grid-cols-[minmax(0,1fr)_5rem] gap-2">
 						<div class="space-y-1.5">
-							<Label for="fh-host">SSH address</Label><Input
+							<Label for="fh-host">SSH host</Label><Input
 								id="fh-host"
 								class="font-mono"
 								bind:value={f.host}
@@ -202,11 +202,13 @@
 						/>{/key}
 					{#if moved}
 						<Button size="sm" variant="outline" onclick={scan} disabled={busy}
-							>Read its SSH key</Button
+							>Fetch host key</Button
 						>
 						{#if key}<p>
-								The host says it is <Mono class="break-all">{key.fingerprint}</Mono>.
-								{key.fingerprint === host.host_key_fingerprint ? 'Same machine' : 'Another machine'}
+								Host key: <Mono class="break-all">{key.fingerprint}</Mono> · {key.fingerprint ===
+								host.host_key_fingerprint
+									? 'Matches current'
+									: 'Key changed'}
 							</p>{/if}
 					{/if}
 					{#if router}<Button
@@ -223,7 +225,7 @@
 			<Sheet.Footer class="flex-row justify-end gap-2 border-t">
 				<Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
 				<Button onclick={save} disabled={busy || !f.name.trim() || (moved && !key)}
-					>{moved ? 'Trust this key and save' : 'Save changes'}</Button
+					>{moved ? 'Trust key & save' : 'Save changes'}</Button
 				>
 			</Sheet.Footer>
 		{/if}
@@ -232,7 +234,7 @@
 {#if host}<ScriptsOffDialog
 		bind:open={removing}
 		id={host.id}
-		title="Remove the SSH login of {host.name}?"
+		title="Remove SSH login for {host.name}?"
 		verb="Remove login"
 		run={removeLogin}
 	/>{/if}

@@ -36,7 +36,7 @@
 		udp: 'UDP',
 		check: 'Check'
 	};
-	const why = { apps: 'No web address', status: 'No check' } as const;
+	const why = { apps: 'No URL', status: 'No check' } as const;
 	const pages = [
 		['apps', AppWindow, 'apps page'],
 		['status', Activity, 'status page']
@@ -84,7 +84,7 @@
 		<button
 			type="button"
 			aria-pressed={can && e[p]}
-			title={!can ? why[p] : e[p] ? `On the ${label}` : `Not on the ${label}`}
+			title={!can ? why[p] : e[p] ? `Shown on ${label}` : `Hidden from ${label}`}
 			aria-label="{e.name} on the {label}{can ? '' : `: ${why[p].toLowerCase()}`}"
 			disabled={!can}
 			onclick={() => s.toggle(id, p)}

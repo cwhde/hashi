@@ -55,7 +55,7 @@
 									>built {dateTime(d.built_at)}, fetched {dateTime(d.fetched_at)}</span
 								></span
 							>
-							<Tag tone={d.stale ? 'warn' : 'ok'}>{d.stale ? 'over 14 days old' : 'current'}</Tag>
+							<Tag tone={d.stale ? 'warn' : 'ok'}>{d.stale ? 'Stale' : 'current'}</Tag>
 						</li>
 					{/each}
 				</ul>
@@ -74,7 +74,7 @@
 				</div>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="gu">Or download address</Label><Input
+				<Label for="gu">Custom download URL</Label><Input
 					id="gu"
 					class="font-mono"
 					bind:value={f.url}

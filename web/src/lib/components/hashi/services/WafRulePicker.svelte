@@ -33,7 +33,7 @@
 		<Command.Root label="Search rules">
 			<Command.Input placeholder="Search by name or number" />
 			<Command.List class="max-h-80">
-				<Command.Empty>No rule matches.</Command.Empty>
+				<Command.Empty>No matching rules</Command.Empty>
 				{#each groups as [group, list] (group)}
 					<Command.Group heading={group}>
 						{#each list ?? [] as r (r.id)}

@@ -271,21 +271,21 @@
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}<Button {...props} size="sm" variant="outline"
-							>Show or hide</Button
+							>Visibility</Button
 						>{/snippet}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content>
 					<DropdownMenu.Item onclick={() => s!.setSelected('apps', true)}
-						>Show on the apps page</DropdownMenu.Item
+						>Show on Apps</DropdownMenu.Item
 					>
 					<DropdownMenu.Item onclick={() => s!.setSelected('apps', false)}
-						>Hide from the apps page</DropdownMenu.Item
+						>Hide from Apps</DropdownMenu.Item
 					>
 					<DropdownMenu.Item onclick={() => s!.setSelected('status', true)}
-						>Show on the status page</DropdownMenu.Item
+						>Show on Status</DropdownMenu.Item
 					>
 					<DropdownMenu.Item onclick={() => s!.setSelected('status', false)}
-						>Hide from the status page</DropdownMenu.Item
+						>Hide from Status</DropdownMenu.Item
 					>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
@@ -295,7 +295,7 @@
 		<div
 			class="sticky bottom-4 z-10 mx-auto mt-4 flex w-fit items-center gap-3 rounded-2xl border bg-popover px-3 py-2 shadow-lg"
 		>
-			<span class="text-md">{s.last.text}. {s.saving ? 'Saving…' : 'Saved.'}</span>
+			<span class="text-md">{s.last.text} · {s.saving ? 'Saving…' : 'Saved'}</span>
 			<Button size="sm" variant="outline" onclick={() => s!.undo()}>Undo</Button>
 		</div>
 	{/if}
@@ -307,7 +307,7 @@
 		<div class="overflow-hidden rounded-2xl border bg-background">
 			<div class="flex flex-wrap items-center gap-2 border-b bg-surface-2/60 px-3 py-1.5">
 				<span class="min-w-0 flex-1 truncate text-xs text-muted-foreground"
-					>{address ?? 'Not published yet'}</span
+					>{address ?? 'Not published'}</span
 				>
 				<ToggleGroup.Root
 					type="single"
@@ -316,14 +316,14 @@
 					variant="outline"
 					size="sm"
 				>
-					<ToggleGroup.Item value="apps">Apps page</ToggleGroup.Item>
-					<ToggleGroup.Item value="status">Status page</ToggleGroup.Item>
+					<ToggleGroup.Item value="apps">Apps</ToggleGroup.Item>
+					<ToggleGroup.Item value="status">Status</ToggleGroup.Item>
 				</ToggleGroup.Root>
 			</div>
 			<div class="p-5">
 				{#if !shown.length}
 					<p class="text-md text-muted-foreground">
-						Nothing is on the {preview === 'apps' ? 'apps' : 'status'} page yet.
+						No {preview === 'apps' ? 'apps' : 'services'}
 					</p>
 				{/if}
 				{#each shown as g (g.key)}

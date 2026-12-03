@@ -124,7 +124,7 @@
 		{/each}
 		<Panel
 			flush
-			title="This service's rules"
+			title="Service rules"
 			description={access.editable ? undefined : 'Passkey login only'}
 		>
 			{#snippet actions()}
@@ -140,7 +140,7 @@
 				{/if}
 			{/snippet}
 			{#if entries.length === 0 && access.editable}
-				<p class="border-b px-4 py-3 text-md text-muted-foreground">No rules of its own.</p>
+				<p class="border-b px-4 py-3 text-md text-muted-foreground">No custom rules</p>
 			{/if}
 			<RuleEntryList
 				bind:entries
@@ -152,7 +152,7 @@
 			/>
 		</Panel>
 
-		<Panel flush title="What every request goes through">
+		<Panel flush title="Effective rules">
 			<form
 				class="flex flex-wrap items-center gap-2 border-b px-4 py-2.5"
 				onsubmit={(e) => {
@@ -168,7 +168,7 @@
 				/>
 				<Input bind:value={tryPath} class="w-36 font-mono" aria-label="Path to try" />
 				<Button size="sm" variant="outline" type="submit" disabled={!tryIp.trim()}
-					>Try a request</Button
+					>Test request</Button
 				>
 				{#if traceError}<span class="text-sm text-bad-text">{traceError}</span>{/if}
 			</form>
@@ -202,12 +202,12 @@
 <Sheet.Root bind:open={attach}>
 	<Sheet.Content class="w-full sm:max-w-md">
 		<Sheet.Header>
-			<Sheet.Title>Attach a rule set</Sheet.Title>
+			<Sheet.Title>Attach rule set</Sheet.Title>
 		</Sheet.Header>
 		<div class="px-4 pb-4">
 			<Select.Root type="single" bind:value={attachId}>
 				<Select.Trigger class="w-full"
-					>{attachable.find((s) => s.id === attachId)?.slug ?? 'Choose a rule set'}</Select.Trigger
+					>{attachable.find((s) => s.id === attachId)?.slug ?? 'Select rule set'}</Select.Trigger
 				>
 				<Select.Content>
 					{#each attachable as s (s.id)}<Select.Item value={s.id}>{s.slug}</Select.Item>{/each}

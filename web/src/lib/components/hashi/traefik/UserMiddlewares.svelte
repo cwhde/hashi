@@ -155,8 +155,7 @@
 		{#snippet actions()}<Button
 				size="sm"
 				onclick={save}
-				disabled={busy || !dirty || !!problem || checking}
-				>{busy ? 'Applying…' : 'Save and plan'}</Button
+				disabled={busy || !dirty || !!problem || checking}>{busy ? 'Applying…' : 'Save'}</Button
 			>{/snippet}
 		<div class="grid lg:grid-cols-[minmax(0,1fr)_17rem]">
 			<div class="min-w-0 bg-surface-2/40 lg:rounded-bl-2xl">
@@ -179,17 +178,15 @@
 						<span class="text-muted-foreground">Checking…</span>
 					{:else}
 						<CircleCheck class="mt-0.5 size-4 shrink-0 text-ok-text" />
-						<span class="text-muted-foreground"
-							>{dirty ? 'Valid. Not saved yet.' : 'Valid and saved.'}</span
-						>
+						<span class="text-muted-foreground">{dirty ? 'Valid (unsaved)' : 'Valid'}</span>
 					{/if}
 				</div>
 			</div>
 			<div class="border-t p-4 lg:border-t-0 lg:border-l">
 				<div class="text-xs font-medium">
 					{found.length === 0
-						? 'No middlewares yet'
-						: `Found ${found.length} middleware${found.length === 1 ? '' : 's'}`}
+						? 'No middlewares'
+						: `${found.length} middleware${found.length === 1 ? '' : 's'}`}
 				</div>
 				{#if found.length > 0}
 					<ul class="mt-2 space-y-3 text-md" aria-label="Middlewares in the file">
@@ -209,7 +206,7 @@
 											>{/each}
 									{:else if everyLive.includes(m.name)}<a
 											class="underline underline-offset-2"
-											href="/settings?category=traefik">on every service</a
+											href="/settings?category=traefik">global</a
 										>{:else}unused{/if}
 								</div>
 							</li>

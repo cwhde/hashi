@@ -43,7 +43,7 @@
 		roundness: 'default'
 	};
 	const fields = [
-		['canvas', 'Canvas', 'The page behind everything'],
+		['canvas', 'Canvas', 'Page background'],
 		['surface', 'Surface', 'Cards and panels'],
 		['text', 'Text', ''],
 		['muted', 'Muted text', 'Descriptions and labels'],
@@ -138,7 +138,7 @@
 			if (!['sharp', 'default', 'round'].includes(next.roundness)) next.roundness = 'default';
 			draft = next;
 		} catch {
-			importError = 'That file is not a Hashi theme (JSON with canvas, surface, text … colours).';
+			importError = 'Invalid theme JSON file.';
 		}
 		fileInput.value = '';
 	}
@@ -272,13 +272,13 @@
 								variant="ghost"
 								size="sm"
 								disabled={busy}
-								onclick={() => onreset(t.id)}>Switch back to {t.name}</Button
+								onclick={() => onreset(t.id)}>Reset to {t.name}</Button
 							>{/if}{/each}{/if}
 				<Button
 					size="sm"
 					disabled={busy || problems.length > 0 || !dirty}
 					onclick={() => onsave($state.snapshot(draft))}
-					>{problems.length ? 'Text too faint to save' : 'Save and use theme'}</Button
+					>{problems.length ? 'Insufficient contrast' : 'Save theme'}</Button
 				>
 			</div>
 		</div>

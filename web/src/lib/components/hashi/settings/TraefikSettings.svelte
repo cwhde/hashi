@@ -51,7 +51,7 @@
 		);
 </script>
 
-<Panel title="Middlewares on every service" flush>
+<Panel title="Global middlewares" flush>
 	{#if error}<p role="alert" class="px-4 py-3 text-md text-bad-text">{error}</p>
 	{:else if file && file.middlewares.length === 0}
 		<div class="px-4 py-3">

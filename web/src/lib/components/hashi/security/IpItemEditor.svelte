@@ -22,7 +22,7 @@
 		{ v: 'host', l: 'Host', target: true },
 		{ v: 'dns', l: 'DNS name', target: true },
 		{ v: 'geo', l: 'Geo', target: false },
-		{ v: 'set', l: 'Other set', target: true }
+		{ v: 'set', l: 'IP set', target: true }
 	];
 	const scopes = [
 		{ v: 'public', l: 'Public address' },
@@ -47,26 +47,23 @@
 			{/each}
 		</ToggleGroup.Root>
 		{#if usedAsTarget}<p class="text-sm text-muted-foreground">
-				This set is a DNS value or upstream, so it can only hold single addresses.
+				Single addresses only (used as target).
 			</p>{/if}
 	</div>
 
 	{#if type === 'ip' || type === 'cidr'}
 		<div class="space-y-1.5">
-			<Label for="iv">{type === 'ip' ? 'Address (IPv4 or IPv6)' : 'Prefix'}</Label>
+			<Label for="iv">{type === 'ip' ? 'IP address' : 'Prefix'}</Label>
 			<Input
 				id="iv"
 				class="font-mono"
 				placeholder={type === 'ip' ? '198.51.100.7' : '192.0.2.0/24'}
 			/>
-			{#if type === 'cidr'}<p class="text-sm text-muted-foreground">
-					Host bits are cleared on save; a /32 or /128 is saved as an IP.
-				</p>{/if}
 		</div>
 	{:else if type === 'pulse' || type === 'host'}
 		<div class="grid gap-3 sm:grid-cols-2">
 			<div class="space-y-1.5">
-				<Label>{type === 'pulse' ? 'Pulse agent' : 'Firewall or edge host'}</Label>
+				<Label>{type === 'pulse' ? 'Pulse agent' : 'Host'}</Label>
 				<Select.Root type="single" value={type === 'pulse' ? 'phone' : 'edge-fra'}>
 					<Select.Trigger class="w-full">{type === 'pulse' ? 'phone' : 'edge-fra'}</Select.Trigger>
 					<Select.Content>
@@ -77,7 +74,7 @@
 				</Select.Root>
 			</div>
 			<div class="space-y-1.5">
-				<Label>Which addresses</Label>
+				<Label>Scope</Label>
 				<Select.Root type="single" bind:value={scope}>
 					<Select.Trigger class="w-full">{scopes.find((s) => s.v === scope)?.l}</Select.Trigger>
 					<Select.Content>
@@ -95,16 +92,10 @@
 				/>
 			</div>
 		{/if}
-		<p class="text-sm text-muted-foreground">
-			Follows the {type === 'pulse' ? 'agent' : 'host'}: when its address changes, every place using
-			this set updates.
-		</p>
 	{:else if type === 'dns'}
 		<div class="space-y-1.5">
 			<Label for="fq">Name</Label><Input id="fq" class="font-mono" placeholder="vpn.example.org" />
-			<p class="text-sm text-muted-foreground">
-				Resolved by Hashi and refreshed at the record TTL (1 min to 1 h).
-			</p>
+			<p class="text-sm text-muted-foreground">Refreshed at DNS TTL (1m–1h).</p>
 		</div>
 	{:else if type === 'geo'}
 		<div class="grid gap-3 sm:grid-cols-[10rem_1fr]">
@@ -134,20 +125,13 @@
 				/>
 			</div>
 		</div>
-		<p class="text-sm text-muted-foreground">
-			Uses the GeoIP database (updated 6 days ago). On a firewall it becomes that country’s
-			prefixes.
-		</p>
 	{:else}
 		<div class="space-y-1.5">
-			<Label for="ref">Set to include</Label><IpSetPicker
+			<Label for="ref">IP set</Label><IpSetPicker
 				id="ref"
 				bind:value={ref}
 				addressOnly={usedAsTarget}
 			/>
-			<p class="text-sm text-muted-foreground">
-				Everything in that set counts as part of this one. Loops are refused when you save.
-			</p>
 		</div>
 	{/if}
 
@@ -156,10 +140,7 @@
 			<Label for="nt">Note</Label><Input id="nt" placeholder="Optional" />
 		</div>
 		<div class="space-y-1.5">
-			<Label for="ex">Expires</Label><Input id="ex" type="date" aria-describedby="exh" />
+			<Label for="ex">Expires</Label><Input id="ex" type="date" />
 		</div>
 	</div>
-	<p id="exh" class="-mt-2 text-sm text-muted-foreground">
-		An expired item drops out at the next update and is recorded in Activity.
-	</p>
 </div>

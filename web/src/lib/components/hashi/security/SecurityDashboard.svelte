@@ -53,7 +53,7 @@
 	const tiles: { k: string; key: Key; tone: string }[] = [
 		{ k: 'Allowed', key: 'allowed', tone: 'text-ok-text' },
 		{ k: 'Challenged', key: 'challenged', tone: 'text-warn-text' },
-		{ k: 'Refused', key: 'denied', tone: 'text-bad-text' },
+		{ k: 'Denied', key: 'denied', tone: 'text-bad-text' },
 		{ k: 'WAF matches', key: 'waf_matches', tone: 'text-info-text' }
 	];
 	const countryMax = $derived(Math.max(1, ...(d?.countries.map((c) => c.refused) ?? [])));
@@ -77,16 +77,13 @@
 			>{#each ['1h', '24h', '7d', '30d'] as r (r)}<ToggleGroup.Item value={r}>{r}</ToggleGroup.Item
 				>{/each}</ToggleGroup.Root
 		>
-		<span class="text-sm text-muted-foreground"
-			>All services, all Traefik hosts, all firewall hosts</span
-		>
 		{#each d?.stale_feeds ?? [] as f (f.set_id)}
 			<a
 				href="/ip-sets/{f.set_id}"
 				class="ml-auto inline-flex items-center gap-1.5 rounded-[10px] border border-warn/30 bg-warn/10 px-2.5 py-1 text-sm text-warn-text"
-				><TriangleAlert class="size-3.5" />{f.name} is stale ({f.last_success
+				><TriangleAlert class="size-3.5" />{f.name} stale ({f.last_success
 					? ago(f.last_success)
-					: 'never fetched'})</a
+					: 'never'})</a
 			>
 		{/each}
 	</div>
@@ -130,7 +127,7 @@
 				{/each}
 			</div>
 			<div class="grid gap-4 xl:grid-cols-3">
-				<Panel title="Most refused addresses" class="xl:col-span-2" flush>
+				<Panel title="Top denied addresses" class="xl:col-span-2" flush>
 					<ul class="divide-y text-md">
 						{#each d.top_addresses as ip (ip.address)}
 							<li
@@ -152,13 +149,11 @@
 								>
 							</li>
 						{:else}
-							<li class="px-4 py-6 text-center text-muted-foreground">
-								Nothing refused in this period.
-							</li>
+							<li class="px-4 py-6 text-center text-muted-foreground">No denied requests</li>
 						{/each}
 					</ul>
 				</Panel>
-				<Panel title="Refused by country">
+				<Panel title="Denied by country">
 					{#if d.countries.length}
 						<ul class="space-y-2 text-md">
 							{#each d.countries as c (c.country)}
@@ -173,9 +168,9 @@
 								</li>
 							{/each}
 						</ul>
-					{:else}<p class="text-md text-muted-foreground">Nothing refused in this period.</p>{/if}
+					{:else}<p class="text-md text-muted-foreground">No denied requests</p>{/if}
 					<div class="mt-4 mb-2 text-sm font-medium text-muted-foreground">
-						Most targeted services
+						Top targeted services
 					</div>
 					<ul class="space-y-1.5 text-md">
 						{#each d.services as s (s.service_id)}<li class="flex justify-between gap-2">
@@ -207,7 +202,7 @@
 								>
 							</li>
 						{:else}
-							<li class="py-2 text-muted-foreground">No meter tripped in this period.</li>
+							<li class="py-2 text-muted-foreground">No meter triggers</li>
 						{/each}
 					</ul>
 				</Panel>
@@ -235,7 +230,7 @@
 							><Tag tone={sev[e.severity]}>{e.severity}</Tag>
 						</li>
 					{:else}
-						<li class="px-4 py-6 text-center text-muted-foreground">No events in this period.</li>
+						<li class="px-4 py-6 text-center text-muted-foreground">No events</li>
 					{/each}
 				</ul>
 			</Panel>

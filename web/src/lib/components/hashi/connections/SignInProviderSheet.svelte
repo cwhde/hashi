@@ -87,7 +87,7 @@
 <Sheet.Root bind:open>
 	<Sheet.Content class="w-full sm:max-w-lg">
 		<Sheet.Header>
-			<Sheet.Title>{provider ? `Edit ${provider.name}` : 'Add a sign-in provider'}</Sheet.Title>
+			<Sheet.Title>{provider ? `Edit ${provider.name}` : 'Add sign-in provider'}</Sheet.Title>
 		</Sheet.Header>
 		<div class="space-y-3 overflow-y-auto px-4 pb-4 text-md">
 			<div class="space-y-1.5">
@@ -119,7 +119,7 @@
 				</div>
 			</div>
 			{#if callback}<p class="text-sm text-muted-foreground">
-					Callback address at the provider: <Mono class="break-all">{callback}</Mono>
+					Callback URL: <Mono class="break-all">{callback}</Mono>
 				</p>{/if}
 			<label class="flex items-center gap-2"
 				><Switch bind:checked={f.is_default} />Default provider</label

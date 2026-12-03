@@ -57,7 +57,7 @@
 			}
 			notice =
 				ran.id !== p.id && ran.status === 'pending'
-					? 'Provider changed · new plan below'
+					? 'Provider changed — replanned'
 					: `${ran.title}: ${outcomeText(ran)}`;
 			await load();
 		} catch (e) {
@@ -93,7 +93,7 @@
 		{#if !loaded && !error}
 			<Skeleton class="h-48 rounded-2xl" />
 		{:else if open.length === 0}
-			<Panel title="Nothing waiting"><span></span></Panel>
+			<Panel title="No pending changes"><span></span></Panel>
 		{/if}
 		{#each open as p (p.id)}
 			<div data-find={p.id}>
@@ -121,7 +121,7 @@
 						{:else if p.status === 'approved'}
 							<Button size="sm" disabled={!!busy} onclick={() => act(p, 'apply')}>
 								{#if busy === p.id}<LoaderCircle class="animate-spin" />{:else}<Play />{/if}
-								Apply now
+								Apply
 							</Button>
 						{/if}
 					{/snippet}
@@ -133,7 +133,7 @@
 		{#if !loaded}
 			<Skeleton class="h-16 rounded-xl" />
 		{:else if recent.length === 0}
-			<p class="text-md text-muted-foreground">None yet</p>
+			<p class="text-md text-muted-foreground">None</p>
 		{/if}
 		<ul class="space-y-3">
 			{#each recent as r (r.id)}

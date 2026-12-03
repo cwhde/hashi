@@ -98,13 +98,13 @@
 		{/if}
 		{#if step?.status === 'done'}
 			<li class="flex items-center gap-2">
-				<Check class="size-4 text-ok-text" />The Traefik host serves {admin} with Hashi's certificate.
+				<Check class="size-4 text-ok-text" />Serving {admin} over HTTPS
 			</li>
 		{/if}
 	</ul>
 	{#if !plan && !fwPlan && step?.status !== 'done'}
 		<Button class="mt-4" onclick={publish} disabled={!!busy}
-			>{busy === 'publish' ? 'Preparing… (up to a minute)' : 'Prepare'}</Button
+			>{busy === 'publish' ? 'Preparing…' : 'Prepare'}</Button
 		>
 	{:else if step?.status === 'done' && !plan}
 		<Button class="mt-4" variant="outline" onclick={publish} disabled={!!busy}>Check again</Button>
@@ -128,7 +128,7 @@
 			items={reviewItems(plan)}
 		>
 			{#snippet badge()}
-				{#if plan?.status === 'applied'}<Tag tone="ok">Applied and verified</Tag
+				{#if plan?.status === 'applied'}<Tag tone="ok">Verified</Tag
 					>{:else if plan?.status === 'failed'}<Tag tone="bad">Failed</Tag>{/if}
 			{/snippet}
 			{#snippet footer()}
@@ -139,7 +139,7 @@
 				{:else if plan}
 					<p class="mr-auto text-sm text-muted-foreground">{outcomeText(plan)}</p>
 					{#if plan.status === 'failed'}<Button size="sm" variant="outline" onclick={publish}
-							>Plan again</Button
+							>Retry</Button
 						>{/if}
 				{/if}
 			{/snippet}
@@ -163,8 +163,7 @@
 					>
 				{:else if fwPlan}
 					<p class="mr-auto text-sm text-muted-foreground">{outcomeText(fwPlan)}</p>
-					<Button size="sm" variant="outline" onclick={publish} disabled={!!busy}>Plan again</Button
-					>
+					<Button size="sm" variant="outline" onclick={publish} disabled={!!busy}>Retry</Button>
 				{/if}
 			{/snippet}
 		</PlanReview>

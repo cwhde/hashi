@@ -112,12 +112,12 @@
 			<Lock class="size-3.5 text-muted-foreground" aria-label="Locked" />
 			<span class="min-w-0"
 				><span class="font-medium">Fallback</span><span class="block text-xs text-muted-foreground"
-					>Everyone else</span
+					>Unmatched requests</span
 				></span
 			>
 			<span class="hidden md:inline"></span>
 			<span class="col-span-1 flex gap-1 md:col-span-2" role="radiogroup" aria-label="Fallback">
-				{#each [['none', 'Open (None)'], ['deny', 'Closed (Deny)']] as const as [v, label] (v)}
+				{#each [['none', 'Open'], ['deny', 'Deny']] as const as [v, label] (v)}
 					<Button
 						size="xs"
 						disabled={readonly}

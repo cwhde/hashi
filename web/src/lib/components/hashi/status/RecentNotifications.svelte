@@ -40,14 +40,14 @@
 {#if error}<p role="alert" class="mb-3 text-md text-bad-text">{error}</p>{/if}
 <Panel
 	title="Recent notifications"
-	description={!loaded ? '' : target ? `Alerts go to ${target}.` : 'No provider: no alerts'}
+	description={!loaded ? '' : target ? `Route: ${target}` : 'No provider configured'}
 >
 	{#snippet actions()}<Button variant="outline" size="sm" href="/settings?category=monitoring"
 			><Settings />Notification settings</Button
 		>{/snippet}
 	{#if !loaded && !error}<Skeleton class="h-24 w-full" />
 	{:else if deliveries.length === 0}
-		<p class="text-md text-muted-foreground">Nothing sent yet.</p>
+		<p class="text-md text-muted-foreground">No notifications sent.</p>
 	{/if}
 	<ul class="space-y-2.5 text-md">
 		{#each deliveries as d (d.id)}

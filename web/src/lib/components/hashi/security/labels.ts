@@ -2,27 +2,27 @@
 const sources: Record<string, string> = {
 	l7_rate: 'Request limit',
 	l7_waf: 'WAF',
-	l7_errors: 'Error answers',
-	l7_challenge_failed: 'Ignored challenge',
+	l7_errors: 'Error responses',
+	l7_challenge_failed: 'Failed challenge',
 	l4_meter: 'Kernel meter',
-	manual: 'By hand'
+	manual: 'Manual'
 };
 
 export const sourceLabel = (s: string) => sources[s] ?? (s || '—');
 
 const events: Record<string, string> = {
 	challenge_entered: 'Challenged',
-	challenge_solved: 'Solved the challenge',
-	challenge_skipped_allowed: 'Not challenged: allowed address',
+	challenge_solved: 'Challenge solved',
+	challenge_skipped_allowed: 'Challenge skipped (allowlisted)',
 	ban_created: 'Banned',
-	ban_applied: 'Ban reached a firewall host',
-	ban_apply_failed: 'Ban could not be applied on a host',
-	ban_removed_host: 'Ban taken off a firewall host',
-	ban_expired: 'Ban ended',
-	challenge_expired: 'Challenge ended',
-	ban_skipped_allowed: 'Not banned: allowed address',
-	waf_match: 'Refused by the WAF',
-	dynamic_removed: 'Removed by hand',
+	ban_applied: 'Ban applied',
+	ban_apply_failed: 'Ban apply failed',
+	ban_removed_host: 'Ban removed',
+	ban_expired: 'Ban expired',
+	challenge_expired: 'Challenge expired',
+	ban_skipped_allowed: 'Ban skipped (allowlisted)',
+	waf_match: 'WAF blocked',
+	dynamic_removed: 'Manually removed',
 	counters_edited: 'Counters edited',
 	counters_reset: 'Counters reset'
 };

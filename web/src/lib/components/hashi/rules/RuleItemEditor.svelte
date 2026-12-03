@@ -43,7 +43,7 @@
 				id="pp"
 				class="font-mono"
 				disabled={match === 'any'}
-				placeholder={match === 'any' ? 'every path' : '/admin'}
+				placeholder={match === 'any' ? 'Any path' : '/admin'}
 				bind:value={rule.pattern}
 			/>
 		</div>
@@ -88,7 +88,7 @@
 				<Label for="gr">Allowed groups</Label>
 				<Input
 					id="gr"
-					placeholder="Anyone who signs in"
+					placeholder="Any authenticated user"
 					value={rule.groups.join(', ')}
 					oninput={(e) =>
 						(rule.groups = e.currentTarget.value

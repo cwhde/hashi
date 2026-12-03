@@ -72,7 +72,7 @@
 			{rows.length} records · {counts.import ?? 0} to import · {counts.prune ?? 0} to remove
 		</p>
 		<Button variant="outline" size="sm" onclick={importAll} disabled={importable.length === 0}
-			>Import all shown ({importable.length})</Button
+			>Import shown ({importable.length})</Button
 		>
 	</div>
 	<ul class="divide-y" aria-label="Import decisions">
@@ -140,7 +140,7 @@
 			</li>
 		{:else}
 			<li class="px-4 py-6 text-center text-md text-muted-foreground">
-				{rows.length === 0 ? 'The zone has no records yet.' : 'No record matches the filter.'}
+				{rows.length === 0 ? 'No records' : 'No matching records'}
 			</li>
 		{/each}
 	</ul>

@@ -41,7 +41,7 @@
 		{/if}
 		{#if hosts.length > 1}
 			<div class="space-y-1.5">
-				<Label for="sx-entry">Public traffic enters through</Label>
+				<Label for="sx-entry">Entry host</Label>
 				<Choice
 					id="sx-entry"
 					bind:value={entryHost}

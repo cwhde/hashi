@@ -134,9 +134,9 @@
 			const shown = d.before
 				.slice(0, 20)
 				.map((p) => `${p.address} (ban ${p.ban}, challenge ${p.challenge})`);
-			const more = d.before.length > 20 ? `, and ${d.before.length - 20} more` : '';
+			const more = d.before.length > 20 ? `, +${d.before.length - 20} more` : '';
 			const word = d.count === 1 ? 'address' : 'addresses';
-			return `${d.count ?? 0} ${word} set to 0. Before: ${shown.join(', ') || 'all were 0'}${more}`;
+			return `Reset ${d.count ?? 0} ${word} (prev: ${shown.join(', ') || 'all 0'}${more})`;
 		}
 		return '';
 	}
@@ -160,7 +160,7 @@
 	<Tabs.List class="mb-4"
 		><Tabs.Trigger value="audit">Audit log</Tabs.Trigger><Tabs.Trigger value="jobs"
 			>Jobs</Tabs.Trigger
-		><Tabs.Trigger value="alerts">Alerts sent</Tabs.Trigger><Tabs.Trigger value="log"
+		><Tabs.Trigger value="alerts">Alerts</Tabs.Trigger><Tabs.Trigger value="log"
 			>Live log</Tabs.Trigger
 		></Tabs.List
 	>
@@ -181,23 +181,23 @@
 					/>
 				</div>
 				{#if only}<p data-state class="mt-2 text-sm text-muted-foreground">
-						Only entries for <Mono>{only}</Mono>.
+						Filtered by <Mono>{only}</Mono>
 						<a href="/activity" class="text-foreground underline underline-offset-2">Show all</a>
 					</p>{/if}
 			</div>
 			{#if auditError}{@render error(auditError)}
 			{:else if !events}{@render loading()}
 			{:else if events.length === 0}
-				<p class="p-4 text-md text-muted-foreground">Nothing recorded yet.</p>
+				<p class="p-4 text-md text-muted-foreground">No audit entries</p>
 			{:else if shown.length === 0}
 				<p class="p-4 text-md text-muted-foreground">
-					{cursor ? 'No match · older entries not loaded' : 'No match'}
+					{cursor ? 'No matches in loaded entries' : 'No match'}
 				</p>
 			{:else}
 				<Table.Root
 					><Table.Header
 						><Table.Row
-							><Table.Head class="w-28 pl-4">Time</Table.Head><Table.Head>What</Table.Head
+							><Table.Head class="w-28 pl-4">Time</Table.Head><Table.Head>Action</Table.Head
 							><Table.Head class="hidden md:table-cell">Actor</Table.Head><Table.Head
 								class="hidden lg:table-cell">Target</Table.Head
 							><Table.Head class="hidden md:table-cell">IP</Table.Head><Table.Head
@@ -226,9 +226,7 @@
 			{/if}
 			{#if events?.length && cursor}
 				<div class="border-t p-3 text-center">
-					<Button variant="ghost" size="sm" onclick={() => loadAudit(true)}
-						>Load older entries</Button
-					>
+					<Button variant="ghost" size="sm" onclick={() => loadAudit(true)}>Load more</Button>
 				</div>
 			{/if}
 		</div>
@@ -264,8 +262,7 @@
 												class="truncate text-muted-foreground"
 												>{j.last_run.error || j.last_run.summary}</span
 											>
-										</div>{:else}<span class="text-muted-foreground">waiting for first run</span
-										>{/if}</Table.Cell
+										</div>{:else}<span class="text-muted-foreground">Pending</span>{/if}</Table.Cell
 								></Table.Row
 							>{/each}</Table.Body
 					>
@@ -280,7 +277,7 @@
 				>{/snippet}
 			{#if logError}{@render error(logError)}{/if}
 			{#if lines.length === 0 && !logError}
-				<p class="p-4 text-md text-muted-foreground">No log lines since Hashi started.</p>
+				<p class="p-4 text-md text-muted-foreground">No log entries</p>
 			{:else}
 				<ol class="max-h-[60vh] overflow-auto p-3 font-mono text-sm leading-6">
 					{#each lines as l (l.seq)}<li class="whitespace-nowrap">

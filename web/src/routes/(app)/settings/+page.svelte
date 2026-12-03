@@ -23,7 +23,7 @@
 		{ id: 'security', label: 'Security', view: SecuritySettings },
 		{ id: 'edge', label: 'Edge protection', view: EdgeProtection },
 		{ id: 'traefik', label: 'Services and Traefik', view: TraefikSettings },
-		{ id: 'dns', label: 'DNS and agent names', view: AgentDns },
+		{ id: 'dns', label: 'DNS & agents', view: AgentDns },
 		{ id: 'firewall', label: 'Firewall', view: FirewallSettings },
 		{ id: 'pulse', label: 'Pulse', view: PulseSettings },
 		{ id: 'monitoring', label: 'Monitoring and notifications', view: MonitoringSettings },

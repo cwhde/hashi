@@ -98,7 +98,7 @@
 								class="col-start-1 row-start-1 flex items-center justify-end text-warn-text {failed ===
 								kind
 									? ''
-									: 'invisible'}">Could not copy</span
+									: 'invisible'}">Copy failed</span
 							>
 						</span>
 					</button>

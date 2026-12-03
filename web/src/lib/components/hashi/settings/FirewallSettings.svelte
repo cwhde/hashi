@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
 	import Choice from '#lib/components/hashi/Choice.svelte';
-	import HelpTip from '#lib/components/hashi/HelpTip.svelte';
 	import { Label } from '#lib/components/ui/label/index.ts';
 	// Settings → Firewall (09 §2): what a new host starts with, and MSS clamping on every host.
 	import { onMount } from 'svelte';
@@ -42,29 +41,22 @@
 {:else if f}
 	<Panel title="New firewall hosts">
 		<div class="space-y-1.5">
-			<span class="flex items-center gap-1"
-				><Label for="fw-nb-default">When Hashi finds NetBird on a new host</Label><HelpTip
-					topic="the NetBird default"><p>New hosts only.</p></HelpTip
-				></span
-			>
+			<Label for="fw-nb-default">Default NetBird mode</Label>
 			<Choice
 				id="fw-nb-default"
 				value={f.netbird_mode}
 				onchange={(v) => (f!.netbird_mode = v as F['netbird_mode'])}
 				options={[
-					{ value: 'peer', label: 'The host is a NetBird peer' },
-					{ value: 'routing', label: 'The host also routes NetBird traffic to its networks' },
-					{ value: 'disabled', label: "Don't use NetBird on it" }
+					{ value: 'peer', label: 'Peer' },
+					{ value: 'routing', label: 'Routing peer' },
+					{ value: 'disabled', label: 'Disabled' }
 				]}
 			/>
 		</div>
 	</Panel>
-	<Panel title="Packet size">
+	<Panel title="TCP">
 		<div class="flex items-center justify-between gap-3">
-			<Label for="fw-mss">Fit TCP packets to narrow networks</Label><Switch
-				id="fw-mss"
-				bind:checked={f.mss_clamp}
-			/>
+			<Label for="fw-mss">TCP MSS clamping</Label><Switch id="fw-mss" bind:checked={f.mss_clamp} />
 		</div>
 	</Panel>
 	<SaveBar {saver} dirty={draft.dirty} onsave={save} />

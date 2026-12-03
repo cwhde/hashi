@@ -143,9 +143,7 @@
 
 	<div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
 		<Panel flush title="Rules">
-			{#if entries.length === 0}<p class="px-4 py-3 text-md text-muted-foreground">
-					No rules yet.
-				</p>{/if}
+			{#if entries.length === 0}<p class="px-4 py-3 text-md text-muted-foreground">No rules</p>{/if}
 			<RuleEntryList
 				bind:entries
 				{sets}
@@ -160,14 +158,14 @@
 							<a href={u.href} class="font-medium hover:underline">{u.label}</a>
 						</li>{/each}
 				</ul>
-			{:else if rs.kind === 'global'}<p class="text-md">Every service</p>
+			{:else if rs.kind === 'global'}<p class="text-md">All services</p>
 			{:else}<p class="text-md text-muted-foreground">Unused</p>{/if}
 			{#if rs.kind === 'user'}<Button
 					variant="ghost"
 					size="sm"
 					class="mt-2 -ml-2 text-bad-text"
 					disabled={rs.used_by.length > 0}
-					title={rs.used_by.length ? 'Detach it everywhere first' : undefined}
+					title={rs.used_by.length ? 'Detach from all services first' : undefined}
 					onclick={() => (confirming = true)}>Delete rule set</Button
 				>{/if}
 		</Panel>
@@ -193,11 +191,11 @@
 
 <Sheet.Root bind:open={attach}>
 	<Sheet.Content class="w-full sm:max-w-md">
-		<Sheet.Header><Sheet.Title>Attach a rule set</Sheet.Title></Sheet.Header>
+		<Sheet.Header><Sheet.Title>Attach rule set</Sheet.Title></Sheet.Header>
 		<div class="px-4 pb-4">
 			<Select.Root type="single" bind:value={attachId}>
 				<Select.Trigger class="w-full"
-					>{attachable.find((s) => s.id === attachId)?.slug ?? 'Choose a rule set'}</Select.Trigger
+					>{attachable.find((s) => s.id === attachId)?.slug ?? 'Select rule set'}</Select.Trigger
 				>
 				<Select.Content>
 					{#each attachable as s (s.id)}<Select.Item value={s.id}>{s.slug}</Select.Item>{/each}

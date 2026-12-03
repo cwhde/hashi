@@ -101,7 +101,7 @@
 				if (r.error) throw r.error;
 				return r.data;
 			},
-			address ? `${address} is the main address now.` : 'The agent chooses its main address again.'
+			address ? `Pinned to ${address}.` : 'Main address set to automatic.'
 		);
 	const health = { fresh: 'up', stale: 'degraded', revoked: 'down', waiting: 'unknown' } as const;
 	// The pinned address went away: the agent chose another until it comes back.
@@ -119,7 +119,7 @@
 >
 {#if error}<p role="alert" class="mb-4 text-md text-bad-text">{error}</p>{/if}
 {#if missing}
-	<p class="text-md text-muted-foreground">No such agent.</p>
+	<p class="text-md text-muted-foreground">Agent not found.</p>
 {:else if !agent}
 	<Skeleton class="h-10 w-64" /><Skeleton class="mt-4 h-64 rounded-2xl" />
 {:else}
@@ -135,7 +135,7 @@
 					agent.last_seen_at && `seen ${dateTime(agent.last_seen_at)}`
 				]
 					.filter(Boolean)
-					.join(' · ') || 'No heartbeat yet'}
+					.join(' · ') || 'No heartbeat'}
 			</p>
 		</div>
 		<Button variant="outline" size="sm" href="/connections">Token and install</Button>
@@ -146,7 +146,7 @@
 		{#snippet left()}{#if agent}
 				<Panel title="Main address">
 					{#if agent.addresses.length === 0}
-						<p class="text-md text-muted-foreground">No address reported yet.</p>
+						<p class="text-md text-muted-foreground">No addresses reported.</p>
 					{:else}
 						<RadioGroup.Root
 							value={main}
@@ -160,7 +160,7 @@
 						>
 							<label class="flex items-center gap-3">
 								<RadioGroup.Item value="" />
-								<span>Let the agent choose</span>
+								<span>Automatic</span>
 								{#if !agent.pinned_ip}<Mono class="text-muted-foreground">{agent.selected_ip}</Mono
 									>{/if}
 							</label>
@@ -174,9 +174,9 @@
 							{/each}
 						</RadioGroup.Root>
 						{#if pinGone}<p class="mt-3 text-sm text-warn-text">
-								The agent no longer reports <Mono>{agent.pinned_ip}</Mono>, so it uses <Mono
+								Pinned IP <Mono>{agent.pinned_ip}</Mono> unavailable; using <Mono
 									>{agent.selected_ip}</Mono
-								> until it does.
+								>.
 							</p>{/if}
 					{/if}
 					<dl class="mt-4 grid grid-cols-[9rem_minmax(0,1fr)] gap-y-1.5 text-md">
@@ -186,13 +186,13 @@
 								<Tag>self-reported</Tag>{/if}
 						</dd>
 						{#if agent.reach_port}
-							<dt class="text-muted-foreground">From Hashi</dt>
+							<dt class="text-muted-foreground">Reachability</dt>
 							<dd>
 								{agent.reachable === true
-									? `port ${agent.reach_port} answers`
+									? `Port ${agent.reach_port} reachable`
 									: agent.reachable === false
-										? `port ${agent.reach_port} does not answer`
-										: 'not checked yet'}
+										? `Port ${agent.reach_port} unreachable`
+										: 'Not checked'}
 							</dd>
 						{/if}
 					</dl>
@@ -216,7 +216,7 @@
 							{/each}
 						</ul>
 					{:else}
-						<p class="text-md text-muted-foreground">Nothing follows this agent yet.</p>
+						<p class="text-md text-muted-foreground">Not in use.</p>
 					{/if}
 				</Panel>
 			{/if}{/snippet}
@@ -227,9 +227,9 @@
 							<Label for="pa-name">Name</Label><Input id="pa-name" bind:value={form.name} />
 						</div>
 						<label class="flex items-center justify-between gap-3">
-							<span>Give it an internal DNS name</span><Switch
+							<span>Internal DNS</span><Switch
 								bind:checked={form.dns_enabled}
-								aria-label="Give it an internal DNS name"
+								aria-label="Internal DNS"
 							/>
 						</label>
 						{#if form.dns_enabled}
@@ -237,12 +237,12 @@
 								<Label for="pa-dns">DNS name</Label><Input
 									id="pa-dns"
 									bind:value={form.dns_name}
-									placeholder="Uses the agent's name"
+									placeholder="Default: agent name"
 								/>
 							</div>
 						{/if}
 						<div class="space-y-1.5">
-							<Label for="pa-reach">Port to test from Hashi</Label><Input
+							<Label for="pa-reach">Reachability port</Label><Input
 								id="pa-reach"
 								inputmode="numeric"
 								value={form.reach_port || ''}
@@ -252,9 +252,9 @@
 							/>
 						</div>
 						<label class="flex items-center justify-between gap-3">
-							<span>Trust its own report of its public address</span><Switch
+							<span>Use agent-reported IP</span><Switch
 								bind:checked={form.trust_reported_ip}
-								aria-label="Trust its own report of its public address"
+								aria-label="Use agent-reported IP"
 							/>
 						</label>
 						{#if form.trust_reported_ip}<p class="text-xs text-warn-text">

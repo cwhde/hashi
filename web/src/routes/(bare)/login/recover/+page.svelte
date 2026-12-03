@@ -20,7 +20,7 @@
 		history.replaceState(null, '', location.pathname); // drop the token from the address bar
 		if (!token) {
 			phase = 'failed';
-			failed = 'No recovery token: run `hashi admin recover` again';
+			failed = 'Missing recovery token. Run hashi admin recover again.';
 			return;
 		}
 		const res = await api.POST('/api/auth/recover', { body: { token } });
@@ -68,7 +68,7 @@
 	<div class="w-full max-w-sm rounded-3xl border bg-card p-7">
 		<h1 class="text-title font-semibold">Register a new passkey</h1>
 		{#if phase === 'opening'}
-			<p class="mt-2 text-md text-muted-foreground">Checking the recovery link…</p>
+			<p class="mt-2 text-md text-muted-foreground">Verifying recovery link…</p>
 		{:else if phase === 'ready'}
 			<div class="mt-5 space-y-1.5">
 				<Label for="pk-name">Passkey name</Label>
@@ -78,9 +78,9 @@
 				><Fingerprint />{busy ? 'Waiting for passkey…' : 'Create passkey'}</Button
 			>
 		{:else if phase === 'done'}
-			<p class="mt-2 text-md">The new passkey is saved.</p>
+			<p class="mt-2 text-md">Passkey registered.</p>
 			<Button class="mt-5 h-10 w-full" onclick={() => goto('/login', { replace: true })}
-				>Go to sign-in</Button
+				>Back to sign in</Button
 			>
 		{/if}
 		{#if failed}

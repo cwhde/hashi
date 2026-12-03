@@ -74,7 +74,7 @@
 		input.value = '';
 		if (!f) return;
 		if (f.size > 1024 * 1024) {
-			error = 'At most 1 MB';
+			error = 'Max size: 1 MB';
 			return;
 		}
 		const r = new FileReader();
@@ -88,10 +88,10 @@
 			: app.mode === 'upload'
 				? 'Uploaded'
 				: app.icon
-					? `Found on the app: ${app.found}`
+					? `Detected: ${app.found}`
 					: app.checked_at
-						? 'None found on the app'
-						: 'Not looked for yet'
+						? 'No icon detected'
+						: 'Not checked'
 	);
 </script>
 
@@ -106,7 +106,7 @@
 <Dialog.Root bind:open={() => open, start}>
 	<Dialog.Content class="sm:max-w-2xl">
 		<Dialog.Header>
-			<Dialog.Title>Icon of {app.name}</Dialog.Title>
+			<Dialog.Title>{app.name} icon</Dialog.Title>
 		</Dialog.Header>
 		<div class="flex items-center gap-3 text-md">
 			<AppIcon
@@ -118,9 +118,7 @@
 			/>
 			<span class="min-w-0 flex-1 truncate text-muted-foreground">{from}</span>
 			<Button variant="outline" size="sm" disabled={busy} onclick={() => choose({ mode: 'auto' })}
-				><RefreshCw />{app.mode === 'auto' && app.checked_at
-					? 'Look again'
-					: 'Find it on the app'}</Button
+				><RefreshCw />{app.mode === 'auto' && app.checked_at ? 'Rescan' : 'Auto-detect'}</Button
 			>
 			<FileButton
 				accept="image/png,image/webp,image/svg+xml,image/x-icon,.ico"

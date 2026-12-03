@@ -24,7 +24,7 @@
 	const modes: Record<string, string> = {
 		read_only: 'Read-only',
 		active: 'Active',
-		disabled: 'Disabled: not contacted'
+		disabled: 'Disabled'
 	};
 	const blank = () => ({
 		name: '',
@@ -119,7 +119,7 @@
 				<Label for="ag-name">Name</Label><Input id="ag-name" bind:value={f.name} />
 			</div>
 			<div class="space-y-1.5">
-				<Label for="ag-kind">Reached through</Label>
+				<Label for="ag-kind">Target</Label>
 				<Select.Root type="single" bind:value={f.target}>
 					<Select.Trigger id="ag-kind" class="w-full"
 						>{f.target === 'agent' ? 'Pulse agent' : 'Address set'}</Select.Trigger
@@ -133,7 +133,7 @@
 					<Select.Root type="single" bind:value={f.target_agent_id}>
 						<Select.Trigger aria-label="Pulse agent" class="w-full"
 							>{pulseAgents.list.find((a) => a.id === f.target_agent_id)?.name ??
-								'Choose an agent'}</Select.Trigger
+								'Select agent'}</Select.Trigger
 						>
 						<Select.Content>
 							{#each pulseAgents.list as a (a.id)}<Select.Item value={a.id}>{a.name}</Select.Item
@@ -143,7 +143,7 @@
 				{:else}
 					<Select.Root type="single" bind:value={f.target_set_id}>
 						<Select.Trigger aria-label="Address set" class="w-full"
-							>{targetNames.setName(f.target_set_id) ?? 'Choose a set'}</Select.Trigger
+							>{targetNames.setName(f.target_set_id) ?? 'Select address set'}</Select.Trigger
 						>
 						<Select.Content>
 							{#each targetNames.sets as s (s.id)}<Select.Item value={s.id}>{s.name}</Select.Item
@@ -177,21 +177,21 @@
 					<Label for="ag-fp">Certificate fingerprint (SHA-256)</Label><Input
 						id="ag-fp"
 						class="font-mono"
-						placeholder="For a self-signed certificate"
+						placeholder="Optional SHA-256 hex"
 						bind:value={f.tls_fingerprint}
 					/>
 				</div>
 				{#if !f.tls_fingerprint.trim()}<div class="space-y-1.5">
-						<Label for="ag-host">Name on its certificate</Label><Input
+						<Label for="ag-host">TLS server name</Label><Input
 							id="ag-host"
 							bind:value={f.server_name}
 							placeholder="ns.example.com"
 						/>
 					</div>
 					<label class="flex items-center justify-between gap-3 text-md">
-						<span>Check the certificate</span><Switch
+						<span>Verify TLS certificate</span><Switch
 							bind:checked={f.tls_verify}
-							aria-label="Check the certificate"
+							aria-label="Verify TLS certificate"
 						/>
 					</label>{/if}
 			{/if}
@@ -222,9 +222,9 @@
 				</Select.Root>
 			</div>
 			<label class="flex items-center justify-between gap-3 text-md">
-				<span>Save even if it does not answer yet</span><Switch
+				<span>Save if unreachable</span><Switch
 					bind:checked={f.save_inactive}
-					aria-label="Save even if it does not answer yet"
+					aria-label="Save if unreachable"
 				/>
 			</label>
 			{#if formError}<p role="alert" class="text-md text-bad-text">{formError}</p>{/if}

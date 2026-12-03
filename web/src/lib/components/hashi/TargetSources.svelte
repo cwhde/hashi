@@ -24,13 +24,13 @@
 		{#each sources as s, i (i)}
 			<li class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
 				<span>{s.source}:</span>
-				<Mono>{s.addresses.join(', ') || 'no address yet'}</Mono>
+				<Mono>{s.addresses.join(', ') || 'No address'}</Mono>
 				{#if s.agent}
 					{#if s.agent.status === 'stale'}<Tag tone="warn">stale</Tag>{/if}
 					{#if s.agent.last_seen_at}<span>seen {dateTime(s.agent.last_seen_at)}</span>{/if}
 					{#if s.agent.public_ip}<span>public <Mono>{s.agent.public_ip}</Mono></span>{/if}
-					{#if s.agent.reachable === true}<Tag tone="ok">reachable from Hashi</Tag>
-					{:else if s.agent.reachable === false}<Tag tone="warn">not reachable from Hashi</Tag>{/if}
+					{#if s.agent.reachable === true}<Tag tone="ok">Reachable</Tag>
+					{:else if s.agent.reachable === false}<Tag tone="warn">Unreachable</Tag>{/if}
 				{/if}
 			</li>
 		{/each}

@@ -39,7 +39,7 @@ export const pageTabs: { page: string; href: string; tabs: { value: string; labe
 			tabs: [
 				{ value: 'import', label: 'Import' },
 				{ value: 'adguard', label: 'AdGuard rewrites' },
-				{ value: 'agents', label: 'Internal agent names' }
+				{ value: 'agents', label: 'Agent DNS' }
 			]
 		},
 		{
@@ -55,7 +55,7 @@ export const pageTabs: { page: string; href: string; tabs: { value: string; labe
 			href: '/activity',
 			tabs: [
 				{ value: 'jobs', label: 'Jobs' },
-				{ value: 'alerts', label: 'Alerts sent' },
+				{ value: 'alerts', label: 'Alerts' },
 				{ value: 'log', label: 'Live log' }
 			]
 		}
@@ -70,7 +70,7 @@ export const settingCategories: Record<string, string> = {
 	security: 'Security',
 	edge: 'Edge protection',
 	traefik: 'Services and Traefik',
-	dns: 'DNS and agent names',
+	dns: 'DNS & agents',
 	firewall: 'Firewall',
 	pulse: 'Pulse',
 	monitoring: 'Monitoring and notifications',
@@ -91,7 +91,7 @@ export const settings: SettingEntry[] = [
 	{ label: 'Admin domain', category: 'general', component: general, words: 'hostname address' },
 	{ label: 'Internal Hashi URL', category: 'general', component: general },
 	{
-		label: 'Reconcile every (minutes)',
+		label: 'Reconcile interval (minutes)',
 		category: 'general',
 		component: general,
 		words: 'sync interval'
@@ -105,14 +105,19 @@ export const settings: SettingEntry[] = [
 	{ label: 'Passkeys', category: 'security', component: security, words: 'webauthn sign-in' },
 	{ label: 'Active sessions', category: 'security', component: security, words: 'sign out' },
 	{
-		label: 'Sign out after inactivity (minutes)',
+		label: 'Idle timeout (minutes)',
 		category: 'security',
 		component: security,
-		words: 'idle timeout session'
+		words: 'idle timeout session sign out inactivity'
 	},
-	{ label: 'Recovery links work from', category: 'security', component: security },
 	{
-		label: 'Believe forwarded addresses from',
+		label: 'Allowed recovery CIDRs',
+		category: 'security',
+		component: security,
+		words: 'recovery links'
+	},
+	{
+		label: 'Trusted proxy CIDRs',
 		category: 'security',
 		component: security,
 		words: 'trusted proxies x-forwarded-for'
@@ -129,99 +134,105 @@ export const settings: SettingEntry[] = [
 		component: engine,
 		words: 'rate abuse engine challenge'
 	},
-	{ label: 'Error answers', category: 'edge', component: engine, words: '4xx scanners trigger' },
-	{ label: 'Web firewall matches', category: 'edge', component: engine, words: 'waf' },
-	{ label: 'Challenge expires after', category: 'edge', component: engine },
-	{ label: 'Attempts before a ban', category: 'edge', component: engine, words: 'max failed' },
-	{ label: 'CAPTCHA pass lasts', category: 'edge', component: engine, words: 'clearance' },
+	{ label: 'Error responses', category: 'edge', component: engine, words: '4xx scanners trigger' },
+	{ label: 'WAF matches', category: 'edge', component: engine, words: 'waf web firewall' },
+	{ label: 'Challenge expiry', category: 'edge', component: engine },
+	{ label: 'Max failed attempts', category: 'edge', component: engine, words: 'max failed ban' },
+	{ label: 'CAPTCHA clearance', category: 'edge', component: engine, words: 'clearance pass' },
 	{
-		label: 'Forget one offence after',
+		label: 'Counter decay',
 		category: 'edge',
 		component: engine,
-		words: 'decay counters'
+		words: 'decay counters offence'
 	},
-	{ label: 'Default web firewall', category: 'edge', component: engine, words: 'waf mode' },
+	{
+		label: 'Default WAF mode',
+		category: 'edge',
+		component: engine,
+		words: 'waf mode web firewall'
+	},
 	{
 		label: 'Connection limits',
 		category: 'edge',
 		component: engine,
 		words: 'meters tcp new connections per minute open'
 	},
-	{ label: 'Blocklists refresh every', category: 'edge', component: engine, words: 'feeds' },
-	{ label: 'Ban length', category: 'edge', component: engine, words: 'bans grow' },
-	{ label: 'Challenge visitors with a CAPTCHA', category: 'edge', component: cap, words: 'cap' },
-	{ label: 'Challenge page', category: 'edge', component: cap, words: 'cap captcha' },
+	{ label: 'Blocklist refresh', category: 'edge', component: engine, words: 'feeds' },
+	{ label: 'Ban escalation', category: 'edge', component: engine, words: 'bans grow length' },
+	{ label: 'Enable CAPTCHA challenge', category: 'edge', component: cap, words: 'cap captcha' },
+	{ label: 'Challenge domain', category: 'edge', component: cap, words: 'cap captcha page' },
 	{ label: 'Cap dashboard service', category: 'edge', component: cap },
 	{ label: 'Site key', category: 'edge', component: cap, words: 'cap' },
 	{ label: 'Secret key', category: 'edge', component: cap, words: 'cap' },
 	{
-		label: 'Longest session (hours)',
+		label: 'Max session (hours)',
 		category: 'edge',
 		component: sessions,
 		words: 'edge sign-in sso'
 	},
 	{
-		label: 'Ends when unused for (hours)',
+		label: 'Idle timeout (hours)',
 		category: 'edge',
 		component: sessions,
 		words: 'edge sign-in idle'
 	},
 	{
-		label: 'Stay signed in after closing the browser',
+		label: 'Remember device',
 		category: 'edge',
 		component: sessions,
-		words: 'remember device edge sign-in'
+		words: 'remember device edge sign-in stay signed in'
 	},
 	{
-		label: 'Middlewares on every service',
+		label: 'Global middlewares',
 		category: 'traefik',
 		component: 'settings/TraefikSettings',
 		words: 'traefik default'
 	},
 	{
-		label: 'Create names for agents',
+		label: 'Enabled',
 		category: 'dns',
 		component: 'pulse/AgentDns',
-		words: 'agent dns'
+		words: 'agent dns create names'
 	},
 	{ label: 'Internal domain', category: 'dns', component: 'pulse/AgentDns', words: 'agent dns' },
 	{
-		label: 'Answer with',
+		label: 'IP source',
 		category: 'dns',
 		component: 'pulse/AgentDns',
-		words: 'agent dns address'
+		words: 'agent dns address answer'
 	},
 	{
-		label: "Remove a stale agent's name after (hours)",
+		label: 'Remove stale records after (hours)',
 		category: 'dns',
 		component: 'pulse/AgentDns',
-		words: 'agent dns'
+		words: 'agent dns stale'
 	},
 	{
-		label: 'When Hashi finds NetBird on a new host',
+		label: 'Default NetBird mode',
 		category: 'firewall',
-		component: 'settings/FirewallSettings'
+		component: 'settings/FirewallSettings',
+		words: 'netbird new host'
 	},
 	{
-		label: 'Fit TCP packets to narrow networks',
+		label: 'TCP MSS clamping',
 		category: 'firewall',
 		component: 'settings/FirewallSettings',
 		words: 'mss clamp packet size'
 	},
 	{
-		label: 'Heartbeat every (seconds)',
+		label: 'Heartbeat interval (seconds)',
 		category: 'pulse',
 		component: 'pulse/PulseSettings',
 		words: 'agent'
 	},
 	{
-		label: 'Stale after this many missed heartbeats',
+		label: 'Missed heartbeats before stale',
 		category: 'pulse',
 		component: 'pulse/PulseSettings',
-		words: 'agent'
+		words: 'agent stale'
 	},
 	{
-		label: 'Update agents automatically',
+		label: 'Auto-update agents',
 		category: 'pulse',
 		component: 'pulse/PulseSettings',
 		words: 'self-update'
@@ -233,48 +244,53 @@ export const settings: SettingEntry[] = [
 		words: 'status check'
 	},
 	{
-		label: 'Check every (seconds)',
+		label: 'Interval (seconds)',
 		category: 'monitoring',
 		component: 'settings/MonitoringSettings',
-		words: 'interval'
+		words: 'interval check'
 	},
 	{
-		label: 'Give up after (seconds)',
+		label: 'Timeout (seconds)',
 		category: 'monitoring',
 		component: 'settings/MonitoringSettings',
 		words: 'timeout'
 	},
 	{
-		label: 'Slow above (ms)',
+		label: 'Degraded threshold (ms)',
 		category: 'monitoring',
 		component: 'settings/MonitoringSettings',
-		words: 'degraded latency'
+		words: 'degraded latency slow'
 	},
 	{
-		label: 'Keep the up/down history for (days)',
+		label: 'History retention (days)',
 		category: 'monitoring',
 		component: 'settings/MonitoringSettings',
 		words: 'retention'
 	},
-	{ label: 'Where alerts go', category: 'monitoring', component: notify, words: 'notifications' },
-	{ label: 'Alert when', category: 'monitoring', component: notify, words: 'notifications' },
+	{ label: 'Alert routing', category: 'monitoring', component: notify, words: 'notifications' },
 	{
-		label: 'Send recovery messages',
+		label: 'Minimum severity',
 		category: 'monitoring',
 		component: notify,
-		words: 'notifications'
+		words: 'notifications alert'
 	},
 	{
-		label: 'Time between alerts for one check',
+		label: 'Recovery notifications',
+		category: 'monitoring',
+		component: notify,
+		words: 'notifications recovery'
+	},
+	{
+		label: 'Cooldown',
 		category: 'monitoring',
 		component: notify,
 		words: 'cooldown notifications'
 	},
 	{
-		label: 'Group alerts within',
+		label: 'Grouping window',
 		category: 'monitoring',
 		component: notify,
-		words: 'notifications'
+		words: 'notifications group alerts'
 	},
 	{
 		label: 'Providers',
@@ -282,16 +298,16 @@ export const settings: SettingEntry[] = [
 		component: notify,
 		words: 'telegram email smtp notifications'
 	},
-	{ label: 'Public app dashboard', category: 'public', component: 'settings/PublicPages' },
-	{ label: 'Public status page', category: 'public', component: 'settings/PublicPages' },
+	{ label: 'App dashboard', category: 'public', component: 'settings/PublicPages' },
+	{ label: 'Status page', category: 'public', component: 'settings/PublicPages' },
 	{
-		label: 'Visitors first see the apps sorted by',
+		label: 'Default sort',
 		category: 'public',
 		component: 'settings/PublicPages',
 		words: 'order sort dashboard'
 	},
 	{
-		label: 'New services show on the dashboard',
+		label: 'Show new services by default',
 		category: 'public',
 		component: 'settings/PublicPages'
 	},

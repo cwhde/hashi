@@ -116,7 +116,7 @@
 	title="Search Hashi"
 	description="Addresses, services, records, settings and pages"
 >
-	<Command.Input bind:value={query} placeholder="Address, service, domain, setting or page…" />
+	<Command.Input bind:value={query} placeholder="Search services, IPs, settings…" />
 	<Command.List class="max-h-[min(28rem,60vh)]">
 		{#each sections as sec (sec.heading)}
 			<Command.Group heading={sec.heading}>
@@ -136,9 +136,7 @@
 		{#if waiting}<p class="px-4 py-2 text-xs text-muted-foreground" role="status">
 				Searching…
 			</p>{/if}
-		{#if failed}<p class="px-4 py-2 text-xs text-bad-text" role="status">
-				Objects not searchable
-			</p>{/if}
+		{#if failed}<p class="px-4 py-2 text-xs text-bad-text" role="status">Search unavailable</p>{/if}
 		{#if nothing}<p class="px-4 py-6 text-center text-md text-muted-foreground">
 				Nothing matches <Mono>{q}</Mono>.
 			</p>{/if}

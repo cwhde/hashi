@@ -49,7 +49,7 @@
 		<div class="grid gap-4 md:grid-cols-2">
 			<div class="space-y-1.5">
 				<Label for="rd">Root domain</Label><Input id="rd" value={g.root_domain} disabled />
-				<p class="text-xs text-muted-foreground">Fixed: passkeys bind to it</p>
+				<p class="text-xs text-muted-foreground">Locked (bound to passkeys)</p>
 			</div>
 			<div class="space-y-1.5">
 				<Label for="ad">Admin domain</Label><Input id="ad" bind:value={g.admin_domain} />
@@ -62,7 +62,7 @@
 				/>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="si">Reconcile every (minutes)</Label><Input
+				<Label for="si">Reconcile interval (minutes)</Label><Input
 					id="si"
 					type="number"
 					min="1"
@@ -74,7 +74,7 @@
 			</div>
 		</div>
 	</Panel>
-	<Panel title="Times">
+	<Panel title="Time format">
 		<ToggleGroup.Root
 			type="single"
 			variant="outline"

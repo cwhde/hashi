@@ -85,7 +85,7 @@
 		</div>
 	</header>
 	{#if failed}
-		<p role="alert" class="mb-4 text-md text-warn-text">Could not refresh.</p>
+		<p role="alert" class="mb-4 text-md text-warn-text">Refresh failed</p>
 	{/if}
 	{#if !data && !failed}
 		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -93,9 +93,9 @@
 		</div>
 	{/if}
 	{#if data && total === 0}
-		<p class="text-md text-muted-foreground">No apps are listed here.</p>
+		<p class="text-md text-muted-foreground">No apps</p>
 	{:else if data && groups.length === 0}
-		<p class="text-md text-muted-foreground">No app matches “{query.trim()}”.</p>
+		<p class="text-md text-muted-foreground">No matches for “{query.trim()}”</p>
 	{/if}
 	{#each groups as g (g.name)}
 		<section class="mb-8">

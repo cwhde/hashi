@@ -152,7 +152,7 @@
 				<Search class="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
 				<Input
 					bind:value={q}
-					placeholder="Filter by name, or type an address"
+					placeholder="Filter by name or IP"
 					class="pl-8"
 					aria-label="Filter IP sets"
 				/>
@@ -169,7 +169,7 @@
 		{#if isAddress}
 			<div class="flex flex-wrap items-center gap-2 border-b bg-surface-2/40 px-4 py-2.5 text-md">
 				<span class="font-mono">{q.trim()}</span>
-				<a class="font-medium underline" href={addressHref(q.trim())}>Open the address page</a>
+				<a class="font-medium underline" href={addressHref(q.trim())}>View address</a>
 			</div>
 		{/if}
 		<Table.Root>
@@ -211,7 +211,7 @@
 							{#if used.length}
 								<span class="block truncate text-md">{used[0]?.name}</span>
 								{#if used.length > 1}<span class="text-xs text-muted-foreground"
-										>and {used.length - 1} more</span
+										>+{used.length - 1} more</span
 									>{/if}
 							{:else}<span class="text-muted-foreground">Not used</span>{/if}
 						</Table.Cell>
@@ -226,7 +226,7 @@
 				{:else}
 					<Table.Row>
 						<Table.Cell colspan={5} class="py-10 text-center text-md text-muted-foreground">
-							{#if isAddress}No set contains {q.trim()}.{:else}No set matches “{q}”.{/if}
+							{#if isAddress}Not in any set{:else}No matching sets{/if}
 						</Table.Cell>
 					</Table.Row>
 				{/each}

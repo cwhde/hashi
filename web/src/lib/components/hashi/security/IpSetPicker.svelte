@@ -28,11 +28,11 @@
 	</Popover.Trigger>
 	<Popover.Content class="w-[min(26rem,calc(100vw-2rem))] p-0" align="start">
 		<Command.Root>
-			<Command.Input placeholder="Find a set or an address" />
+			<Command.Input placeholder="Search sets or addresses" />
 			<Command.List>
-				<Command.Empty>No set matches.</Command.Empty>
+				<Command.Empty>No matching sets</Command.Empty>
 				{#each ['user', 'system', 'feed', 'dynamic'] as const as kind (kind)}
-					<Command.Group heading={kind === 'user' ? 'Your sets' : kindLabel[kind]}>
+					<Command.Group heading={kind === 'user' ? 'Custom' : kindLabel[kind]}>
 						{#each ipSets.filter((s) => s.kind === kind) as s (s.id)}
 							{@const blocked = addressOnly && !s.addressSet}
 							<Command.Item
@@ -49,9 +49,7 @@
 										>{s.slug}{#if s.locked}<Lock class="size-3 text-muted-foreground" />{/if}</span
 									>
 									<span class="block text-xs text-muted-foreground"
-										>{blocked
-											? 'Not an address set: has ranges or countries'
-											: size(s.v4, s.v6)}</span
+										>{blocked ? 'Contains ranges or GeoIP' : size(s.v4, s.v6)}</span
 									>
 								</span>
 								{#if s.status === 'partial'}<Tag tone="warn">partial</Tag>{/if}

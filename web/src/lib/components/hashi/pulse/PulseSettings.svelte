@@ -41,7 +41,7 @@
 		<div class="space-y-3 text-md">
 			<div class="grid gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5">
-					<Label for="ps-int">Heartbeat every (seconds)</Label><Input
+					<Label for="ps-int">Heartbeat interval (seconds)</Label><Input
 						id="ps-int"
 						type="number"
 						min="10"
@@ -49,7 +49,7 @@
 					/>
 				</div>
 				<div class="space-y-1.5">
-					<Label for="ps-stale">Stale after this many missed heartbeats</Label><Input
+					<Label for="ps-stale">Missed heartbeats before stale</Label><Input
 						id="ps-stale"
 						type="number"
 						min="2"
@@ -59,7 +59,7 @@
 			</div>
 			<label class="flex items-start gap-2">
 				<Switch bind:checked={v.auto_update} class="mt-0.5" />
-				<span>Update agents automatically</span>
+				<span>Auto-update agents</span>
 			</label>
 			<div class="flex items-center justify-end gap-3">
 				{#if notice}<span role="status" class="text-ok-text">{notice}</span>{/if}

@@ -76,7 +76,7 @@
 		const n = Number(t);
 		return /^\d+$/.test(t) && n >= 60 && n <= 86400
 			? ''
-			: 'Whole seconds from 60 to 86400, or empty for the zone default.';
+			: 'Enter 60–86400 seconds, or leave blank for default.';
 	});
 
 	function submit(e: SubmitEvent) {
@@ -157,7 +157,7 @@
 	</div>
 	{#if f.type === 'A' || f.type === 'AAAA'}
 		<div class="mt-3 max-w-sm space-y-1">
-			<Label for="rec-set" class="text-xs">Or follow an IP set</Label>
+			<Label for="rec-set" class="text-xs">IP set</Label>
 			<div class="flex gap-2">
 				<div class="min-w-0 flex-1">
 					<IpSetPicker bind:value={f.set} {sets} addressOnly id="rec-set" />
@@ -178,7 +178,7 @@
 				><Switch bind:checked={f.monitoring} />Monitor</label
 			>
 			<label class="flex items-center gap-2 pt-5 text-md"
-				><Switch bind:checked={f.dashboard} />Show on app dashboard</label
+				><Switch bind:checked={f.dashboard} />Show on dashboard</label
 			>
 		</div>
 	</MoreOptions>
@@ -196,7 +196,7 @@
 		<span class="flex-1"></span>
 		<Button type="button" variant="ghost" size="sm" onclick={onCancel}>Cancel</Button>
 		<Button type="submit" size="sm" disabled={busy || !!ttlError}
-			>{busy ? 'Saving…' : 'Save · creates a plan'}</Button
+			>{busy ? 'Saving…' : 'Save'}</Button
 		>
 	</div>
 </form>

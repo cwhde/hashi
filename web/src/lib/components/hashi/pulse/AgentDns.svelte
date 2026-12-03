@@ -55,9 +55,9 @@
 		else notice = 'Planned';
 	}
 	const modes = {
-		selected: "The agent's selected address",
-		private: 'Its first private address',
-		public: 'Its public address'
+		selected: 'Selected address',
+		private: 'First private address',
+		public: 'Public address'
 	};
 </script>
 
@@ -65,10 +65,7 @@
 	<Panel title="Internal agent DNS">
 		<div class="space-y-3 text-md">
 			<label class="flex items-center justify-between gap-3">
-				<span>Create names for agents</span><Switch
-					bind:checked={v.enabled}
-					aria-label="Create names for agents"
-				/>
+				<span>Enabled</span><Switch bind:checked={v.enabled} aria-label="Enabled" />
 			</label>
 			<div class="grid gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5">
@@ -78,7 +75,7 @@
 					/>
 				</div>
 				<div class="space-y-1.5">
-					<Label for="ad-mode">Answer with</Label>
+					<Label for="ad-mode">IP source</Label>
 					<Select.Root type="single" bind:value={v.ip_mode}>
 						<Select.Trigger id="ad-mode" class="w-full">{modes[v.ip_mode]}</Select.Trigger>
 						<Select.Content>
@@ -90,7 +87,7 @@
 				</div>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="ad-stale">Remove a stale agent's name after (hours)</Label><Input
+				<Label for="ad-stale">Remove stale records after (hours)</Label><Input
 					id="ad-stale"
 					inputmode="numeric"
 					value={v.remove_stale_after_hours || ''}
@@ -108,7 +105,7 @@
 				<Button size="sm" onclick={save} disabled={busy || !draft.dirty}>Save</Button>
 			</div>
 			{#if preview}
-				{#if preview.length === 0}<p class="text-muted-foreground">No agents yet.</p>{/if}
+				{#if preview.length === 0}<p class="text-muted-foreground">No agents</p>{/if}
 				<ul class="space-y-1">
 					{#each preview as p (p.agent_id)}
 						<li class="flex justify-between gap-3">

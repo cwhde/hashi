@@ -34,7 +34,7 @@
 			>
 				{#if on}<Check class="size-3.5" />{/if}{n}{#if on && selected.length > 1}<span
 						class="font-sans text-2xs text-muted-foreground">{selected.indexOf(n) + 1}</span
-					>{/if}{#if gone}<span class="font-sans text-2xs">(not in the file)</span>{/if}
+					>{/if}{#if gone}<span class="font-sans text-2xs">(missing)</span>{/if}
 			</button>
 		</li>
 	{/each}

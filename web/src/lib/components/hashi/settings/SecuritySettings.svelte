@@ -96,7 +96,7 @@
 				sec = await withReauth(() => api.PUT('/api/settings/security', { body }));
 				cidrs = sec.bootstrap_allowed_cidrs.join('\n');
 			},
-			'Saved. Sessions follow it from their next request.',
+			'Saved (applies on next request)',
 			secDraft
 		);
 
@@ -167,7 +167,7 @@
 							<span class="text-muted-foreground"
 								>· added {dateTime(pk.created_at)} · {pk.last_used_at
 									? `last used ${dateTime(pk.last_used_at)}`
-									: 'not used yet'}</span
+									: 'never used'}</span
 							></span
 						>
 						<Button
@@ -182,7 +182,7 @@
 							class="text-bad-text"
 							aria-label="Delete passkey {pk.name}"
 							disabled={passkeys.length === 1}
-							title={passkeys.length === 1 ? 'The last passkey cannot be deleted' : undefined}
+							title={passkeys.length === 1 ? 'Cannot delete last passkey' : undefined}
 							onclick={() => ((deleting = pk), (confirmOpen = true))}><Trash2 /></Button
 						>
 					{/if}
@@ -212,7 +212,7 @@
 							s.last_seen_at
 						)} · ends {time(s.absolute_expires_at)}</span
 					>
-					{#if s.current}<Tag tone="accent">this session</Tag>{:else}<Button
+					{#if s.current}<Tag tone="accent">Current</Tag>{:else}<Button
 							size="xs"
 							variant="ghost"
 							onclick={() => revoke(s.id)}>Sign out</Button
@@ -233,7 +233,7 @@
 	<ConfirmDelete
 		bind:open={confirmOpen}
 		title="Delete passkey “{deleting?.name}”?"
-		body="Its sessions end"
+		body="Active sessions for this passkey will be signed out."
 		verb="Delete passkey"
 		onconfirm={() => deleting && void removeKey(deleting)}
 	/>
@@ -244,7 +244,7 @@
 	<Panel title="Sign-in limits">
 		<div class="grid gap-4 md:grid-cols-2">
 			<div class="space-y-1.5">
-				<Label for="it">Sign out after inactivity (minutes)</Label>
+				<Label for="it">Idle timeout (minutes)</Label>
 				<Input
 					id="it"
 					type="number"
@@ -254,7 +254,7 @@
 				/>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="bn">Recovery links work from</Label>
+				<Label for="bn">Allowed recovery CIDRs</Label>
 				<Textarea
 					id="bn"
 					bind:value={cidrs}
@@ -268,7 +268,7 @@
 	</Panel>
 	<Panel title="Trusted proxies">
 		<Label for="tp" class="flex items-center gap-1.5"
-			>Believe forwarded addresses from<Fingerprint
+			>Trusted proxy CIDRs<Fingerprint
 				class="size-3.5 text-muted-foreground"
 				aria-label="Needs passkey"
 			/></Label

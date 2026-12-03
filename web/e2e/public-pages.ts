@@ -102,7 +102,7 @@ export async function publicPagesEditor(page: Page, base: string) {
 	await dragInto(m, start, group.getByText('Empty'), arrived);
 	await expect(inGroup).toHaveCount(1); // still held
 	await m.up();
-	await expect(page.getByText(`${name} moved to E2E group. Saved.`)).toBeVisible();
+	await expect(page.getByText(`${name} moved to E2E group · Saved`)).toBeVisible();
 	await expect.poll(async () => groupOf(await layout(page, base), key)).toBe('E2E group');
 	await page.waitForTimeout(300); // the row settles into its place
 	await page.screenshot({ path: 'test-results/13-12-editor.png' });
@@ -214,7 +214,7 @@ export async function publicPagesEditor(page: Page, base: string) {
 	// Phone: the outline only, the page behind a Preview button.
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.getByRole('button', { name: 'Preview' }).click();
-	await expect(page.getByRole('dialog').getByRole('radio', { name: 'Status page' })).toBeVisible();
+	await expect(page.getByRole('dialog').getByRole('radio', { name: 'Status' })).toBeVisible();
 	await page.keyboard.press('Escape');
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
 		true
@@ -256,19 +256,14 @@ export async function publicPagesSeen(
 	}
 	// The status page's ranges (bug 201): shortest first, in the address, the default leaves none.
 	await page.goto(`${statusURL}/?view=hour`);
-	await expect(page.getByRole('radio', { name: 'Last hour' })).toBeChecked();
-	await expect(page.getByRole('radio')).toHaveText([
-		'Last hour',
-		'Last day',
-		'Last month',
-		'90 days'
-	]);
-	await page.getByRole('radio', { name: 'Last day' }).click();
+	await expect(page.getByRole('radio', { name: '1h' })).toBeChecked();
+	await expect(page.getByRole('radio')).toHaveText(['1h', '24h', '30d', '90d']);
+	await page.getByRole('radio', { name: '24h' }).click();
 	await expect(page).toHaveURL(/\?view=day$/);
 	await page.screenshot({ path: 'test-results/201-status-day.png', fullPage: true });
-	await page.getByRole('radio', { name: 'Last month' }).click();
+	await page.getByRole('radio', { name: '30d' }).click();
 	await expect(page).toHaveURL(/\?view=month$/);
-	await page.getByRole('radio', { name: '90 days' }).click();
+	await page.getByRole('radio', { name: '90d' }).click();
 	await expect(page).toHaveURL(new RegExp(`${statusURL}/?$`));
 	// The service page's range is in the address: a shared link opens the same range, picking one updates it.
 	await page.goto(`${statusURL}/s/${slug}?range=7d`);

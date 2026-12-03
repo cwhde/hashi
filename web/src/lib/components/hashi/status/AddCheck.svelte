@@ -21,12 +21,12 @@
 			placeholder: 'http://192.0.2.10:8080/'
 		},
 		h2c: {
-			label: 'HTTP/2 without TLS',
+			label: 'HTTP/2 (h2c)',
 			hint: '',
 			placeholder: 'http://192.0.2.10:8080/'
 		},
 		tcp: {
-			label: 'TCP connect',
+			label: 'TCP',
 			hint: '',
 			placeholder: '192.0.2.10:22'
 		},
@@ -107,11 +107,14 @@
 			</div>
 			{#if type === 'udp' || type === 'dns'}
 				<div class="space-y-1.5">
-					<Label for="ck-probe">{type === 'udp' ? 'Payload to send' : 'Record type'}</Label>
+					<Label for="ck-probe">{type === 'udp' ? 'Payload' : 'Record type'}</Label>
 					<Input id="ck-probe" bind:value={probe} placeholder={type === 'dns' ? 'A' : ''} />
 				</div>
 				<div class="space-y-1.5">
-					<Label for="ck-expect">Expected answer</Label><Input id="ck-expect" bind:value={expect} />
+					<Label for="ck-expect">Expected response</Label><Input
+						id="ck-expect"
+						bind:value={expect}
+					/>
 				</div>
 			{/if}
 			{#if error}<p role="alert" class="text-md text-bad-text">{error}</p>{/if}

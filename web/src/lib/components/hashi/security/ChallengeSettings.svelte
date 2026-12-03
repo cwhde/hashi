@@ -101,19 +101,20 @@
 	<div class="min-w-0">
 		<Panel title="Cap challenge">
 			{#snippet help()}<HelpTip topic="the challenge"
-					><p>Too many requests: challenge. Ignored: ban.</p>
-					<p>Solving keeps the counters.</p>
-					<p>Never: signed-in users, allow list.</p></HelpTip
+					><p>
+						Excess requests trigger a challenge; ignored challenges escalate to a ban. Allowlisted
+						IPs and signed-in users are exempt.
+					</p></HelpTip
 				>{/snippet}
 			<div class="space-y-3">
 				<div class="flex items-center justify-between gap-3">
-					<Label for="cc-on">Challenge visitors with a CAPTCHA</Label><Switch
+					<Label for="cc-on">Enable CAPTCHA challenge</Label><Switch
 						id="cc-on"
 						bind:checked={form.enabled}
 					/>
 				</div>
 				<div class="space-y-1.5">
-					<Label for="cc-domain">Challenge page</Label>
+					<Label for="cc-domain">Challenge domain</Label>
 					<Input id="cc-domain" bind:value={form.challenge_domain} />
 				</div>
 				<div class="space-y-1.5">
@@ -136,7 +137,7 @@
 								variant="outline"
 								class="shrink-0"
 								disabled={busy}
-								onclick={createKey}>Create key in Cap</Button
+								onclick={createKey}>Create key</Button
 							>{/if}
 					</div>
 				</div>
@@ -146,14 +147,14 @@
 						id="cc-secret"
 						type="password"
 						bind:value={form.secret_key}
-						placeholder={info.has_secret ? 'Stored in the vault' : 'sk-…'}
+						placeholder={info.has_secret ? 'Stored' : 'sk-…'}
 						class="h-10"
 					/>
 				</div>
-				<MoreOptions label="Where Hashi and the edges reach Cap">
+				<MoreOptions label="Cap endpoint">
 					<div class="grid gap-3 sm:grid-cols-[1fr_6rem]">
 						<div class="space-y-1.5">
-							<Label for="cc-addr">Address for the edges</Label>
+							<Label for="cc-addr">Edge address</Label>
 							<Input id="cc-addr" bind:value={form.cap_address} class="font-mono" />
 						</div>
 						<div class="space-y-1.5">
@@ -161,7 +162,7 @@
 							<Input id="cc-port" type="number" bind:value={form.cap_port} />
 						</div>
 						<div class="space-y-1.5 sm:col-span-2">
-							<Label for="cc-verify">Address for Hashi</Label>
+							<Label for="cc-verify">Verify URL</Label>
 							<Input id="cc-verify" bind:value={form.verify_url} class="font-mono" />
 						</div>
 					</div>

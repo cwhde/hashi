@@ -104,7 +104,7 @@ func diff(desired []Desired, owned []db.AdguardRewritesOwned, remote []Rewrite, 
 		}
 		switch {
 		case foreign:
-			items = append(items, hsync.Item{Action: hsync.ActionConflict, Object: d.Domain, After: after, Risk: hsync.Low, Note: "not Hashi's, left alone"})
+			items = append(items, hsync.Item{Action: hsync.ActionConflict, Object: d.Domain, After: after, Risk: hsync.Low, Note: "Manual rewrite exists"})
 		case stale != nil && count[key{stale.Domain, stale.Answer}] > 0:
 			replaced[key{stale.Domain, stale.Answer}] = true
 			items = append(items, hsync.Item{Action: hsync.ActionUpdate, Object: d.Domain, Risk: hsync.Low,

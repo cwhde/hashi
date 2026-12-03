@@ -35,13 +35,13 @@
 
 <form class="space-y-3 text-md" onsubmit={submit}>
 	<div class="space-y-1.5">
-		<Label for="xa-src">Its address comes from</Label>
+		<Label for="xa-src">Address source</Label>
 		<Choice
 			id="xa-src"
 			bind:value={agent}
 			class="h-10"
 			options={[
-				{ value: '', label: 'What I type here' },
+				{ value: '', label: 'Manual' },
 				...pulseAgents.list.map((a) => ({ value: a.id, label: `Pulse agent ${a.name}` }))
 			]}
 		/>
@@ -64,7 +64,7 @@
 		<Input id="xa-sub" bind:value={subnets} class="h-10 font-mono" />
 	</div>
 	<p>
-		Router forwards to <Mono>{host.internal_traefik_ip || 'its Traefik'}</Mono>.
+		Forwards to <Mono>{host.internal_traefik_ip || 'Traefik'}</Mono>
 	</p>
 	<Button type="submit" size="sm" disabled={busy || !changed}>Save</Button>
 </form>

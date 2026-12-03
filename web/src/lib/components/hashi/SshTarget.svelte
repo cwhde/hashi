@@ -69,7 +69,7 @@
 
 <div class="space-y-1.5">
 	<div class="flex items-center gap-1">
-		<Label for="ssh-via-{id}">Hashi connects to</Label>
+		<Label for="ssh-via-{id}">SSH target</Label>
 		<HelpTip topic="where Hashi connects">
 			<p>Agent: its main address. IP set: its first address. Fallback: the SSH address.</p>
 		</HelpTip>
@@ -78,16 +78,16 @@
 		id="ssh-via-{id}"
 		bind:value={via}
 		options={[
-			{ value: '', label: 'Its SSH address' },
-			{ value: 'agent', label: 'A Pulse agent' },
-			{ value: 'set', label: 'The first address of an IP set' }
+			{ value: '', label: 'Host SSH address' },
+			{ value: 'agent', label: 'Pulse agent' },
+			{ value: 'set', label: 'IP set (first address)' }
 		]}
 	/>
 	{#if via === 'agent'}
 		<Select.Root type="single" bind:value={chosenAgent}>
 			<Select.Trigger aria-label="Pulse agent" class="w-full"
 				>{pulseAgents.list.find((a) => a.id === chosenAgent)?.name ??
-					'Choose an agent'}</Select.Trigger
+					'Select agent'}</Select.Trigger
 			>
 			<Select.Content>
 				{#each pulseAgents.list as a (a.id)}<Select.Item value={a.id}>{a.name}</Select.Item>{/each}
@@ -100,7 +100,7 @@
 	{#if error}
 		<p role="alert" class="text-bad-text">{error}</p>
 		<label class="flex items-center gap-2"
-			><Checkbox bind:checked={inactive} />Save even though it does not answer yet</label
+			><Checkbox bind:checked={inactive} />Save while unreachable</label
 		>
 	{/if}
 </div>

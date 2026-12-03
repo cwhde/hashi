@@ -105,7 +105,7 @@
 						review: false,
 						bad: p.status === 'failed'
 					}
-				: { text: `Nothing to renew for ${k.name}.`, review: false };
+				: { text: `${k.name}: no renewal needed`, review: false };
 		});
 
 	const base = (p: string) => p.split('/').pop() ?? p;
@@ -119,7 +119,7 @@
 		const v = k.distributions.filter(
 			(d) => d.state === 'verified' && d.fingerprint === k.fingerprint
 		).length;
-		return `served by ${v} of ${conns.length} host${conns.length === 1 ? '' : 's'}`;
+		return `${v}/${conns.length} hosts`;
 	};
 </script>
 
@@ -178,7 +178,7 @@
 								</div>
 								<dl class="grid grid-cols-2 gap-y-2 text-md">
 									<dt class="text-muted-foreground">Version</dt>
-									<dd>{c.installed_version || 'not installed yet'}</dd>
+									<dd>{c.installed_version || 'Not installed'}</dd>
 									<dt class="text-muted-foreground">Checked</dt>
 									<dd>{c.last_validated_at ? fmtTime(c.last_validated_at) : 'never'}</dd>
 									<dt class="text-muted-foreground">Host key</dt>
@@ -194,9 +194,7 @@
 								>
 							</div>
 							<div class="min-w-0">
-								<div class="mb-1.5 text-xs font-medium text-muted-foreground">
-									Files Hashi applied on {c.name}
-								</div>
+								<div class="mb-1.5 text-xs font-medium text-muted-foreground">Applied files</div>
 								{#if c.files.length}
 									<ul class="divide-y rounded-xl border" aria-label="Files on {c.name}">
 										{#each c.files as f (f.path)}
@@ -216,7 +214,7 @@
 									</ul>
 								{:else}
 									<p class="rounded-xl border p-3 text-md text-muted-foreground">
-										Nothing applied yet.
+										No applied files
 									</p>
 								{/if}
 							</div>
@@ -226,7 +224,7 @@
 			{:else}
 				<Panel>
 					<div class="flex items-center gap-3 text-md text-muted-foreground">
-						No Traefik host yet.<Button size="sm" variant="outline" href="/connections?add=traefik"
+						No Traefik hosts<Button size="sm" variant="outline" href="/connections?add=traefik"
 							>Add host</Button
 						>
 					</div>
@@ -261,13 +259,13 @@
 										>{left < 0 ? 'expired' : `${left} days left`}</Tag
 									>{:else}<Tag tone="warn">not issued</Tag>{/if}
 								<Button size="sm" variant="outline" onclick={() => renew(k)} disabled={!!busy}
-									>{busy === 'renew:' + k.id ? 'Renewing…' : 'Renew now'}</Button
+									>{busy === 'renew:' + k.id ? 'Renewing…' : 'Renew'}</Button
 								>
 							</li>
 						{/each}
 					</ul>
 				{:else}
-					<p class="px-4 py-3 text-md text-muted-foreground">No certificate yet.</p>
+					<p class="px-4 py-3 text-md text-muted-foreground">No certificates</p>
 				{/if}
 			</Panel>
 		</Tabs.Content>

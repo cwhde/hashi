@@ -39,7 +39,7 @@
 		await saver.run(async () => {
 			await theme.save(id);
 			a = { ...a!, theme: id };
-		}, 'Switched back');
+		}, 'Reset to built-in');
 	};
 	const solid = (on: boolean) => saver.run(() => theme.saveSolid(on), '');
 
@@ -104,7 +104,7 @@
 		onreset={useBuiltIn}
 		busy={saver.busy}
 	/>
-	<Panel title="Comfort">
+	<Panel title="Display">
 		<label class="flex items-center justify-between gap-3 text-md"
 			>Reduce transparency<Switch
 				checked={theme.solid}

@@ -109,11 +109,11 @@
 				type="number"
 				min="1"
 				bind:value={minutes}
-				placeholder={isChallenge ? 'default' : 'by counter'}
+				placeholder={isChallenge ? 'default' : 'auto'}
 			/>
 		</div>
 		<Button type="submit" disabled={busy || !address.trim()}
-			>{isChallenge ? 'Challenge now' : 'Ban now'}</Button
+			>{isChallenge ? 'Challenge' : 'Ban'}</Button
 		>
 	</form>
 	<Panel
@@ -132,14 +132,14 @@
 						></span
 					>
 					<span class="hidden md:block"
-						>{#if isChallenge}<span class="tnum">{r.failures} of {r.max_failures}</span><span
-								class="block text-xs text-muted-foreground">unsolved</span
+						>{#if isChallenge}<span class="tnum">{r.failures}/{r.max_failures}</span><span
+								class="block text-xs text-muted-foreground">failed</span
 							>{:else}<span class="tnum">ban {r.ban_count}</span><span
 								class="block text-xs text-muted-foreground">challenges {r.challenge_count}</span
 							>{/if}</span
 					>
 					<span class="hidden text-muted-foreground md:block"
-						>{r.until ? `until ${dateTime(r.until)}` : 'no end'}</span
+						>{r.until ? `until ${dateTime(r.until)}` : 'permanent'}</span
 					>
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger>
@@ -152,22 +152,19 @@
 								>{/snippet}
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="end">
-							{#if isChallenge}<DropdownMenu.Item onclick={() => banNow(r)}
-									>Ban now</DropdownMenu.Item
+							{#if isChallenge}<DropdownMenu.Item onclick={() => banNow(r)}>Ban</DropdownMenu.Item
 								><DropdownMenu.Item onclick={() => resetFailures(r)}
 									>Reset failures</DropdownMenu.Item
 								><DropdownMenu.Separator />{/if}
 							<DropdownMenu.Item class="text-bad-text" onclick={() => end(r)}
-								>{isChallenge ? 'End the challenge' : 'Lift the ban'}</DropdownMenu.Item
+								>{isChallenge ? 'End challenge' : 'Unban'}</DropdownMenu.Item
 							>
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
 				</li>
 			{:else}
 				{#if loaded}
-					<li class="px-4 py-8 text-center text-muted-foreground">
-						{'Nobody'}
-					</li>
+					<li class="px-4 py-8 text-center text-muted-foreground">No entries</li>
 				{:else}
 					<li class="px-4 py-3"><Skeleton class="h-16 w-full" /></li>
 				{/if}

@@ -133,9 +133,7 @@
 			<HostSettings {host} busy={!!busy} {save} />
 			{#if host.drop_other_inbound}
 				<div class="mt-5 max-w-[62ch] space-y-1.5">
-					<label for="fw-access" class="text-md font-medium"
-						>Addresses that may still reach this host</label
-					>
+					<label for="fw-access" class="text-md font-medium">Allowed inbound addresses</label>
 					<input
 						id="fw-access"
 						bind:value={access}
@@ -150,7 +148,7 @@
 			{/if}
 			{#if !host.ownership_confirmed}
 				<Button class="mt-3" variant="ghost" size="sm" onclick={startOver} disabled={!!busy}
-					>Start over with another address or login</Button
+					>Use different host</Button
 				>
 			{/if}
 		{:else}
@@ -161,7 +159,7 @@
 	</section>
 	{#if usable}
 		<section class="mt-8">
-			<h2 class="text-lg font-semibold">Hand over the host</h2>
+			<h2 class="text-lg font-semibold">Confirm ownership</h2>
 			{#if host.edge_mode === 'external_nat' || host.ownership_confirmed}
 				{#if step?.status === 'done'}<p class="mt-2 flex items-center gap-2 text-md">
 						<Check class="size-4 text-ok-text" />Confirmed.
@@ -170,7 +168,7 @@
 			{:else}
 				<label class="mt-2 flex max-w-[70ch] items-start gap-2.5 text-md">
 					<input type="checkbox" bind:checked={agreed} class="mt-0.5 accent-primary" />
-					<span>Hashi may manage its own firewall table on {host.name}.</span>
+					<span>Allow Hashi to manage the firewall on {host.name}</span>
 				</label>
 				<Button class="mt-3" onclick={confirm} disabled={!agreed || !!busy}>Confirm</Button>
 			{/if}
@@ -178,7 +176,7 @@
 	{/if}
 	{#if step?.status === 'done' && host.edge_mode === 'managed'}
 		<section class="mt-8">
-			<h2 class="text-lg font-semibold">First apply</h2>
+			<h2 class="text-lg font-semibold">Initial apply</h2>
 			<p class="mt-1 mb-3 max-w-[70ch] text-md text-muted-foreground">Rescue timer: 3 min</p>
 			{#if plan}
 				<PlanReview
@@ -199,11 +197,11 @@
 				</PlanReview>
 			{:else if host.last_applied_at}
 				<p class="flex items-center gap-2 text-md">
-					<Check class="size-4 text-ok-text" />Applied and confirmed.
+					<Check class="size-4 text-ok-text" />Applied
 				</p>
 			{:else}
 				<Button variant="outline" onclick={planFirst} disabled={!!busy}
-					>{busy === 'plan' ? 'Planning…' : 'Plan the first apply'}</Button
+					>{busy === 'plan' ? 'Planning…' : 'Plan initial apply'}</Button
 				>
 			{/if}
 		</section>

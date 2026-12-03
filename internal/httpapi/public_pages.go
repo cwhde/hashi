@@ -49,13 +49,33 @@ func (s *Server) GetPublicPages(ctx context.Context, _ gen.GetPublicPagesRequest
 	if err != nil {
 		return nil, err
 	}
+	if s.IPSets != nil {
+		svcs, err = services.Resolve(ctx, svcs, s.IPSets.ResolveTarget)
+		if err != nil {
+			return nil, err
+		}
+	}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	for _, v := range svcs {
-		if v.System() || !v.Enabled || v.HostName == "" || v.Stream() || !strings.EqualFold(v.Target.Address, u.Hostname()) {
+		if v.System() || !v.Enabled || v.HostName == "" || v.Stream() {
 			continue
 		}
-		addr := net.JoinHostPort(v.Target.Address, strconv.Itoa(v.Target.Port))
+		targets := v.Targets
+		if len(targets) == 0 {
+			targets = []services.Target{v.Target}
+		}
+		var match *services.Target
+		for i := range targets {
+			if strings.EqualFold(targets[i].Address, u.Hostname()) {
+				match = &targets[i]
+				break
+			}
+		}
+		if match == nil {
+			continue
+		}
+		addr := net.JoinHostPort(match.Address, strconv.Itoa(match.Port))
 		link := gen.PublicPageLink{ServiceId: v.ID, Name: v.Name, Url: fmt.Sprintf("https://%s/", v.HostName), Upstream: addr}
 		wg.Add(1)
 		go func() {

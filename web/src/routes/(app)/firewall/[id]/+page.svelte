@@ -108,7 +108,7 @@
 			const r = await api.POST('/api/firewall/hosts/{id}/validate', path);
 			if (r.error) throw r.error;
 			await load();
-			note = 'Read from the host. Nothing changed there.';
+			note = 'Host validated (read-only).';
 		});
 	const confirm = () =>
 		act(async () => {
@@ -120,7 +120,7 @@
 		act(async () => {
 			const r = await api.POST('/api/firewall/hosts/{id}/plan', path);
 			if (r.error || !r.data) throw r.error;
-			note = r.data.plan ? `Plan: ${r.data.plan.status}.` : 'Nothing to change.';
+			note = r.data.plan ? `Plan: ${r.data.plan.status}.` : 'No changes.';
 		});
 	const readRuleset = () =>
 		act(async () => {
@@ -197,13 +197,11 @@
 				{host.name}<StatusBadge
 					state={healthState(host)}
 				/>{#if host.edge_mode === 'managed'}<HelpTip topic="the rescue timer"
-						><p>
-							3 min after a high-risk apply: old rules back unless SSH and NetBird work.
-						</p></HelpTip
+						><p>Auto-rolls back after 3 min if SSH or NetBird fails.</p></HelpTip
 					>{/if}
 			</h1>
 			<p class="text-md text-muted-foreground">
-				{host.facts?.os ?? 'Not read yet'}{#if host.facts}{' '}
+				{host.facts?.os ?? 'Not validated'}{#if host.facts}{' '}
 					· nft {host.facts.nft_version}{/if} · <Mono>{host.public_ip}</Mono>
 			</p>
 		</div>
@@ -215,7 +213,7 @@
 					>Plan firewall</Button
 				>
 			{:else}<Button size="sm" onclick={confirm} disabled={busy || !host.last_validated_at}
-					>Let Hashi manage it</Button
+					>Confirm ownership</Button
 				>{/if}
 		{/if}
 		<Button variant="ghost" size="sm" onclick={() => (deleting = true)} disabled={busy}
@@ -225,7 +223,7 @@
 			bind:open={deleting}
 			id={host.id}
 			title="Delete {host.name}?"
-			note={host.edge_mode === 'managed' ? 'Its rules stay on the machine' : ''}
+			note={host.edge_mode === 'managed' ? 'Existing firewall rules remain on the host.' : ''}
 			verb="Delete host"
 			run={del}
 		/>
@@ -240,7 +238,7 @@
 					>Live ruleset</Tabs.Trigger
 				>
 				<Tabs.Trigger value="generated">Generated</Tabs.Trigger>
-				{#if hasScript}<Tabs.Trigger value="script">Old script</Tabs.Trigger>{/if}
+				{#if hasScript}<Tabs.Trigger value="script">Legacy script</Tabs.Trigger>{/if}
 			{/if}
 		</Tabs.List>
 		<Tabs.Content value="routing" class="grid gap-4 lg:grid-cols-2">
@@ -249,13 +247,13 @@
 				{:else}{#key host.id}<ExternalAddress {host} {busy} {save} />{/key}{/if}
 			</Panel>
 			<Panel title="Public entry">
-				<Label for="entry">Enters through</Label>
+				<Label for="entry">Entry host</Label>
 				<Choice
 					id="entry"
 					bind:value={entry}
 					class="mt-1.5 h-10"
 					options={[
-						{ value: '', label: `${name} itself` },
+						{ value: '', label: `${name} (direct)` },
 						...others.map((o) => ({ value: o.id, label: o.name }))
 					]}
 				/>
@@ -289,9 +287,9 @@
 			</Panel>
 		</Tabs.Content>
 		<Tabs.Content value="access">
-			<Panel title="Who may reach this host itself">
+			<Panel title="Allowed sources">
 				{#snippet help()}<HelpTip topic="host access"
-						><p>Loopback, its own subnets and NetBird always can.</p></HelpTip
+						><p>Loopback, local subnets, and NetBird are always allowed.</p></HelpTip
 					>{/snippet}
 				<ul class="space-y-2 text-md" aria-label="Host access">
 					{#each access as s (s)}
@@ -328,24 +326,24 @@
 						size="sm"
 						variant="outline"
 						onclick={readRuleset}
-						disabled={busy}>Read again</Button
+						disabled={busy}>Refresh</Button
 					>{/snippet}
 				<pre
 					class="max-h-[70vh] overflow-auto p-4 font-mono text-sm leading-relaxed">{ruleset?.now ??
-						'Reading…'}</pre>
+						'Loading…'}</pre>
 			</Panel>
 		</Tabs.Content>
 		<Tabs.Content value="generated">
-			<Panel flush title="Hashi's table">
+			<Panel flush title="Managed table">
 				<pre
 					class="max-h-[70vh] overflow-auto p-4 font-mono text-sm leading-relaxed text-muted-foreground">{rendered?.table ??
 						'Validate the host first.'}</pre>
 			</Panel>
 		</Tabs.Content>
 		<Tabs.Content value="script">
-			<Panel title="Old firewall script" description="Removed by the next plan">
+			<Panel title="Legacy firewall script" description="Removed on next apply">
 				<div class="grid gap-3 md:grid-cols-2">
-					{#each [{ k: 'chains', l: 'Its chains' }, { k: 'ipsets', l: 'Its ipsets' }, { k: 'rules', l: 'Its rules in built-in chains ("filter -A FORWARD …")' }, { k: 'cron_match', l: 'Cron lines containing' }, { k: 'cron_files', l: 'Files the crontab is installed from' }] as f (f.k)}
+					{#each [{ k: 'chains', l: 'Chains' }, { k: 'ipsets', l: 'IPSets' }, { k: 'rules', l: 'Built-in chain rules' }, { k: 'cron_match', l: 'Cron match patterns' }, { k: 'cron_files', l: 'Cron files' }] as f (f.k)}
 						{@const key = f.k as keyof typeof tk}
 						<div class="space-y-1.5" class:md:col-span-2={f.k === 'rules'}>
 							<Label for="tk-{f.k}">{f.l}</Label>

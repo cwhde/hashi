@@ -54,57 +54,57 @@
 					]
 				},
 				{
-					label: 'Error answers',
+					label: 'Error responses',
 					boxes: [
 						{ key: 'error_requests', unit: 'errors' },
 						{ key: 'error_window_seconds', unit: 's', joiner: 'in' }
 					]
 				},
 				{
-					label: 'Web firewall matches',
+					label: 'WAF matches',
 					boxes: [
 						{ key: 'waf_violations', unit: 'matches' },
 						{ key: 'waf_window_seconds', unit: 's', joiner: 'in' }
 					]
 				},
 				{
-					label: 'Challenge expires after',
+					label: 'Challenge expiry',
 					boxes: [{ key: 'challenge_expiry_seconds', unit: 'min', factor: 60 }],
-					note: '0 keeps it until solved'
+					note: '0 = no expiry'
 				},
 				{
-					label: 'Attempts before a ban',
+					label: 'Max failed attempts',
 					boxes: [{ key: 'challenge_max_failed', unit: 'attempts' }],
-					note: 'Not in the first minute'
+					note: '1 min grace period'
 				},
 				{
-					label: 'CAPTCHA pass lasts',
+					label: 'CAPTCHA clearance',
 					boxes: [{ key: 'captcha_clearance_hours', unit: 'h' }]
 				}
 			]
 		},
 		{
-			title: 'Connection limits per address',
+			title: 'Connection limits',
 			meters: true,
 			rows: [
 				{
 					label: 'New connections',
 					boxes: [{ key: 'tcp_new_per_minute', unit: 'per min' }]
 				},
-				{ label: 'Brief spikes up to', boxes: [{ key: 'tcp_burst', unit: 'connections' }] },
+				{ label: 'Burst limit', boxes: [{ key: 'tcp_burst', unit: 'connections' }] },
 				{
 					label: 'Open connections',
-					boxes: [{ key: 'tcp_max_concurrent', unit: 'at once' }]
+					boxes: [{ key: 'tcp_max_concurrent', unit: 'concurrent' }]
 				}
 			]
 		},
 		{
 			title: 'Bans',
 			rows: [
-				{ label: 'First ban', boxes: [{ key: 'ban_base_seconds', unit: 'min', factor: 60 }] },
-				{ label: 'Each next ban', boxes: [{ key: 'ban_k', unit: '× longer', step: '0.1' }] },
+				{ label: 'Initial ban', boxes: [{ key: 'ban_base_seconds', unit: 'min', factor: 60 }] },
+				{ label: 'Escalation factor', boxes: [{ key: 'ban_k', unit: '× longer', step: '0.1' }] },
 				{
-					label: 'Longest ban',
+					label: 'Max ban',
 					boxes: [{ key: 'ban_max_seconds', unit: 'days', factor: 86400, step: '0.5' }]
 				},
 				{
@@ -113,23 +113,23 @@
 					note: '0 = never'
 				},
 				{
-					label: 'Forget one offence after',
-					boxes: [{ key: 'counter_decay_seconds', unit: 'quiet days', factor: 86400, step: '0.5' }]
+					label: 'Counter decay',
+					boxes: [{ key: 'counter_decay_seconds', unit: 'days', factor: 86400, step: '0.5' }]
 				}
 			]
 		}
 	];
 	const growth: Record<string, string> = {
-		constant: 'Same length',
-		linear: 'Fixed step',
-		exponential: 'Multiplied'
+		constant: 'Constant',
+		linear: 'Linear',
+		exponential: 'Exponential'
 	};
 	const growthText = (x: Schemas['EngineSettings']) =>
 		x.ban_function === 'exponential'
 			? `×${x.ban_k} each time`
 			: x.ban_function === 'linear'
 				? `+${span(x.ban_base_seconds * x.ban_k)} each time`
-				: 'Same length each time';
+				: 'Constant';
 	const read = (b: Box) => (form![b.key] as number) / (b.factor ?? 1);
 	const write = (b: Box, v: number) => {
 		const n = Number(v) * (b.factor ?? 1);
@@ -149,8 +149,10 @@
 		<div class="space-y-4">
 			<Panel title="Abuse engine">
 				{#snippet help()}<HelpTip topic="the abuse engine"
-						><p>Never limited: allow list, signed-in users.</p>
-						<p>Error answers: 4xx, unknown names included.</p></HelpTip
+						><p>
+							Allowlisted IPs and signed-in users are exempt. Error responses include 4xx and
+							unknown hostnames.
+						</p></HelpTip
 					>{/snippet}
 				{#snippet actions()}<Button size="sm" variant="outline" onclick={() => (form = { ...e! })}
 						><Pencil />Edit</Button
@@ -160,31 +162,31 @@
 					<dd class="tnum text-right">
 						{e.rate_requests} requests in {span(e.rate_window_seconds)}
 					</dd>
-					<dt>Error answers</dt>
+					<dt>Error responses</dt>
 					<dd class="tnum text-right">{e.error_requests} in {span(e.error_window_seconds)}</dd>
-					<dt>Web firewall matches</dt>
+					<dt>WAF matches</dt>
 					<dd class="tnum text-right">{e.waf_violations} in {span(e.waf_window_seconds)}</dd>
-					<dt>Challenge expires after</dt>
+					<dt>Challenge expiry</dt>
 					<dd class="tnum text-right">
 						{e.challenge_expiry_seconds ? span(e.challenge_expiry_seconds) : 'never'}
 					</dd>
-					<dt>Attempts before a ban</dt>
+					<dt>Max failed attempts</dt>
 					<dd class="tnum text-right">{e.challenge_max_failed}</dd>
-					<dt>CAPTCHA pass lasts</dt>
+					<dt>CAPTCHA clearance</dt>
 					<dd class="tnum text-right">{span(e.captcha_clearance_hours * 3600)}</dd>
-					<dt>Forget one offence after</dt>
-					<dd class="tnum text-right">{span(e.counter_decay_seconds)} quiet</dd>
-					<dt>Default web firewall</dt>
+					<dt>Counter decay</dt>
+					<dd class="tnum text-right">{span(e.counter_decay_seconds)}</dd>
+					<dt>Default WAF mode</dt>
 					<dd class="text-right">
 						{e.waf_default_mode === 'headers_only' ? 'Headers only' : 'Off'}
 					</dd>
 					<dt>Connection limits</dt>
 					<dd class="tnum text-right">
 						{e.meters_enabled
-							? `${e.tcp_new_per_minute} new per min, ${e.tcp_max_concurrent} open per address`
+							? `${e.tcp_new_per_minute}/min, ${e.tcp_max_concurrent} concurrent`
 							: 'Off'}
 					</dd>
-					<dt>Blocklists refresh every</dt>
+					<dt>Blocklist refresh</dt>
 					<dd class="tnum text-right">{span(e.feed_refresh_seconds)}</dd>
 				</dl>
 			</Panel>
@@ -192,10 +194,8 @@
 		</div>
 		<div class="space-y-4">
 			<Panel
-				title="Ban length"
-				description="{growthText(e)}, from {span(e.ban_base_seconds)} up to {span(
-					e.ban_max_seconds
-				)}"
+				title="Ban escalation"
+				description="{growthText(e)} · {span(e.ban_base_seconds)}–{span(e.ban_max_seconds)}"
 			>
 				<ol class="grid grid-cols-[3rem_1fr_4.5rem] items-center gap-x-2 gap-y-1.5 text-md">
 					<!-- Each bar at its true share of the longest ban (bug 203); a short one stays a dot. -->
@@ -228,7 +228,7 @@
 		{#if form}
 			<div class="space-y-6 overflow-y-auto px-4 pb-4">
 				<div class="flex items-center justify-between gap-4">
-					<Label for="eg-waf">Default web firewall</Label>
+					<Label for="eg-waf">Default WAF mode</Label>
 					<Select.Root type="single" bind:value={form.waf_default_mode}>
 						<Select.Trigger id="eg-waf" class="w-40"
 							>{form.waf_default_mode === 'headers_only' ? 'Headers only' : 'Off'}</Select.Trigger
@@ -275,7 +275,7 @@
 					</section>
 				{/each}
 				<div class="flex items-center justify-between gap-4">
-					<Label for="eg-fn">How bans grow</Label>
+					<Label for="eg-fn">Escalation curve</Label>
 					<Select.Root type="single" bind:value={form.ban_function}>
 						<Select.Trigger id="eg-fn" class="w-40">{growth[form.ban_function]}</Select.Trigger>
 						<Select.Content>

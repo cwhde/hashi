@@ -134,7 +134,7 @@
 			if (r.error || !r.data) throw r.error;
 			chats = r.data.chats;
 			if (chats.length) f.chat_id = chats[0]!.id;
-			else addError = 'No messages: message the bot first';
+			else addError = 'No chats found. Message the bot first.';
 		} catch (e) {
 			addError = problemText(e);
 		} finally {
@@ -183,26 +183,26 @@
 {#if error}<p role="alert" class="mb-3 text-md text-bad-text">{error}</p>{/if}
 {#if notice}<p role="status" class="mb-3 text-md text-ok-text">{notice}</p>{/if}
 <div class="grid gap-4 lg:grid-cols-2">
-	<Panel title="Where alerts go">
+	<Panel title="Alert routing">
 		<div class="space-y-3 text-md">
 			<div class="space-y-1.5">
-				<Label for="route-provider">Send to</Label>
+				<Label for="route-provider">Provider</Label>
 				<Select.Root
 					type="single"
 					value={route.provider_id ?? ''}
 					onValueChange={(v) => (route.provider_id = v || undefined)}
 				>
 					<Select.Trigger id="route-provider" class="w-full"
-						>{providers.find((p) => p.id === route.provider_id)?.name ?? 'Nobody'}</Select.Trigger
+						>{providers.find((p) => p.id === route.provider_id)?.name ?? 'None'}</Select.Trigger
 					>
 					<Select.Content>
-						<Select.Item value="">Nobody</Select.Item>
+						<Select.Item value="">None</Select.Item>
 						{#each providers as p (p.id)}<Select.Item value={p.id}>{p.name}</Select.Item>{/each}
 					</Select.Content>
 				</Select.Root>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="route-severity">Alert when</Label>
+				<Label for="route-severity">Minimum severity</Label>
 				<Select.Root type="single" bind:value={route.min_severity}>
 					<Select.Trigger id="route-severity" class="w-full"
 						>{route.min_severity === 'down' ? 'Down' : 'Degraded or down'}</Select.Trigger
@@ -214,7 +214,7 @@
 				</Select.Root>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="route-cooldown">Time between alerts for one check</Label>
+				<Label for="route-cooldown">Cooldown</Label>
 				<span class="flex items-center gap-2">
 					<Input
 						id="route-cooldown"
@@ -229,7 +229,7 @@
 				</span>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="route-group">Group alerts within</Label>
+				<Label for="route-group">Grouping window</Label>
 				<span class="flex items-center gap-2">
 					<Input
 						id="route-group"
@@ -242,14 +242,11 @@
 				</span>
 			</div>
 			<label class="flex items-center justify-between gap-3">
-				<span>Send recovery messages</span><Switch
+				<span>Recovery notifications</span><Switch
 					bind:checked={route.recovery}
-					aria-label="Send recovery messages"
+					aria-label="Recovery notifications"
 				/>
 			</label>
-			{#if !route.provider_id}
-				<p class="text-warn-text">No provider: no alerts</p>
-			{/if}
 			<div class="flex justify-end">
 				<Button size="sm" onclick={saveRoute} disabled={busy || !draft.dirty}>Save route</Button>
 			</div>
@@ -259,7 +256,7 @@
 		{#snippet actions()}<Button size="sm" onclick={openAdd}><Plus />Add provider</Button>{/snippet}
 		{#if !loaded}<div class="px-4 py-3"><Skeleton class="h-16 w-full" /></div>
 		{:else if providers.length === 0}
-			<p class="px-4 py-3 text-md text-muted-foreground">No providers yet.</p>
+			<p class="px-4 py-3 text-md text-muted-foreground">No providers.</p>
 		{/if}
 		<ul class="divide-y">
 			{#each providers as p (p.id)}
@@ -324,9 +321,9 @@
 					/>
 				</div>
 				<div class="space-y-1.5">
-					<Label for="np-chat">Chat</Label>
+					<Label for="np-chat">Chat ID</Label>
 					<div class="flex gap-2">
-						<Input id="np-chat" bind:value={f.chat_id} placeholder="Number or @channel" />
+						<Input id="np-chat" bind:value={f.chat_id} placeholder="Chat ID or @channel" />
 						<Button variant="outline" onclick={discover} disabled={busy || !f.bot_token}
 							>Find chat</Button
 						>
@@ -352,11 +349,11 @@
 					<Label for="np-tls">Encryption</Label>
 					<Select.Root type="single" bind:value={f.tls}>
 						<Select.Trigger id="np-tls" class="w-full"
-							>{f.tls === 'starttls' ? 'STARTTLS' : 'TLS from the start'}</Select.Trigger
+							>{f.tls === 'starttls' ? 'STARTTLS' : 'Implicit TLS'}</Select.Trigger
 						>
 						<Select.Content>
 							<Select.Item value="starttls">STARTTLS</Select.Item>
-							<Select.Item value="tls">TLS from the start</Select.Item>
+							<Select.Item value="tls">Implicit TLS</Select.Item>
 						</Select.Content>
 					</Select.Root>
 				</div>

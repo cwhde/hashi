@@ -104,10 +104,10 @@
 	>
 	<PublicHeader {title} assets={data?.assets} heading={false} />
 	{#if missing}
-		<p class="text-md text-muted-foreground">This service is not on the status page.</p>
+		<p class="text-md text-muted-foreground">Service not found</p>
 	{:else if !data}
 		{#if failed}
-			<p role="alert" class="text-md text-warn-text">Could not load this service.</p>
+			<p role="alert" class="text-md text-warn-text">Failed to load service</p>
 		{:else}
 			<Skeleton class="h-12 rounded-2xl" />
 			<Skeleton class="h-16 rounded-2xl" />
@@ -115,7 +115,7 @@
 		{/if}
 	{:else if e}
 		{#if failed}
-			<p role="alert" class="text-md text-warn-text">Could not refresh.</p>
+			<p role="alert" class="text-md text-warn-text">Refresh failed</p>
 		{/if}
 		<header class="flex flex-wrap items-center gap-3">
 			<AppIcon
@@ -174,7 +174,7 @@
 						{sync}
 					/>
 					<LineChart
-						title="Slowest responses"
+						title="p95 response time"
 						values={data.series.map((p) => p.p95_ms)}
 						unit=" ms"
 						{labels}
@@ -192,7 +192,7 @@
 				</div>
 			{:else}
 				<p class="rounded-2xl border bg-card px-4 py-3 text-md text-muted-foreground">
-					No checks in this range.
+					No data for this range
 				</p>
 			{/if}
 		</section>

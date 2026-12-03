@@ -82,10 +82,10 @@
 						<Table.Cell class="tnum hidden text-right sm:table-cell">{r.entries.length}</Table.Cell>
 						<Table.Cell class="hidden md:table-cell">
 							<span class="block truncate text-md"
-								>{r.kind === 'global' ? 'Every service' : (r.used_by[0]?.label ?? 'Not used')}</span
+								>{r.kind === 'global' ? 'All services' : (r.used_by[0]?.label ?? 'Not used')}</span
 							>
 							{#if r.used_by.length > 1}<span class="text-xs text-muted-foreground"
-									>and {r.used_by.length - 1} more</span
+									>+{r.used_by.length - 1} more</span
 								>{/if}
 						</Table.Cell>
 						<Table.Cell>

@@ -45,19 +45,19 @@
 	<Popover.Trigger>
 		{#snippet child({ props })}
 			<Button {...props} {id} variant="outline" class="w-full justify-between font-normal"
-				>{current?.slug ?? 'Choose a set'}<ChevronsUpDown class="text-muted-foreground" /></Button
+				>{current?.slug ?? 'Select set'}<ChevronsUpDown class="text-muted-foreground" /></Button
 			>
 		{/snippet}
 	</Popover.Trigger>
 	<Popover.Content class="w-[min(26rem,calc(100vw-2rem))] p-0" align="start">
 		<Command.Root label="Find a set">
-			<Command.Input placeholder="Find a set" bind:value={query} />
+			<Command.Input placeholder="Search sets" bind:value={query} />
 			<Command.List>
-				<Command.Empty>No set matches.</Command.Empty>
+				<Command.Empty>No matching sets</Command.Empty>
 				{#each ['user', 'system', 'feed', 'dynamic'] as const as kind (kind)}
 					{@const group = shown.filter((s) => s.kind === kind)}
 					{#if group.length}
-						<Command.Group heading={kind === 'user' ? 'Own' : kindLabel[kind]}>
+						<Command.Group heading={kind === 'user' ? 'Custom' : kindLabel[kind]}>
 							{#each group as s (s.id)}
 								{@const blocked = addressOnly && !s.address_set}
 								<Command.Item
@@ -76,7 +76,7 @@
 												/>{/if}</span
 										>
 										<span class="block text-xs text-muted-foreground"
-											>{blocked ? 'Not an address set: has ranges or countries' : size(s)}</span
+											>{blocked ? 'Contains ranges or geo entries' : size(s)}</span
 										>
 									</span>
 									{#if s.resolution_status === 'partial'}<Tag tone="warn">partial</Tag>{/if}

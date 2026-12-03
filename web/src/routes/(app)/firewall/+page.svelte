@@ -3,7 +3,6 @@
 	import { onMount } from 'svelte';
 	import PageHeader from '#lib/components/hashi/PageHeader.svelte';
 	import Panel from '#lib/components/hashi/Panel.svelte';
-	import HelpTip from '#lib/components/hashi/HelpTip.svelte';
 	import Tag from '#lib/components/hashi/Tag.svelte';
 	import Mono from '#lib/components/hashi/Mono.svelte';
 	import StatusBadge from '#lib/components/hashi/StatusBadge.svelte';
@@ -81,9 +80,6 @@
 	</div>
 {:else}
 	<Panel title="Global policy" class="mb-4">
-		{#snippet help()}<HelpTip topic="overlapping addresses"
-				><p>Longer prefix wins; tie: block.</p></HelpTip
-			>{/snippet}
 		<div class="grid gap-6 md:grid-cols-2">
 			{#each [{ key: 'allow', label: 'Always allow' }, { key: 'block', label: 'Block' }] as side (side.key)}
 				{@const k = side.key as 'allow' | 'block'}

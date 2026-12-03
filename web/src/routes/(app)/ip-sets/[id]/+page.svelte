@@ -210,7 +210,7 @@
 
 	const historyText: Record<string, string> = {
 		'ip_set.created': 'Created',
-		'ip_set.updated': 'Renamed or described',
+		'ip_set.updated': 'Updated',
 		'ip_set.element.added': 'Item added',
 		'ip_set.element.updated': 'Item changed',
 		'ip_set.element.removed': 'Item removed',
@@ -291,7 +291,7 @@
 			</div>
 			<div>
 				<dt class="text-xs text-muted-foreground">Used by</dt>
-				<dd>{consumers.length ? count(consumers.length, 'place') : 'Not used'}</dd>
+				<dd>{consumers.length ? count(consumers.length, 'consumer') : 'Not used'}</dd>
 			</div>
 			<div>
 				<dt class="text-xs text-muted-foreground">Status</dt>
@@ -405,7 +405,7 @@
 						{/if}
 					{:else}
 						<div class="px-4 py-10 text-center text-md text-muted-foreground">
-							{#if q}Nothing in this set matches “{q}”.{:else}Empty
+							{#if q}No matching items{:else}Empty
 								{#if s.editable}<Button
 										size="sm"
 										variant="outline"
@@ -419,7 +419,7 @@
 		</Tabs.Content>
 
 		<Tabs.Content value="resolved">
-			<Panel flush title="What this set means right now">
+			<Panel flush title="Resolved prefixes">
 				{#if resolved?.prefixes.length}
 					<ul class="divide-y text-md">
 						{#each resolved.prefixes as p (p)}
@@ -440,11 +440,11 @@
 						</div>
 					{/if}
 				{:else}
-					<p class="px-4 py-6 text-md text-warn-text">Resolves to nothing right now.</p>
+					<p class="px-4 py-6 text-md text-warn-text">No resolved prefixes</p>
 				{/if}
 			</Panel>
 			{#if resolved?.address_set && resolved.addresses.length}
-				<Panel flush class="mt-4" title="Addresses for targets">
+				<Panel flush class="mt-4" title="Target addresses">
 					<ul class="divide-y text-md">
 						{#each resolved.addresses as a, i (a)}
 							<li class="flex items-center gap-3 px-4 py-2">
@@ -468,13 +468,13 @@
 										>{u.name}</a
 									>{:else}<span class="truncate font-medium">{u.name}</span>{/if}
 								<Tag tone={u.position === 'target' ? 'info' : 'neutral'}
-									>{u.position === 'target' ? 'sends traffic here' : 'matches requests'}</Tag
+									>{u.position === 'target' ? 'target' : 'rule match'}</Tag
 								>
 							</li>
 						{/each}
 					</ul>
 				{:else}
-					<p class="px-4 py-6 text-md text-muted-foreground">Nothing uses this set yet.</p>
+					<p class="px-4 py-6 text-md text-muted-foreground">Unused</p>
 				{/if}
 			</Panel>
 			{#if s.editable}

@@ -234,14 +234,14 @@
 			<ToggleGroup.Root type="single" bind:value={filter} variant="outline" size="sm">
 				<ToggleGroup.Item value="all">All</ToggleGroup.Item>
 				<ToggleGroup.Item value="on">Published</ToggleGroup.Item>
-				<ToggleGroup.Item value="off">Off or invalid</ToggleGroup.Item>
+				<ToggleGroup.Item value="off">Disabled / invalid</ToggleGroup.Item>
 			</ToggleGroup.Root>
 			<span class="ml-auto text-sm text-muted-foreground">{rows.length} of {list.length}</span>
 		</div>
 		{#if list.length === 0}
-			<p class="px-4 py-10 text-center text-md text-muted-foreground">No services yet.</p>
+			<p class="px-4 py-10 text-center text-md text-muted-foreground">No services</p>
 		{:else if rows.length === 0}
-			<p class="p-4 text-md text-muted-foreground">No service matches the filter.</p>
+			<p class="p-4 text-md text-muted-foreground">No matching services</p>
 		{:else}
 			<Table.Root>
 				<Table.Header>
@@ -280,11 +280,10 @@
 							</Table.Cell>
 							<Table.Cell class="text-md">
 								{#if s.invalid_reason}<span class="text-bad-text" title={s.invalid_reason}
-										>Not published: invalid</span
+										>Invalid</span
 									>{:else if s.waiting}<a
 										href="/changes"
-										class="text-warn-text underline-offset-4 hover:underline"
-										>Waiting for approval</a
+										class="text-warn-text underline-offset-4 hover:underline">Pending approval</a
 									>{:else if s.enabled}Published{:else}<span class="text-muted-foreground">Off</span
 									>{/if}
 							</Table.Cell>
@@ -305,7 +304,7 @@
 										<DropdownMenu.Item
 											disabled={s.origin === 'system' || !!busy}
 											onclick={() => toggle(s)}
-											>{s.enabled ? 'Turn off' : 'Turn on'}</DropdownMenu.Item
+											>{s.enabled ? 'Disable' : 'Enable'}</DropdownMenu.Item
 										>
 									</DropdownMenu.Content>
 								</DropdownMenu.Root>
@@ -344,7 +343,7 @@
 						>Public domain{isStream(form.kind) ? ' (optional)' : ''}</Label
 					>
 					<label class="flex items-center gap-2 text-sm text-muted-foreground"
-						>Another name in the zone <Switch bind:checked={form.custom} /></label
+						>Custom domain <Switch bind:checked={form.custom} /></label
 					>
 				</div>
 				{#if form.custom}
@@ -393,7 +392,7 @@
 			/>
 			<MoreOptions changed={extrasChanged}>
 				<div class="space-y-1.5">
-					<Label for="ss">Short name</Label>
+					<Label for="ss">Slug</Label>
 					<Input
 						id="ss"
 						bind:value={form.slug}
@@ -403,10 +402,7 @@
 					/>
 				</div>
 				<div class="flex items-center justify-between gap-3">
-					<Label for="f1">Show on the app dashboard</Label><Switch
-						id="f1"
-						bind:checked={form.dashboard}
-					/>
+					<Label for="f1">Show on dashboard</Label><Switch id="f1" bind:checked={form.dashboard} />
 				</div>
 				<div class="flex items-center justify-between gap-3">
 					<Label for="f2">Monitor</Label><Switch id="f2" bind:checked={form.monitoring} />

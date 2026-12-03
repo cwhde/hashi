@@ -37,11 +37,11 @@
 	});
 
 	const formats: Record<Format, string> = {
-		lines: 'One address or range per line',
-		csv: 'Columns (CSV or tab separated)',
-		json_array: 'JSON list of addresses',
-		json_object: 'JSON object with a list field',
-		json_lines: 'JSON object per line'
+		lines: 'One per line',
+		csv: 'CSV / TSV',
+		json_array: 'JSON array',
+		json_object: 'JSON object',
+		json_lines: 'JSON Lines'
 	};
 	const source = $derived<Schemas['FeedSource']>({
 		url: custom.url.trim(),
@@ -68,8 +68,7 @@
 			error = problemText(r.error);
 			return;
 		}
-		if (r.data.run.outcome === 'failed')
-			error = `Added, but the first download failed: ${r.data.run.error}`;
+		if (r.data.run.outcome === 'failed') error = `Added; initial fetch failed: ${r.data.run.error}`;
 		onadded?.(r.data.set_id);
 	}
 	const addRecommended = (e: Schemas['RecommendedFeed']) =>
@@ -123,10 +122,10 @@
 			</ul>
 
 			<details class="rounded-xl border p-3 text-md">
-				<summary class="cursor-pointer font-medium">Another list by address</summary>
+				<summary class="cursor-pointer font-medium">Custom feed URL</summary>
 				<div class="mt-3 space-y-3">
 					<div class="space-y-1.5">
-						<Label for="fu">Address</Label>
+						<Label for="fu">Feed URL</Label>
 						<Input id="fu" bind:value={custom.url} placeholder="https://…" class="font-mono" />
 					</div>
 					<div class="space-y-1.5">
@@ -149,7 +148,7 @@
 								/>
 							</div>
 							<div class="space-y-1.5">
-								<Label for="fp">Prefix-length column (optional)</Label><Input
+								<Label for="fp">Prefix column (optional)</Label><Input
 									id="fp"
 									type="number"
 									bind:value={custom.prefix}
@@ -158,14 +157,11 @@
 						</div>
 					{:else if custom.format === 'json_object' || custom.format === 'json_lines'}
 						<div class="space-y-1.5">
-							<Label for="fj">Field with the addresses</Label><Input
-								id="fj"
-								bind:value={custom.field}
-							/>
+							<Label for="fj">JSON field</Label><Input id="fj" bind:value={custom.field} />
 						</div>
 					{/if}
 					<label class="flex items-center gap-2"
-						><Switch bind:checked={custom.http} />Allow plain HTTP (not encrypted)</label
+						><Switch bind:checked={custom.http} />Allow plain HTTP</label
 					>
 					<Button
 						size="sm"

@@ -4,9 +4,9 @@
 	/** A change waiting for Save: a file of the source, an upload, or emptying the slot. */
 	export type Pending = { path: string } | { upload: string; size: number } | { remove: true };
 	export const slotNames: { id: SlotName; label: string; empty: string; folder: string }[] = [
-		{ id: 'icon', label: 'Icon', empty: 'Hashi’s icon', folder: 'icon/' },
-		{ id: 'logo_dark', label: 'Logo on dark themes', empty: 'Title as text', folder: 'logo/' },
-		{ id: 'logo_light', label: 'Logo on light themes', empty: 'Title as text', folder: 'logo/' },
+		{ id: 'icon', label: 'Icon', empty: 'Default icon', folder: 'icon/' },
+		{ id: 'logo_dark', label: 'Dark theme logo', empty: 'Text title', folder: 'logo/' },
+		{ id: 'logo_light', label: 'Light theme logo', empty: 'Text title', folder: 'logo/' },
 		{ id: 'background', label: 'Background', empty: 'None', folder: 'background/' }
 	];
 	export const limit = (s: SlotName) => (s === 'background' ? 5 : 1) * 1024 * 1024;
@@ -70,7 +70,7 @@
 		input.value = '';
 		if (!f) return;
 		if (f.size > limit(s)) {
-			errors[s] = `At most ${limit(s) / 1024 / 1024} MB`;
+			errors[s] = `Max ${limit(s) / 1024 / 1024} MB`;
 			return;
 		}
 		errors[s] = '';
@@ -162,7 +162,7 @@
 	</ul>
 	{#if filled('background')}
 		<label class="flex items-center justify-between gap-3 text-md"
-			>Show the background<Switch bind:checked={look.background} /></label
+			>Show background<Switch bind:checked={look.background} /></label
 		>
 	{/if}
 </div>
@@ -208,7 +208,7 @@
 						{/each}
 					</div>
 				{:else}
-					<p class="text-md text-muted-foreground">No images in this folder.</p>
+					<p class="text-md text-muted-foreground">No images</p>
 				{/if}
 			</div>
 		{/if}

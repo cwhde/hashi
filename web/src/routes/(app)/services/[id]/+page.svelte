@@ -214,7 +214,7 @@
 		edit.routes = edit.routes.filter((_, j) => j !== i);
 		targetsText = targetsText.filter((_, j) => j !== i);
 	}
-	const matchText = { prefix: 'starts with', exact: 'is exactly', regex: 'matches regex' } as const;
+	const matchText = { prefix: 'Prefix', exact: 'Exact', regex: 'Regex' } as const;
 	// The open tab lives in the address (bug 41).
 	const tabs = ['routing', 'traffic', 'access', 'waf', 'config'];
 	let tab = $state(tabFrom(page.url, tabs));
@@ -261,7 +261,7 @@
 			<div class="flex flex-wrap gap-2">
 				{#if !system}
 					<Button variant="outline" size="sm" onclick={toggle} disabled={!!busy}
-						>{svc.enabled ? 'Turn off' : 'Turn on'}</Button
+						>{svc.enabled ? 'Disable' : 'Enable'}</Button
 					>
 					<Button
 						variant="ghost"
@@ -283,9 +283,8 @@
 					{#if svc.invalid_reason}<span class="text-bad-text">Not published</span
 						>{:else if svc.waiting}<a
 							href="/changes"
-							class="text-warn-text underline-offset-4 hover:underline"
-							>Saved, waiting for approval</a
-						>{:else if svc.enabled}Published on every Traefik host{:else}Off{/if}
+							class="text-warn-text underline-offset-4 hover:underline">Pending approval</a
+						>{:else if svc.enabled}Published{:else}Off{/if}
 				</dd>
 			</div>
 			<div class="col-span-2 min-w-0 sm:col-span-1">
@@ -296,7 +295,7 @@
 			</div>
 			<div>
 				<dt class="text-xs text-muted-foreground">Routes</dt>
-				<dd>{svc.advanced_routes ? svc.routes.length : 'whole service to one upstream'}</dd>
+				<dd>{svc.advanced_routes ? svc.routes.length : 'Single upstream'}</dd>
 			</div>
 			<div class="min-w-0">
 				<dt class="text-xs text-muted-foreground">Checks</dt>
@@ -309,19 +308,19 @@
 				</dd>
 			</div>
 			<div class="min-w-0">
-				<dt class="text-xs text-muted-foreground">Behind</dt>
+				<dt class="text-xs text-muted-foreground">Entry host</dt>
 				<dd class="truncate">
 					{#if pub?.host_id}<a href="/firewall/{pub.host_id}" class="hover:underline"
 							>{pub.host_name}</a
 						>{#if pub.rewrite}{' '}<span class="text-muted-foreground">
-								· home <Mono>{pub.rewrite}</Mono></span
-							>{/if}{:else}<span class="text-muted-foreground">no firewall host</span>{/if}
+								· DNS <Mono>{pub.rewrite}</Mono></span
+							>{/if}{:else}<span class="text-muted-foreground">None</span>{/if}
 				</dd>
 			</div>
 		</dl>
 		{#if svc.invalid_reason}
 			<p class="mt-3 rounded-xl border border-bad/25 bg-bad/10 p-3 text-sm text-bad-text">
-				Left out of the Traefik files: {svc.invalid_reason}
+				Not published: {svc.invalid_reason}
 			</p>
 		{:else if pub?.reason && svc.enabled}
 			<p class="mt-3 rounded-xl border border-warn/25 bg-warn/10 p-3 text-sm text-warn-text">
@@ -373,11 +372,7 @@
 					</div>
 					<MoreOptions>
 						<div class="space-y-1.5">
-							<Label for="sl">Short name</Label><Input
-								id="sl"
-								bind:value={edit.slug}
-								class="font-mono"
-							/>
+							<Label for="sl">Slug</Label><Input id="sl" bind:value={edit.slug} class="font-mono" />
 						</div>
 					</MoreOptions>
 				</fieldset>
@@ -385,7 +380,7 @@
 				<fieldset class="mt-4">
 					<div class="space-y-3 rounded-xl border p-3">
 						<div class="flex items-center justify-between gap-3">
-							<Label for="d1">Show on the app dashboard</Label><Switch
+							<Label for="d1">Show on dashboard</Label><Switch
 								id="d1"
 								bind:checked={edit.dashboard_visible}
 							/>
@@ -444,11 +439,11 @@
 							changed={(edit.tls_server_name ? 1 : 0) + (edit.tls_skip_verify ? 1 : 0)}
 						>
 							<div class="space-y-1.5">
-								<Label for="sni">Upstream certificate name</Label>
+								<Label for="sni">TLS server name (SNI)</Label>
 								<Input id="sni" bind:value={edit.tls_server_name} placeholder="optional" />
 							</div>
 							<div class="flex items-center justify-between gap-3">
-								<Label for="skip">Accept any upstream certificate</Label><Switch
+								<Label for="skip">Skip TLS verification</Label><Switch
 									id="skip"
 									bind:checked={edit.tls_skip_verify}
 								/>
@@ -467,10 +462,10 @@
 											onValueChange={(v) => (r.kind = v === 'same' ? '' : (v as Route['kind']))}
 										>
 											<Select.Trigger class="w-36" aria-label="Upstream protocol"
-												>{r.kind || 'Same as service'}</Select.Trigger
+												>{r.kind || 'Inherit'}</Select.Trigger
 											>
 											<Select.Content>
-												<Select.Item value="same">Same as service</Select.Item>
+												<Select.Item value="same">Inherit</Select.Item>
 												<Select.Item value="http">http</Select.Item>
 												<Select.Item value="https">https</Select.Item>
 												<Select.Item value="h2c">h2c (gRPC)</Select.Item>
@@ -481,9 +476,9 @@
 												>{matchText[r.path_match]}</Select.Trigger
 											>
 											<Select.Content>
-												<Select.Item value="prefix">starts with</Select.Item>
-												<Select.Item value="exact">is exactly</Select.Item>
-												<Select.Item value="regex">matches regex</Select.Item>
+												<Select.Item value="prefix">Prefix</Select.Item>
+												<Select.Item value="exact">Exact</Select.Item>
+												<Select.Item value="regex">Regex</Select.Item>
 											</Select.Content>
 										</Select.Root>
 										<Input
@@ -514,7 +509,7 @@
 									/>
 									{#if mwNames.length || r.middlewares?.length}
 										<div class="flex flex-wrap items-center gap-2">
-											<span class="text-sm text-muted-foreground">Extra middlewares</span>
+											<span class="text-sm text-muted-foreground">Middlewares</span>
 											<MiddlewarePicker
 												names={mwNames}
 												bind:selected={r.middlewares}
@@ -581,7 +576,6 @@
 		<Tabs.Content value="config">
 			<Panel
 				title={isStream(svc.kind) ? '20-hashi-stream-services.yml' : '10-hashi-http-services.yml'}
-				description={svc.enabled ? 'On every Traefik host' : undefined}
 				flush
 			>
 				{#if yaml}
@@ -600,10 +594,12 @@
 		<AlertDialog.Content>
 			<AlertDialog.Header>
 				<AlertDialog.Title>Delete {svc.name}?</AlertDialog.Title>
-				<AlertDialog.Description>Gone from every Traefik host</AlertDialog.Description>
+				<AlertDialog.Description
+					>Removes this service from all Traefik hosts.</AlertDialog.Description
+				>
 			</AlertDialog.Header>
 			<AlertDialog.Footer>
-				<AlertDialog.Cancel>Keep it</AlertDialog.Cancel>
+				<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
 				<AlertDialog.Action
 					class="border border-bad/30 bg-bad/15 text-bad-text hover:bg-bad/25"
 					onclick={remove}>Delete service</AlertDialog.Action

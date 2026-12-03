@@ -84,7 +84,7 @@
 <Sheet.Root bind:open>
 	<Sheet.Content class="w-full sm:max-w-lg">
 		<Sheet.Header>
-			<Sheet.Title>{conn ? `Edit ${conn.name}` : 'Add a Traefik host'}</Sheet.Title>
+			<Sheet.Title>{conn ? `Edit ${conn.name}` : 'Add Traefik host'}</Sheet.Title>
 		</Sheet.Header>
 		<div class="space-y-3 overflow-y-auto px-4 text-md">
 			<div class="space-y-1.5">
@@ -92,7 +92,7 @@
 			</div>
 			<div class="grid grid-cols-[minmax(0,1fr)_5rem] gap-2">
 				<div class="space-y-1.5">
-					<Label for="th-host">SSH address</Label><Input
+					<Label for="th-host">SSH host</Label><Input
 						id="th-host"
 						class="font-mono"
 						bind:value={f.host}
@@ -120,23 +120,23 @@
 					/>{/key}{/if}
 			{#if moved}
 				{#if identity}<div class="space-y-1">
-						<p>Put Hashi's key in this user's authorized keys:</p>
+						<p>Add to authorized_keys:</p>
 						<Mono class="block text-sm break-all">{identity}</Mono>
 					</div>{/if}
 				<Button size="sm" variant="outline" onclick={scan} disabled={!f.host.trim()}
-					>Read its SSH key</Button
+					>Fetch host key</Button
 				>
 				{#if key}<p>
-						The host says it is <Mono class="break-all">{key.fingerprint}</Mono>.
+						Host key: <Mono class="break-all">{key.fingerprint}</Mono>
 					</p>{/if}
-				{#if otherMachine}<p role="status" class="text-warn-text">Another machine</p>{/if}
+				{#if otherMachine}<p role="status" class="text-warn-text">Host key changed</p>{/if}
 			{/if}
 			{#if error}<p role="alert" class="text-bad-text">{error}</p>{/if}
 		</div>
 		<Sheet.Footer class="flex-row justify-end gap-2 border-t">
 			<Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
 			<Button onclick={save} disabled={busy || !ready}
-				>{moved ? 'Trust this key and save' : 'Save changes'}</Button
+				>{moved ? 'Trust key & save' : 'Save changes'}</Button
 			>
 		</Sheet.Footer>
 	</Sheet.Content>
