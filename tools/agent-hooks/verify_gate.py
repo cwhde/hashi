@@ -10,7 +10,7 @@ import signal
 import subprocess
 import sys
 
-PROJECT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PROJECT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 MAX_BLOCKS = 3
 # A full `make check` on the laptop takes several minutes (the Go race tests alone need ~20 CPU-minutes). Keep the
 # hook's own timeout in .claude/settings.json above this one.
@@ -57,13 +57,23 @@ def run_check(project):
 
 def main():
     data = json.load(sys.stdin)
+    agy = isinstance(data, dict) and ("conversationId" in data or "terminationReason" in data)
     project = PROJECT
-    if not has_check_target(project) or not changed_code(project):
+
+    # In Antigravity, don't block stop if the user canceled or hit an error/budget limit.
+    if agy and data.get("terminationReason") and data.get("terminationReason") != "NO_TOOL_CALL":
+        print("{}")
         return 0
 
-    state_dir = os.path.join(project, ".claude", ".state")
+    if not has_check_target(project) or not changed_code(project):
+        if agy:
+            print("{}")
+        return 0
+
+    state_dir = os.path.join(project, ".agents", ".state")
     os.makedirs(state_dir, exist_ok=True)
-    state = os.path.join(state_dir, "verify-blocks-%s" % data.get("session_id", "default"))
+    session_key = data.get("conversationId") or data.get("session_id") or "default"
+    state = os.path.join(state_dir, "verify-blocks-%s" % session_key)
     blocks = int(open(state).read().strip() or 0) if os.path.exists(state) else 0
 
     ok, output = run_check(project)
@@ -71,25 +81,33 @@ def main():
     if ok:
         if os.path.exists(state):
             os.remove(state)
+        if agy:
+            print("{}")
         return 0
 
     if blocks >= MAX_BLOCKS:
         os.remove(state)
-        print(
+        msg = (
             "make check still fails after %d attempts. Stop fixing. Write the failing output, your "
-            "hypothesis and what you tried under 'Blocked' in docs/progress.md, then tell the user." % MAX_BLOCKS,
-            file=sys.stderr,
+            "hypothesis and what you tried under 'Blocked' in docs/progress.md, then tell the user." % MAX_BLOCKS
         )
+        if agy:
+            print("{}")
+            return 0
+        print(msg, file=sys.stderr)
         return 0
 
     with open(state, "w") as f:
         f.write(str(blocks + 1))
     tail = "\n".join(output.strip().splitlines()[-40:])
-    print(
+    msg = (
         "make check failed (attempt %d/%d):\n%s\n\nFix the cause. Do not weaken, skip or delete tests, "
-        "and do not edit TestInvariant_* tests." % (blocks + 1, MAX_BLOCKS, tail),
-        file=sys.stderr,
+        "and do not edit TestInvariant_* tests." % (blocks + 1, MAX_BLOCKS, tail)
     )
+    if agy:
+        print(json.dumps({"decision": "continue", "reason": msg}))
+        return 0
+    print(msg, file=sys.stderr)
     return 2
 
 

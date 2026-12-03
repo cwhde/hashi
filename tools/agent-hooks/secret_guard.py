@@ -102,8 +102,8 @@ def push_ranges(project, stdin):
 
 
 HOOK = """#!/bin/sh
-# Installed by .claude/hooks/secret_guard.py install: the same check on exactly what is committed or pushed.
-exec python3 "$(git rev-parse --show-toplevel)/.claude/hooks/secret_guard.py" %s
+# Installed by tools/agent-hooks/secret_guard.py install: the same check on exactly what is committed or pushed.
+exec python3 "$(git rev-parse --show-toplevel)/tools/agent-hooks/secret_guard.py" %s
 """
 
 
@@ -120,8 +120,9 @@ def install(project):
 
 
 def main():
-    project = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    project = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    agy = False
     if mode == "install":
         return install(project)
     if mode == "pre-commit":
@@ -130,8 +131,15 @@ def main():
         diff = push_ranges(project, sys.stdin.read())
     else:
         data = json.load(sys.stdin)
-        command = data.get("tool_input", {}).get("command", "")
+        agy = isinstance(data, dict) and ("toolCall" in data or "conversationId" in data)
+        if agy:
+            args = data.get("toolCall", {}).get("args", {})
+            command = args.get("CommandLine", "") or args.get("command", "")
+        else:
+            command = data.get("tool_input", {}).get("command", "")
         if not re.search(r"\bgit\s+(commit|push)\b", command):
+            if agy:
+                print("{}")
             return 0
         diff = diff_for(command, project)
 
@@ -159,14 +167,19 @@ def main():
                 break
 
     if not findings:
+        if agy:
+            print("{}")
         return 0
-    print(
+    msg = (
         "Blocked: possible secrets or private infrastructure data in outgoing changes (public repo).\n"
         + "\n".join(findings[:15])
         + "\nRemove them (use placeholders / sanitized fixtures). If a line is a verified false positive, "
-        "add the comment '%s' on that line." % ALLOW_MARK,
-        file=sys.stderr,
+        "add the comment '%s' on that line." % ALLOW_MARK
     )
+    if agy:
+        print(json.dumps({"decision": "deny", "reason": msg}))
+        return 0
+    print(msg, file=sys.stderr)
     return 2
 
 

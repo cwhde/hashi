@@ -30,22 +30,47 @@ MUTATING = [
 ]
 
 
+def is_antigravity(data):
+    return isinstance(data, dict) and ("toolCall" in data or "conversationId" in data)
+
+
+def extract_command(data):
+    if is_antigravity(data):
+        args = data.get("toolCall", {}).get("args", {})
+        return args.get("CommandLine", "") or args.get("command", "")
+    return data.get("tool_input", {}).get("command", "")
+
+
+def emit_ask(agy, reason):
+    if agy:
+        print(json.dumps({"decision": "force_ask", "reason": reason}))
+    else:
+        print(json.dumps({
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "ask",
+                "permissionDecisionReason": reason,
+            }
+        }))
+
+
 def main():
     data = json.load(sys.stdin)
-    command = data.get("tool_input", {}).get("command", "")
+    agy = is_antigravity(data)
+    command = extract_command(data)
     if not REMOTE.search(command):
+        if agy:
+            print("{}")
         return 0
     for pat in MUTATING:
         if re.search(pat, command):
-            print(json.dumps({
-                "hookSpecificOutput": {
-                    "hookEventName": "PreToolUse",
-                    "permissionDecision": "ask",
-                    "permissionDecisionReason": "Remote state change (matched %s). Production infrastructure: "
-                    "confirm this exact command." % pat,
-                }
-            }))
+            emit_ask(
+                agy,
+                "Remote state change (matched %s). Production infrastructure: confirm this exact command." % pat,
+            )
             return 0
+    if agy:
+        print("{}")
     return 0
 
 

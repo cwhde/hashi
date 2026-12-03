@@ -12,7 +12,7 @@ def checks(paths):
     jobs = set()
     go_paths = []
     for path in paths:
-        if path in {"README.md", "CLAUDE.md"} or (
+        if path in {"README.md", "CLAUDE.md", "AGENTS.md"} or (
             path.startswith("docs/") and path.endswith(".md")
         ):
             continue

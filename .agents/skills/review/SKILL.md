@@ -6,6 +6,8 @@ context: fork
 agent: spec-reviewer
 ---
 
+If you are not already running in an isolated read-only reviewer context, delegate this review to a read-only subagent (do not edit files).
+
 Review the changes in `${ARGUMENTS:-main...HEAD}` (run `git diff` yourself).
 
 1. Find the slice in `docs/progress.md` and the spec sections it references (`docs/spec/11-delivery.md` §3).

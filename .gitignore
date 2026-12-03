@@ -6,8 +6,10 @@
 *.pem
 master.key
 CLAUDE.local.md
+AGENTS.local.md
 .claude/settings.local.json
 .claude/.state/
+.agents/.state/
 .contracts-raw/
 testdata/contracts/denylist.txt
 testdata/contracts/rename.txt

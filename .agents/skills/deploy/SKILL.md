@@ -5,6 +5,8 @@ disable-model-invocation: true
 argument-hint: "[image tag, default: short SHA of HEAD]"
 ---
 
+Only run this skill when the user explicitly asks to deploy — never invoke it autonomously.
+
 1. Confirm `make check` passes and the branch is pushed; the release workflow for the tag (`${ARGUMENTS:-$(git rev-parse --short HEAD)}`) is green.
 2. `make deploy ENV=prod TAG=<tag>` (reads the target from `CLAUDE.local.md` / local env; the master key and `.env` stay on the host).
 3. Wait for `/readyz`; run `make smoke ENV=prod`.

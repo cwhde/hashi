@@ -26,15 +26,15 @@
       {
         "matcher": "Bash",
         "hooks": [
-          { "type": "command", "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/.claude/hooks/secret_guard.py\"; [ -f \"$f\" ] || exit 0; python3 \"$f\"", "timeout": 90 },
-          { "type": "command", "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/.claude/hooks/infra_guard.py\"; [ -f \"$f\" ] || exit 0; python3 \"$f\"", "timeout": 10 }
+          { "type": "command", "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/tools/agent-hooks/secret_guard.py\"; [ -f \"$f\" ] || exit 0; python3 \"$f\"", "timeout": 90 },
+          { "type": "command", "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/tools/agent-hooks/infra_guard.py\"; [ -f \"$f\" ] || exit 0; python3 \"$f\"", "timeout": 10 }
         ]
       }
     ],
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/.claude/hooks/verify_gate.py\"; [ -f \"$f\" ] || exit 0; python3 \"$f\"", "timeout": 750 }
+          { "type": "command", "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/tools/agent-hooks/verify_gate.py\"; [ -f \"$f\" ] || exit 0; python3 \"$f\"", "timeout": 750 }
         ]
       }
     ]
