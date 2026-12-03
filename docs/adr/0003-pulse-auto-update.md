@@ -18,8 +18,10 @@ runs as root on its machine, so auto-update must not turn Hashi, or anyone who c
    Hashi rolled back leaves newer agents as they are.
 2. **One switch for all agents** in Hashi's Pulse settings, on by default. No per-agent setting and no staged rollout:
    a broken release is meant to be caught by CI and the dev targets before it is tagged.
-3. **Signed releases.** The release job signs each agent binary with an Ed25519 key held as a CI secret; the agent carries
-   the public key and installs nothing whose signature, version and architecture do not check out. Hashi only names a
+3. **Signed releases.** The release job signs each agent binary with two keys held as CI secrets, Ed25519 and ML-DSA-65
+   (since v1.4.0, README invariant 23); the agent carries both public keys and installs nothing whose two signatures,
+   version and architecture do not check out. Agents before v1.4.0 check the Ed25519 one only, so v1.4.0 reaches them;
+   the release job checks its signatures against the agent's built-in keys before it publishes. Hashi only names a
    version and where to fetch it, so a compromised Hashi can at most make agents update to a real, newer release.
    Whoever can run the release job (Gitea's admins) can sign; they can already change what the release contains.
 4. **Docker agents do not update themselves**: a container's image is replaced, not its file. The Compose snippet uses

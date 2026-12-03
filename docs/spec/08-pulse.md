@@ -104,9 +104,10 @@ API: `/api/pulse/agents` CRUD, `POST /api/pulse/agents/{id}/rotate-token|revoke`
 ## 6. Releases
 
 Pulse binaries (amd64/arm64) with SHA-256 checksums and two signatures over
-`hashi-pulse <version> <arch> <sha256>`, Ed25519 and ML-DSA, both required (README invariant 23; today Ed25519 only,
-bug 214), attached to Gitea releases on tags; a tag must match the release this Hashi
-version installs from, and the release job fails without the signing key. Multi-arch image, tagged like the main image,
+`hashi-pulse <version> <arch> <sha256>`, Ed25519 (`.sig`) and ML-DSA-65 with context `hashi-pulse` (`.mldsa.sig`),
+both required (README invariant 23), attached to Gitea releases on tags; a tag must match the release this Hashi
+version installs from, and the release job fails without both signing keys or when its signatures don't verify
+against the public keys built into the agent. Multi-arch image, tagged like the main image,
 published to `git.juzo.io/juzo/hashi-pulse`; `latest` moves with every version tag.
 
 The agent list shows each agent's version against the expected one: current, older (update pending, or an agent that
@@ -117,4 +118,4 @@ cannot update itself) or newer (Hashi was rolled back, or a Docker agent ran ahe
 Token hashing and revocation; heartbeat validation; IP matching → CNAME vs A; `pulse` item resolution for each scope and
 selector; a heartbeat change reaches every consumer type (firewall, DNS, Traefik, connection);
 stale handling; installer script shellcheck; image size check in CI; update: a newer signed release is installed, a
-bad signature, other version, other architecture, older version or a file that does not run is refused.
+missing or bad Ed25519 or ML-DSA signature, other version, other architecture, older version or a file that does not run is refused.
