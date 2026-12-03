@@ -116,7 +116,7 @@ func TestCheckFor(t *testing.T) {
 	if pub.SkipVerify || !pub.Public {
 		t.Fatalf("public %+v", pub)
 	}
-	if c := checkFor(e, db.MonitorCheck{Type: TypeTLS}, v); !c.Public || c.Path != "" {
+	if c := checkFor(e, db.MonitorCheck{Type: TypeTLS}, v); !c.Public || c.Path != "" || c.PostQuantum != (e.SourceType == SourceService) {
 		t.Fatalf("certificate %+v", c)
 	}
 	if c := checkFor(db.MonitorEndpoint{SourceType: SourceAdGuard}, db.MonitorCheck{Type: TypeTCP}, v); c.Public || c.Method != "" || c.Family != "4" {

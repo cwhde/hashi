@@ -563,7 +563,8 @@ func (v *CheckSettings) Validate() error {
 func checkFor(e db.MonitorEndpoint, c db.MonitorCheck, v CheckSettings) Check {
 	out := Check{Type: c.Type, Target: c.Target, CodeMin: int(c.CodeMin), CodeMax: int(c.CodeMax), SkipVerify: c.SkipVerify == 1,
 		Probe: c.Probe, Expect: c.Expect, Family: v.Family,
-		Public: c.Role == "public" || (c.Type == TypeTLS && (e.SourceType == SourceService || e.SourceType == SourceDNS))}
+		Public:      c.Role == "public" || (c.Type == TypeTLS && (e.SourceType == SourceService || e.SourceType == SourceDNS)),
+		PostQuantum: c.Type == TypeTLS && e.SourceType == SourceService}
 	switch c.Type {
 	case TypeHTTP, TypeHTTPS, TypeH2C:
 		out.Method, out.Path, out.Contains = v.Method, v.Path, v.Contains

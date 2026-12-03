@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -201,6 +202,30 @@ func TestTLSExpiryThresholds(t *testing.T) {
 	}
 	if r := at(3); r.OK {
 		t.Fatalf("3 days: %+v", r)
+	}
+	// Invariant 23: a service's name must keep negotiating ML-KEM; this listener does (Go's default), a classical one fails.
+	check.PostQuantum = true
+	if r := at(30); !r.OK {
+		t.Fatalf("post-quantum listener: %+v", r)
+	}
+	classical, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{Certificates: []tls.Certificate{cert}, CurvePreferences: []tls.CurveID{tls.X25519}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = classical.Close() }()
+	go func() {
+		for {
+			c, err := classical.Accept()
+			if err != nil {
+				return
+			}
+			_ = c.(*tls.Conn).Handshake()
+			_ = c.Close()
+		}
+	}()
+	check.Target = classical.Addr().String()
+	if r := at(30); r.OK || !strings.Contains(r.Detail, "no post-quantum key exchange") {
+		t.Fatalf("classical listener: %+v", r)
 	}
 }
 

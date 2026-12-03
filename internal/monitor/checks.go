@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"git.juzo.io/juzo/hashi/internal/pq"
 	"io"
 	"net"
 	"net/http"
@@ -56,6 +57,8 @@ type Check struct {
 	Family   string
 	// Public resolves through public DNS and sends the monitor session: the check takes a visitor's path (07 §2).
 	Public bool
+	// PostQuantum: a tls check of a name Hashi's Traefik serves fails unless the handshake used ML-KEM (invariant 23).
+	PostQuantum bool
 }
 
 // CodeRange is a range of healthy HTTP codes, both ends included.
@@ -329,7 +332,11 @@ func (e Executor) runTLS(ctx context.Context, c Check) Result {
 	if err := tc.HandshakeContext(ctx); err != nil {
 		return failed(err)
 	}
-	certs := tc.ConnectionState().PeerCertificates
+	state := tc.ConnectionState()
+	if c.PostQuantum && !pq.PostQuantum(state.CurveID) {
+		return Result{Detail: "no post-quantum key exchange (" + state.CurveID.String() + ")"}
+	}
+	certs := state.PeerCertificates
 	if len(certs) == 0 {
 		return Result{Detail: "no certificate"}
 	}
