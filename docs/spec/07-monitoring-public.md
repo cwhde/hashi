@@ -14,7 +14,7 @@ latency thresholds (degraded), allowed HTTP codes (default 200–399), public vi
 
 HTTP, HTTPS, H2C (where practical), TCP connect, UDP (only with a configured probe payload and expected response —
 "no response" is never treated as healthy), DNS (query + expected answer), ICMP (only if the
-container has `CAP_NET_RAW`; otherwise disabled with an explanation), TLS certificate expiry (warn at 21 d, critical at 7 d),
+container has `CAP_NET_RAW`; otherwise disabled with an explanation), TLS certificate expiry (warn at 21 d, critical at 7 d; on a service's name it also fails when the handshake has no ML-KEM, invariant 23),
 Pulse push health (heartbeat freshness).
 
 Auto-detection: explicit service protocol first; for DNS entries, probe common ports in a safe fixed order (443, 80,
