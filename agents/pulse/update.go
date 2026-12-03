@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -42,16 +43,13 @@ func update(ctx context.Context, base, version, self string) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	name := "hashi-pulse-" + runtime.GOARCH
-	sigRes, err := roundTrip(ctx, request{Method: "GET", URL: base + "/" + name + ".sig", PostQuantum: true}, nil)
+	sig, err := fetchSignature(ctx, base+"/"+name+".sig")
 	if err != nil {
 		return err
 	}
-	if sigRes.Status != 200 {
-		return fmt.Errorf("signature: HTTP %d", sigRes.Status)
-	}
-	sig, err := base64.StdEncoding.DecodeString(strings.TrimSpace(sigRes.Body))
+	msig, err := fetchSignature(ctx, base+"/"+name+".mldsa.sig")
 	if err != nil {
-		return errors.New("signature: not base64")
+		return err
 	}
 	tmp := filepath.Join(filepath.Dir(self), ".hashi-pulse.new")
 	_ = os.Remove(tmp)
@@ -73,8 +71,8 @@ func update(ctx context.Context, base, version, self string) error {
 	if err != nil {
 		return err
 	}
-	if !ed25519.Verify(releasePublicKey(), signedText(version, runtime.GOARCH, h.Sum(nil)), sig) {
-		return errors.New("the signature does not match this release")
+	if err := verifyRelease(signedText(version, runtime.GOARCH, h.Sum(nil)), sig, msig); err != nil {
+		return err
 	}
 	if err := os.Chmod(tmp, 0o755); err != nil { //nolint:gosec // a program, readable like the one it replaces
 		return err
@@ -93,11 +91,54 @@ func update(ctx context.Context, base, version, self string) error {
 	return nil
 }
 
-// trustedKey is releaseKey; tests sign with their own.
-var trustedKey = releaseKey
+// fetchSignature reads one base64 signature file of the release.
+func fetchSignature(ctx context.Context, url string) ([]byte, error) {
+	res, err := roundTrip(ctx, request{Method: "GET", URL: url, PostQuantum: true}, nil)
+	if err != nil {
+		return nil, err
+	}
+	if res.Status != 200 {
+		return nil, fmt.Errorf("signature %s: HTTP %d", filepath.Base(url), res.Status)
+	}
+	sig, err := base64.StdEncoding.DecodeString(strings.TrimSpace(res.Body))
+	if err != nil {
+		return nil, fmt.Errorf("signature %s: not base64", filepath.Base(url))
+	}
+	return sig, nil
+}
+
+// mldsaContext matches cmd/pulsesign.
+const mldsaContext = "hashi-pulse"
+
+// verifyRelease needs both signatures over msg: Ed25519 and ML-DSA-65 (README invariant 23, bug 214). Either alone
+// is refused, so a broken classical key cannot sign an update on its own.
+func verifyRelease(msg, sig, msig []byte) error {
+	if !ed25519.Verify(releasePublicKey(), msg, sig) {
+		return errors.New("the signature does not match this release")
+	}
+	pk, err := mldsa.NewPublicKey(mldsa.MLDSA65(), releaseMLDSAKey())
+	if err != nil {
+		return fmt.Errorf("built-in ML-DSA key: %w", err)
+	}
+	if err := mldsa.Verify(pk, msg, msig, &mldsa.Options{Context: mldsaContext}); err != nil {
+		return errors.New("the ML-DSA signature does not match this release")
+	}
+	return nil
+}
+
+// trustedKey and trustedKeyMLDSA are the built-in keys; tests sign with their own.
+var (
+	trustedKey      = releaseKey
+	trustedKeyMLDSA = releaseKeyMLDSA
+)
 
 func releasePublicKey() ed25519.PublicKey {
 	k, _ := base64.StdEncoding.DecodeString(trustedKey) // a constant, checked by a test
+	return k
+}
+
+func releaseMLDSAKey() []byte {
+	k, _ := base64.StdEncoding.DecodeString(trustedKeyMLDSA) // a constant, checked by a test
 	return k
 }
 

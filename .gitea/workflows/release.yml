@@ -100,9 +100,10 @@ jobs:
         run: grep -q 'ReleaseTag = "${{ github.ref_name }}"' internal/pulse/release.go
       - name: Build
         run: make pulse-dist VERSION=${{ github.ref_name }}
-      - name: Sign (ADR 0003); fails without the key, so no unsigned release goes out
+      - name: Sign (ADR 0003, invariant 23); fails without both keys or when they don't match the agent's, so no unsigned release goes out
         env:
           PULSE_SIGNING_KEY: ${{ secrets.PULSE_SIGNING_KEY }}
+          PULSE_SIGNING_KEY_MLDSA: ${{ secrets.PULSE_SIGNING_KEY_MLDSA }}
         run: make pulse-sign VERSION=${{ github.ref_name }}
       - name: Publish
         env:

@@ -129,11 +129,12 @@ pulse-dist: ## Pulse binaries and SHA-256 checksums in dist/pulse (VERSION=...)
 		(cd dist/pulse && sha256sum hashi-pulse-$$a | cut -d' ' -f1 > hashi-pulse-$$a.sha256); \
 	done
 
-pulse-sign: ## sign dist/pulse with $$PULSE_SIGNING_KEY (VERSION=...), as the release job does
+pulse-sign: ## sign dist/pulse with $$PULSE_SIGNING_KEY and $$PULSE_SIGNING_KEY_MLDSA (VERSION=...), as the release job does
 	go run ./cmd/pulsesign sign dist/pulse $(VERSION)
+	go run ./cmd/pulsesign verify dist/pulse $(VERSION) agents/pulse/signing_key.go
 	# Agents up to v1.2.0 update from hashi-pulse-linux-<arch>: publish copies under that name until every agent runs a
 	# later release (the signature covers version, arch and checksum, not the file name).
-	for a in amd64 arm64; do for s in '' .sha256 .sig; do cp dist/pulse/hashi-pulse-$$a$$s dist/pulse/hashi-pulse-linux-$$a$$s; done; done
+	for a in amd64 arm64; do for s in '' .sha256 .sig .mldsa.sig; do cp dist/pulse/hashi-pulse-$$a$$s dist/pulse/hashi-pulse-linux-$$a$$s; done; done
 
 pulse-sleeper: ## rebuild the committed sleeper binaries from their source (needs Docker)
 	agents/pulse/sleeper/build.sh
