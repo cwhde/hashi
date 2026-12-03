@@ -103,8 +103,9 @@ API: `/api/pulse/agents` CRUD, `POST /api/pulse/agents/{id}/rotate-token|revoke`
 
 ## 6. Releases
 
-Pulse binaries (amd64/arm64) with SHA-256 checksums and Ed25519 signatures (`.sig`, over
-`hashi-pulse <version> <arch> <sha256>`) attached to Gitea releases on tags; a tag must match the release this Hashi
+Pulse binaries (amd64/arm64) with SHA-256 checksums and two signatures over
+`hashi-pulse <version> <arch> <sha256>`, Ed25519 and ML-DSA, both required (README principle 8; today Ed25519 only,
+bug 214), attached to Gitea releases on tags; a tag must match the release this Hashi
 version installs from, and the release job fails without the signing key. Multi-arch image, tagged like the main image,
 published to `git.juzo.io/juzo/hashi-pulse`; `latest` moves with every version tag.
 

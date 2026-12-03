@@ -42,6 +42,12 @@ Read only the file for the area you are working on, plus this index.
 5. **An operations tool, not a demo.** Dense, scannable, predictable, recoverable workflows.
 6. **Honest about risk.** Anything that can replace configs, open ports, delete records or block traffic is previewed with its exact effect before apply.
 7. **Proven against reality.** A feature is not done until it has worked against the real system it manages (see 11-delivery.md).
+8. **Post-quantum only.** Any key exchange or signature that isn't post-quantum counts as broken. Where Hashi picks
+   the cryptography it uses post-quantum or hybrid schemes: ML-KEM hybrids for key exchange (TLS `X25519MLKEM768`,
+   SSH `mlkem768x25519-sha256` / `sntrup761x25519-sha512`), ML-DSA for signatures (next to Ed25519 while old clients
+   exist, both required). Peers that offer only classical schemes are refused, not served on a fallback. Where an
+   outside system can't do it yet (browsers' certificates, passkeys, a host's OpenSSH), the gap is an entry in
+   `docs/bugs.md` until it can. Symmetric crypto and hashes (AES-256, SHA-256 and up) stay as they are.
 
 ## Invariants (non-negotiable)
 
