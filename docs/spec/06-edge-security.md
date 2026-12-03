@@ -550,3 +550,61 @@ auth (§9: the WAF runs inside Hashi, not as a Traefik plugin); access-log tail 
 local OIDC test provider.
 E2E: build a rule set and attach it; IP set with a Pulse item used in a rule; ban now / remove; feed add with preview;
 trigger and solve a challenge.
+
+## 19. Lockdown (idea, 2026-12-03; not planned into a slice yet)
+
+One global switch for the day a hole is published and there's no fix yet: Off · Level 1 · Level 2. No per-service
+exceptions: whatever breaks stays broken until the switch goes back to Off. That is the point.
+
+### 19.1 Threat scenarios
+
+| Level | Assumed broken | Assumed sound | Answer |
+| --- | --- | --- | --- |
+| 1 | Any app behind Traefik: a hole reachable without its own login | Kernel, nftables, Traefik, Coraza, Hashi, the SSO provider | No unauthenticated public byte reaches an app |
+| 2 | The edge itself: Traefik, Coraza, Go's TLS, Hashi's public handlers | Kernel, nftables, WireGuard | No public byte reaches the edge |
+
+Not covered by either: holes in the kernel's network code or WireGuard; an attacker already in before the switch;
+port forwards on a router Hashi doesn't run; paths the owner opened on purpose (e.g. a remote browser published as a
+service). These are known and accepted.
+
+"Private source" below: loopback, RFC 1918, CGNAT `100.64.0.0/10` (NetBird), IPv6 ULA and link-local, as Hashi sees
+the address after its trusted-proxy handling.
+
+### 19.2 Level 1
+
+- Every request to every service from a public source needs a valid edge session (§7, default provider). It runs in
+  Stage A, so no rule set, fallback `none` or allow item lets it past.
+- Every public TCP/UDP port (L4 services) is closed on every managed firewall host: they can't sign in.
+- Stays reachable: the default provider's own service, or nobody can sign in; Hashi admin (its own passkey session).
+- Needs a default SSO provider; without one Level 1 can't be chosen.
+
+### 19.3 Level 2
+
+- Every managed firewall host drops all public inbound to Traefik and Hashi: every public port forward is closed.
+  Host access (05 §5) and NetBird's WireGuard port stay as they are.
+- Inside nothing changes: DNS rewrites still send internal clients to the internal Traefik, which still serves valid
+  HTTPS for every service and Hashi. Public status and apps pages go dark. DNS records stay.
+- Turning it on is refused unless the request comes from a private source: the person switching keeps the path they
+  are on. Turning it off works from anywhere that reaches Hashi.
+
+### 19.4 Both levels
+
+- Switching is passkey-reauthenticated, audited and sends a notification. The switch is the approval: its plans apply
+  at once (firewall changes with the rescue timer, 05 §5), no approval wait.
+- The level is stored and survives restarts; background sync builds its desired state with the level applied, so
+  nothing reopens by itself. Off restores the state from before, byte for byte.
+- UI: 10b §2, top bar.
+
+### 19.5 Tests
+
+Each scenario is tested by proving the assumed-broken part never sees the attacker's bytes:
+
+- Level 1: an upstream that counts its requests; a public source without a session gets 0 requests through on every
+  service, including one whose rule set allows all with fallback `none`; a private source and a signed-in public source
+  get through; L4 ports drop public sources (netns integration).
+- Level 2: from a public netns a TCP connect to 443 and every forwarded port gets no answer, and Traefik's access log
+  shows nothing; from the internal network the same names over the rewrites answer with valid certificates (Traefik
+  container + netns); NetBird's port and host access still pass.
+- Turning Level 2 on from a public source is refused (API); from a private one it applies.
+- Background sync with a level on produces no plan that reopens anything; Off returns the exact previous ruleset and
+  Traefik files.
