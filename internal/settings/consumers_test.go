@@ -42,7 +42,7 @@ var consumerTests = map[string]string{
 	"dashboard.status_ranges":        "internal/httpapi/public_entries_test.go::TestStatusRangesSetting",
 	"dashboard.status_default_range": "internal/httpapi/public_entries_test.go::TestStatusRangesSetting",
 
-	"firewall_defaults.netbird_mode": "web/e2e/setup-and-login.spec.ts::'The host is a NetBird peer'",
+	"firewall_defaults.netbird_mode": "web/e2e/setup-and-login.spec.ts::'Peer'",
 	"firewall_defaults.mss_clamp":    "internal/firewall/render_test.go::TestRenderMSSClampSetting",
 
 	"internal_agent_dns.enabled":                  "internal/pulse/pulse_test.go::TestAgentDNS",

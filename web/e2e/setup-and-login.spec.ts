@@ -223,7 +223,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(page.getByRole('heading', { name: 'Firewall on edge-a' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
 	await page.getByRole('button', { name: 'Approve and run' }).click();
-	await expect(page.getByText('The Traefik host serves dev.hashi.example.com')).toBeVisible();
+	await expect(page.getByText('Serving dev.hashi.example.com over HTTPS')).toBeVisible();
 	await page.getByRole('button', { name: 'Continue' }).click();
 
 	// Step 8: the button opens https://dev.hashi.example.com/setup#https=<nonce>. There is no Traefik in front of this

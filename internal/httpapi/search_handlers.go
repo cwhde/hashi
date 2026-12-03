@@ -86,7 +86,7 @@ type objectTab struct{ value, label string }
 var (
 	serviceTabs  = []objectTab{{"traffic", "Traffic"}, {"access", "Access"}, {"waf", "WAF"}, {"config", "Rendered config"}}
 	firewallTabs = []objectTab{{"ports", "Ports"}, {"access", "Host access"}, {"rules", "Live ruleset"},
-		{"generated", "Generated"}, {"script", "Old script"}}
+		{"generated", "Generated"}, {"script", "Legacy script"}}
 	ipSetTabs = []objectTab{{"resolved", "Resolved"}, {"used", "Used by"}, {"history", "History"}}
 )
 
