@@ -292,7 +292,6 @@
 								variant="ghost"
 								size="icon"
 								aria-label="Lockdown"
-								title="Lockdown: {lockLevels[lock.level].name}"
 								class={cn(
 									lock.level === 1 && 'bg-warn/10 text-warn-text hover:bg-warn/15',
 									lock.level === 2 && 'bg-bad/10 text-bad-text hover:bg-bad/15'

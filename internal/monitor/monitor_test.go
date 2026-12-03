@@ -224,7 +224,7 @@ func TestTLSExpiryThresholds(t *testing.T) {
 		}
 	}()
 	check.Target = classical.Addr().String()
-	if r := at(30); r.OK || !strings.Contains(r.Detail, "no post-quantum key exchange") {
+	if r := at(30); r.OK || !strings.Contains(r.Detail, "No ML-KEM") {
 		t.Fatalf("classical listener: %+v", r)
 	}
 }

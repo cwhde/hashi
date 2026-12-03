@@ -255,7 +255,7 @@
 			<Input id="fw-tip" bind:value={form.traefikIp} class="h-10" required />
 		</div>
 		<div class="space-y-1.5">
-			<Label for="fw-sub">Networks behind this host</Label>
+			<Label for="fw-sub">Subnets</Label>
 			<Input
 				id="fw-sub"
 				bind:value={form.subnets}

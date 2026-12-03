@@ -97,6 +97,9 @@ func newLockdownEnv(t *testing.T, withProvider bool) lockdownEnv {
 	}
 	sets := ipsets.NewService(st, al, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
 	eng := edge.NewEngine(st, sets, slog.Default())
+	eng.UseOwn(func(context.Context) ([]netip.Prefix, error) {
+		return []netip.Prefix{netip.MustParsePrefix(ownClient + "/32")}, nil
+	})
 	if err := eng.Rebuild(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -141,10 +144,12 @@ const (
 	publicClient  = "198.51.100.7"
 	privateClient = "10.0.0.5"
 	netbirdClient = "100.64.0.9"
+	// ownClient stands for a firewall host's public address or one in its host-access sets.
+	ownClient = "203.0.113.44"
 )
 
 // 06 §19.5, Level 1: a public request without an edge session reaches no app, even one whose rules allow everyone;
-// private sources and signed-in public requests pass; Hashi's admin and the sign-in provider stay reachable.
+// private sources, the admin's own addresses and signed-in public requests pass; Hashi's admin and the sign-in provider stay reachable.
 func TestLockdownLevel1NeedsSignIn(t *testing.T) {
 	e := newLockdownEnv(t, true)
 	if code, _ := e.forward(t, publicClient, "app.example.com", false, ""); code != http.StatusNoContent {
@@ -159,7 +164,7 @@ func TestLockdownLevel1NeedsSignIn(t *testing.T) {
 		if code, _ := e.forward(t, publicClient, "app.example.com", false, ""); code != http.StatusUnauthorized {
 			t.Fatalf("level %d, public API client: %d", level, code)
 		}
-		for _, c := range []string{privateClient, netbirdClient} {
+		for _, c := range []string{privateClient, netbirdClient, ownClient} {
 			if code, _ := e.forward(t, c, "app.example.com", false, ""); code != http.StatusNoContent {
 				t.Fatalf("level %d, private %s: %d", level, c, code)
 			}

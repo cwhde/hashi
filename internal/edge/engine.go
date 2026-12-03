@@ -18,6 +18,7 @@ import (
 
 	"go4.org/netipx"
 
+	"git.juzo.io/juzo/hashi/internal/clientip"
 	"git.juzo.io/juzo/hashi/internal/ipsets"
 	"git.juzo.io/juzo/hashi/internal/rules"
 	"git.juzo.io/juzo/hashi/internal/services"
@@ -60,6 +61,8 @@ type snapshot struct {
 	allID  string
 	// allow and block are the firewall's folded partition (05 §4.2): the same ranges the kernel's sets receive.
 	allow, block *netipx.IPSet
+	// own are the admin's own addresses outside private space: they skip lockdown's sign-in (06 §19.2).
+	own *netipx.IPSet
 }
 
 // Partition returns the folded allow and block ranges; app wires it to the firewall's folding.
@@ -72,6 +75,7 @@ type Engine struct {
 	log  *slog.Logger
 	geo  atomic.Pointer[GeoLookup]
 	part atomic.Pointer[Partition]
+	own  atomic.Pointer[func(ctx context.Context) ([]netip.Prefix, error)]
 	cur  atomic.Pointer[snapshot]
 	// Rebuilds run one at a time. Each call takes a ticket; a build covers every ticket taken before it started
 	// reading, so a caller returns only after a build that began after its call (bug 32), and callers that queue
@@ -91,6 +95,19 @@ func (e *Engine) UseGeo(l GeoLookup) { e.geo.Store(&l) }
 
 // UsePartition sets the source of the folded allow and block ranges. Without one nothing is allowed or blocked.
 func (e *Engine) UsePartition(p Partition) { e.part.Store(&p) }
+
+// UseOwn sets the source of the admin's own addresses (06 §19.2): app wires it to the firewall hosts' addresses and
+// their host-access sets.
+func (e *Engine) UseOwn(f func(ctx context.Context) ([]netip.Prefix, error)) { e.own.Store(&f) }
+
+// Inside reports whether a skips lockdown's sign-in (06 §19.2): private space or one of the admin's own addresses.
+func (e *Engine) Inside(a netip.Addr) bool {
+	if clientip.Private(a) {
+		return true
+	}
+	s := e.cur.Load()
+	return s != nil && s.own != nil && s.own.Contains(a.Unmap())
+}
 
 // Allowed reports whether a is in the folded allow ranges: never challenged, banned or counted (invariant 20).
 func (e *Engine) Allowed(a netip.Addr) bool {
@@ -146,6 +163,15 @@ func (e *Engine) build(ctx context.Context) error {
 		return fmt.Errorf("the all set: %w", err)
 	}
 	next.allID = all.ID
+	if f := e.own.Load(); f != nil {
+		own, err := (*f)(ctx)
+		if err != nil {
+			return err
+		}
+		if next.own, err = ipSet(own); err != nil {
+			return err
+		}
+	}
 	if p := e.part.Load(); p != nil {
 		allow, block, err := (*p)(ctx)
 		if err != nil {

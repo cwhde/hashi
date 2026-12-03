@@ -581,7 +581,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByLabel('Public traffic enters through').click();
 	await page.getByRole('option', { name: 'edge-a' }).click();
 	await page.getByLabel("Traefik's address on this network").fill('10.33.0.10');
-	await page.getByLabel('Networks behind this host').fill('10.33.0.0/24');
+	await page.getByLabel('Subnets', { exact: true }).fill('10.33.0.0/24');
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.locator('#entry')).toContainText('edge-a');
 	await expect(page.getByText('via.edge-a')).toBeVisible();
@@ -1070,7 +1070,7 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	expect((await homeA()).host).toBe('');
 	// Bug 219: a host behind a router edits its networks too; they place services behind it for DNS rewrites.
 	await page.goto(`${state.baseURL}/firewall/${(await homeA()).id}`);
-	await page.getByLabel('Networks behind this host').fill('10.33.0.0/22');
+	await page.getByLabel('Subnets', { exact: true }).fill('10.33.0.0/22');
 	await page.getByRole('button', { name: 'Save', exact: true }).first().click();
 	await expect
 		.poll(async () => ((await homeA()) as unknown as { subnets: string[] }).subnets)

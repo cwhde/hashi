@@ -80,7 +80,7 @@
 
 <form class="mt-5 max-w-[62ch] space-y-4" onsubmit={submit}>
 	<div class="space-y-1.5">
-		<Label for="fs-sub">Networks behind this host</Label>
+		<Label for="fs-sub">Subnets</Label>
 		<Input id="fs-sub" bind:value={subnets} class="h-10" />
 		{#if f?.candidates.length}
 			<p class="text-xs text-muted-foreground">

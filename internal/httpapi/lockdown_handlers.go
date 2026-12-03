@@ -32,8 +32,8 @@ func (s *Server) GetLockdown(ctx context.Context, _ gen.GetLockdownRequestObject
 // lockdownSubjects are the notification subjects per level.
 var lockdownSubjects = map[int]string{
 	settings.LockdownOff:    "Lockdown off",
-	settings.LockdownSignIn: "Lockdown level 1: sign-in for everything public",
-	settings.LockdownClosed: "Lockdown level 2: public ports closed",
+	settings.LockdownSignIn: "Lockdown level 1",
+	settings.LockdownClosed: "Lockdown level 2",
 }
 
 // PutLockdown switches the level (06 §19.4): stored, audited and notified in one transaction, then every managed
@@ -44,10 +44,10 @@ func (s *Server) PutLockdown(ctx context.Context, req gen.PutLockdownRequestObje
 	body := s.lockdownBody(ctx, level)
 	switch {
 	case level >= settings.LockdownSignIn && !body.SignInReady:
-		return nil, conflict("Level 1 needs a default sign-in provider.")
+		return nil, conflict("No default sign-in provider")
 	case level == settings.LockdownClosed && !body.PrivateSource:
 		// The person switching keeps the path they are on (06 §19.3).
-		return nil, forbidden("Level 2 can only be turned on from a private network.")
+		return nil, forbidden("Private network only")
 	}
 	cur, err := settings.Get[settings.Lockdown](ctx, s.Store.R)
 	if err != nil {
@@ -70,7 +70,7 @@ func (s *Server) PutLockdown(ctx context.Context, req gen.PutLockdownRequestObje
 			if level == settings.LockdownOff {
 				kind = "lockdown_off"
 			}
-			return s.Notify.Event(ctx, q, kind, lockdownSubjects[level], fmt.Sprintf("Switched by %s from level %d.", s.actor(ri), cur.Level))
+			return s.Notify.Event(ctx, q, kind, lockdownSubjects[level], s.actor(ri))
 		})
 		if err != nil {
 			return nil, err

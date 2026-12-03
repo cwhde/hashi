@@ -369,6 +369,22 @@ func Run(ctx context.Context, cfg Config, log *slog.Logger, ready func(adminAddr
 		own, err := fwMgr.OwnAddresses(ctx, st.R)
 		return append(append(f.Allow4, f.Allow6...), own...), append(f.Block4, f.Block6...), err
 	})
+	// Lockdown's own addresses (06 §19.2): every firewall host's addresses (hashi-hosts) and their host-access sets.
+	edgeEngine.UseOwn(func(ctx context.Context) ([]netip.Prefix, error) {
+		own, err := fwMgr.OwnAddresses(ctx, st.R)
+		if err != nil {
+			return nil, err
+		}
+		hh, err := st.R.GetIPSetBySystemKey(ctx, sql.NullString{String: ipsets.SystemHashiHosts, Valid: true})
+		if errors.Is(err, sql.ErrNoRows) {
+			return own, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		res, err := ipSets.Compile(ctx, st.R, hh.ID)
+		return append(own, res.Leaves...), err
+	})
 	if err := edgeEngine.Rebuild(ctx); err != nil {
 		return fmt.Errorf("forward auth: %w", err)
 	}

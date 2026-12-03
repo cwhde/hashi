@@ -60,7 +60,7 @@
 		</div>
 	{/if}
 	<div class="space-y-1.5">
-		<Label for="xa-sub">Networks behind this host</Label>
+		<Label for="xa-sub">Subnets</Label>
 		<Input id="xa-sub" bind:value={subnets} class="h-10 font-mono" />
 	</div>
 	<p>

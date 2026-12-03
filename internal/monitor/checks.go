@@ -334,7 +334,7 @@ func (e Executor) runTLS(ctx context.Context, c Check) Result {
 	}
 	state := tc.ConnectionState()
 	if c.PostQuantum && !pq.PostQuantum(state.CurveID) {
-		return Result{Detail: "no post-quantum key exchange (" + state.CurveID.String() + ")"}
+		return Result{Detail: "No ML-KEM (" + state.CurveID.String() + ")"}
 	}
 	certs := state.PeerCertificates
 	if len(certs) == 0 {
