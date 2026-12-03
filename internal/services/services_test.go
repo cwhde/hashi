@@ -191,7 +191,6 @@ func TestValidate(t *testing.T) {
 		"spaces":        func() Service { s := web(); s.Target.Address = " 192.0.2.10"; return s }(),
 		"tls on http":   func() Service { s := web(); s.TLSSkipVerify = true; return s }(),
 		"slug":          func() Service { s := web(); s.Slug = "Search!"; return s }(),
-		"min tls":       func() Service { s := web(); s.TLSMinVersion = "VersionTLS10"; return s }(),
 		"no slash":      route(func(r *Route) { r.PathValue = "x" }),
 		"bad regex":     route(func(r *Route) { r.PathMatch, r.PathValue = MatchRegex, "(" }),
 		"backtick":      route(func(r *Route) { r.PathValue = "/a`)||Host(`evil" }),
@@ -227,7 +226,7 @@ func TestValidate(t *testing.T) {
 		func() Service { s := web(); s.Target.Address = "localhost"; return s }(),
 		func() Service {
 			s := web()
-			s.Kind, s.TLSSkipVerify, s.TLSServerName, s.TLSMinVersion = KindHTTPS, true, "app.internal.example", TLS13
+			s.Kind, s.TLSSkipVerify, s.TLSServerName = KindHTTPS, true, "app.internal.example"
 			return s
 		}(),
 		route(func(r *Route) { r.RewriteMode, r.RewriteValue = RewriteReplacePrefix, "/y" }),

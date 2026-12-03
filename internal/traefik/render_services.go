@@ -18,9 +18,6 @@ const (
 	// EdgeHeader carries the edge token.
 	EdgeHeader = "X-Hashi-Edge"
 
-	tlsOptions12 = "hashi-tls12"
-	tlsOptions13 = "hashi-tls13"
-
 	// A service's main router sits below its routes; routes keep their own order above it and stay below the health
 	// routers (healthPriority).
 	mainPriority  = 10
@@ -33,7 +30,6 @@ const (
 func httpServices(svcs []services.Service, edge bool, every []string) dynamicConfig {
 	h := &httpConfig{Routers: map[string]router{}, Middlewares: map[string]middleware{}, Services: map[string]service{},
 		ServersTransports: map[string]serversTransport{}}
-	tlsOpts := map[string]tlsOption{}
 	sorted := append([]services.Service(nil), svcs...)
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Slug < sorted[j].Slug })
 	for _, s := range sorted {
@@ -42,12 +38,6 @@ func httpServices(svcs []services.Service, edge bool, every []string) dynamicCon
 		}
 		base := "svc-" + s.Slug
 		rt := &routerTLS{}
-		switch s.TLSMinVersion {
-		case services.TLS12:
-			rt.Options, tlsOpts[tlsOptions12] = tlsOptions12, tlsOption{MinVersion: services.TLS12}
-		case services.TLS13:
-			rt.Options, tlsOpts[tlsOptions13] = tlsOptions13, tlsOption{MinVersion: services.TLS13}
-		}
 		transport := ""
 		if st, ok := transportFor(s); ok {
 			transport = base
@@ -103,11 +93,7 @@ func httpServices(svcs []services.Service, edge bool, every []string) dynamicCon
 			h.Services[name] = service{LoadBalancer: balancer(kind, r.Targets, transport, pass)}
 		}
 	}
-	c := dynamicConfig{HTTP: h}
-	if len(tlsOpts) > 0 {
-		c.TLS = &tlsConfig{Options: tlsOpts}
-	}
-	return c
+	return dynamicConfig{HTTP: h}
 }
 
 // chain is a service's default middleware chain (04 §4.1): security headers, compression, forward auth, failing open or

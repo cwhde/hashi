@@ -238,8 +238,16 @@ type tlsConfig struct {
 }
 
 type tlsOption struct {
-	MinVersion string `yaml:"minVersion"`
+	MinVersion       string   `yaml:"minVersion"`
+	CurvePreferences []string `yaml:"curvePreferences,omitempty"`
 }
+
+// TLSOptionDefault is Traefik's name for the TLS option every router uses unless it names another.
+const TLSOptionDefault = "default"
+
+// PostQuantumTLS is the only TLS Hashi's Traefik serves (invariant 23): TLS 1.3 and the hybrid ML-KEM key exchange, so a
+// client without post-quantum support is refused at the handshake.
+var PostQuantumTLS = tlsOption{MinVersion: "VersionTLS13", CurvePreferences: []string{"X25519MLKEM768"}}
 
 type certFile struct {
 	CertFile string `yaml:"certFile"`

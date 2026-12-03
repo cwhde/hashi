@@ -120,7 +120,6 @@ export function toInput(s: Service): ServiceInput {
 		target: { ...s.target },
 		tls_skip_verify: s.tls_skip_verify,
 		tls_server_name: s.tls_server_name,
-		tls_min_version: s.tls_min_version,
 		advanced_routes: s.advanced_routes,
 		routes: s.routes.map((r) => ({
 			...r,

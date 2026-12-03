@@ -5171,7 +5171,6 @@ components:
         target: { $ref: "#/components/schemas/ServiceTarget" }
         tls_skip_verify: { type: boolean }
         tls_server_name: { type: string }
-        tls_min_version: { type: string, enum: ["", VersionTLS12, VersionTLS13] }
         advanced_routes: { type: boolean }
         public_port: { type: integer, minimum: 1, maximum: 65535, description: "tcp/udp only: the public port; Traefik's entry point tcp-<port> / udp-<port> listens on it" }
         proxy_protocol: { type: boolean, description: "tcp only: send PROXY protocol v2 to the upstream" }
@@ -5185,7 +5184,7 @@ components:
     Service:
       type: object
       required: [id, name, slug, kind, domain_mode, host_name, enabled, origin, owner_feature, target, tls_skip_verify,
-        tls_server_name, tls_min_version, advanced_routes, routes, dashboard_visible, monitoring_visible, adguard_rewrite,
+        tls_server_name, advanced_routes, routes, dashboard_visible, monitoring_visible, adguard_rewrite,
         invalid_reason, waiting, created_at, updated_at, traffic, middlewares]
       properties:
         id: { type: string }
@@ -5200,7 +5199,6 @@ components:
         target: { $ref: "#/components/schemas/ServiceTarget" }
         tls_skip_verify: { type: boolean }
         tls_server_name: { type: string }
-        tls_min_version: { type: string, enum: ["", VersionTLS12, VersionTLS13] }
         advanced_routes: { type: boolean }
         public_port: { type: integer, minimum: 1, maximum: 65535, description: "tcp/udp only: the public port; Traefik's entry point tcp-<port> / udp-<port> listens on it" }
         proxy_protocol: { type: boolean, description: "tcp only: send PROXY protocol v2 to the upstream" }

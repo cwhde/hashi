@@ -72,11 +72,6 @@ func Validate(s Service, n Names) error {
 	if s.TLSServerName != "" && !isHostName(s.TLSServerName) {
 		return invalid("tls_server_name", "%q is not a host name", s.TLSServerName)
 	}
-	switch s.TLSMinVersion {
-	case "", TLS12, TLS13:
-	default:
-		return invalid("tls_min_version", "must be empty, %s or %s", TLS12, TLS13)
-	}
 	// Routes are stored even while advanced routes are off (the toggle keeps them), so they are always checked.
 	seen := map[int]bool{}
 	for i, r := range s.Routes {
@@ -142,8 +137,8 @@ func validateStream(s Service) error {
 	if s.ProxyProtocol && s.Kind != KindTCP {
 		return invalid("proxy_protocol", "PROXY protocol is for tcp services only")
 	}
-	if s.AdvancedRoutes || len(s.Routes) > 0 || s.TLSMinVersion != "" {
-		return invalid("routes", "routes and TLS options are for HTTP services only")
+	if s.AdvancedRoutes || len(s.Routes) > 0 {
+		return invalid("routes", "routes are for HTTP services only")
 	}
 	return nil
 }

@@ -28,6 +28,9 @@ type request struct {
 	Fallback string
 	// Resolver looks the name up; nil is the system's. Tests set one that fails.
 	Resolver *net.Resolver
+	// PostQuantum: a request to Hashi or its release host, which only speak TLS 1.3 with ML-KEM (invariant 23); a
+	// server without it is refused. Third parties (the address check) keep Go's defaults, which prefer ML-KEM.
+	PostQuantum bool
 }
 
 type response struct {
@@ -82,7 +85,11 @@ func open(ctx context.Context, r request, roots *x509.CertPool) (net.Conn, *resp
 		if port == "" {
 			port = "443"
 		}
-		d := tls.Dialer{NetDialer: &net.Dialer{Resolver: r.Resolver}, Config: &tls.Config{RootCAs: roots, ServerName: u.Hostname(), MinVersion: tls.VersionTLS12, NextProtos: []string{"http/1.1"}}}
+		cfg := &tls.Config{RootCAs: roots, ServerName: u.Hostname(), MinVersion: tls.VersionTLS12, NextProtos: []string{"http/1.1"}}
+		if r.PostQuantum {
+			cfg.MinVersion, cfg.CurvePreferences = tls.VersionTLS13, []tls.CurveID{tls.X25519MLKEM768}
+		}
+		d := tls.Dialer{NetDialer: &net.Dialer{Resolver: r.Resolver}, Config: cfg}
 		conn, err = dial(ctx, d.DialContext, u.Hostname(), port, r.Fallback)
 		var bad *tls.CertificateVerificationError
 		if errors.As(err, &bad) {

@@ -159,7 +159,8 @@ func TestRenderGolden(t *testing.T) {
 			sum := sha256.Sum256(files[0].Data)
 			want := generated + "# example.com.crt sha256 " + hex.EncodeToString(sum[:]) + "\n" +
 				"tls:\n  certificates:\n    - certFile: /etc/hashi/traefik/certs/example.com.crt\n" +
-				"      keyFile: /etc/hashi/traefik/certs/example.com.key\n"
+				"      keyFile: /etc/hashi/traefik/certs/example.com.key\n" +
+				"  options:\n    default:\n      minVersion: VersionTLS13\n      curvePreferences:\n        - X25519MLKEM768\n"
 			if string(f.Data) != want {
 				t.Errorf("hashi-certs.yaml:\n%s", f.Data)
 			}
@@ -249,9 +250,9 @@ func testServices() []services.Service {
 			Origin: services.OriginUser, Target: t("192.0.2.20", 8080, 0)},
 		{Name: "Media", Slug: "media", Kind: services.KindHTTPS, HostName: "media.example.com", Enabled: true,
 			Origin: services.OriginUser, Target: t("2001:db8::7", 8920, 0), TLSSkipVerify: true,
-			TLSServerName: "media.internal.example", TLSMinVersion: services.TLS13},
+			TLSServerName: "media.internal.example"},
 		{Name: "Grpc", Slug: "grpc", Kind: services.KindH2C, HostName: "grpc.example.com", Enabled: true,
-			Origin: services.OriginUser, Target: t("192.0.2.40", 50051, 0), TLSMinVersion: services.TLS12, AdvancedRoutes: true,
+			Origin: services.OriginUser, Target: t("192.0.2.40", 50051, 0), AdvancedRoutes: true,
 			Routes: []services.Route{
 				{ID: "01JR0000000000000000000001", Enabled: true, Targets: []services.Target{t("192.0.2.41", 8080, 3), t("192.0.2.42", 8080, 0)},
 					PathMatch: services.MatchPrefix, PathValue: "/api", Priority: 30, RewriteMode: services.RewriteStripPrefix},
@@ -408,6 +409,38 @@ func TestServiceSlugOfRouter(t *testing.T) {
 	} {
 		if got, _ := ServiceSlug(router); got != want {
 			t.Errorf("%q → %q, want %q", router, got, want)
+		}
+	}
+}
+
+// TestInvariant_23_TraefikServesPostQuantumOnly: every render, with or without services, defines Traefik's default TLS
+// option as TLS 1.3 with ML-KEM only, and no router or file names another option.
+func TestInvariant_23_TraefikServesPostQuantumOnly(t *testing.T) {
+	for name, o := range map[string]Options{"with services": testOptions(), "without services": func() Options {
+		o := testOptions()
+		o.Services = nil
+		return o
+	}()} {
+		files, err := Render(o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defs := 0
+		for _, f := range files {
+			d := string(f.Data)
+			if strings.Contains(d, "options:") && strings.Contains(f.Path, "/dynamic/") {
+				defs++
+				if !strings.HasSuffix(f.Path, "hashi-certs.yaml") ||
+					!strings.Contains(d, "  options:\n    default:\n      minVersion: VersionTLS13\n      curvePreferences:\n        - X25519MLKEM768\n") {
+					t.Errorf("%s: %s defines TLS options other than the post-quantum default:\n%s", name, f.Path, d)
+				}
+			}
+			if strings.Contains(d, "minVersion: VersionTLS12") || strings.Contains(d, "        options: ") {
+				t.Errorf("%s: %s weakens or names a TLS option", name, f.Path)
+			}
+		}
+		if defs != 1 {
+			t.Errorf("%s: %d files define TLS options, want 1", name, defs)
 		}
 	}
 }

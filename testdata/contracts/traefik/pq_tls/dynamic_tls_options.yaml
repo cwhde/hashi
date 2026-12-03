@@ -1,0 +1,13 @@
+tls:
+  options:
+    default:
+      minVersion: VersionTLS13
+      curvePreferences:
+        - X25519MLKEM768
+http:
+  routers:
+    r:
+      rule: "PathPrefix(`/`)"
+      entryPoints: [websecure]
+      service: noop@internal
+      tls: {}

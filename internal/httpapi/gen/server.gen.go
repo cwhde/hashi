@@ -2062,27 +2062,6 @@ func (e ServiceOrigin) Valid() bool {
 	}
 }
 
-// Defines values for ServiceTlsMinVersion.
-const (
-	ServiceTlsMinVersionEmpty        ServiceTlsMinVersion = ""
-	ServiceTlsMinVersionVersionTLS12 ServiceTlsMinVersion = "VersionTLS12"
-	ServiceTlsMinVersionVersionTLS13 ServiceTlsMinVersion = "VersionTLS13"
-)
-
-// Valid indicates whether the value is a known member of the ServiceTlsMinVersion enum.
-func (e ServiceTlsMinVersion) Valid() bool {
-	switch e {
-	case ServiceTlsMinVersionEmpty:
-		return true
-	case ServiceTlsMinVersionVersionTLS12:
-		return true
-	case ServiceTlsMinVersionVersionTLS13:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ServiceAccessFallback.
 const (
 	ServiceAccessFallbackDeny ServiceAccessFallback = "deny"
@@ -2146,27 +2125,6 @@ func (e ServiceInputKind) Valid() bool {
 	case ServiceInputKindTcp:
 		return true
 	case ServiceInputKindUdp:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for ServiceInputTlsMinVersion.
-const (
-	ServiceInputTlsMinVersionEmpty        ServiceInputTlsMinVersion = ""
-	ServiceInputTlsMinVersionVersionTLS12 ServiceInputTlsMinVersion = "VersionTLS12"
-	ServiceInputTlsMinVersionVersionTLS13 ServiceInputTlsMinVersion = "VersionTLS13"
-)
-
-// Valid indicates whether the value is a known member of the ServiceInputTlsMinVersion enum.
-func (e ServiceInputTlsMinVersion) Valid() bool {
-	switch e {
-	case ServiceInputTlsMinVersionEmpty:
-		return true
-	case ServiceInputTlsMinVersionVersionTLS12:
-		return true
-	case ServiceInputTlsMinVersionVersionTLS13:
 		return true
 	default:
 		return false
@@ -5677,13 +5635,12 @@ type Service struct {
 	ProxyProtocol *bool `json:"proxy_protocol,omitempty"`
 
 	// PublicPort tcp/udp only: the public port; Traefik's entry point tcp-<port> / udp-<port> listens on it
-	PublicPort    *int                 `json:"public_port,omitempty"`
-	Routes        []ServiceRoute       `json:"routes"`
-	Slug          string               `json:"slug"`
-	Target        ServiceTarget        `json:"target"`
-	TlsMinVersion ServiceTlsMinVersion `json:"tls_min_version"`
-	TlsServerName string               `json:"tls_server_name"`
-	TlsSkipVerify bool                 `json:"tls_skip_verify"`
+	PublicPort    *int           `json:"public_port,omitempty"`
+	Routes        []ServiceRoute `json:"routes"`
+	Slug          string         `json:"slug"`
+	Target        ServiceTarget  `json:"target"`
+	TlsServerName string         `json:"tls_server_name"`
+	TlsSkipVerify bool           `json:"tls_skip_verify"`
 
 	// Traffic What an HTTP service's upstream receives (04 §1.1a). Absent or zero fields keep Traefik's behaviour.
 	Traffic   ServiceTraffic `json:"traffic"`
@@ -5701,9 +5658,6 @@ type ServiceKind string
 
 // ServiceOrigin defines model for Service.Origin.
 type ServiceOrigin string
-
-// ServiceTlsMinVersion defines model for Service.TlsMinVersion.
-type ServiceTlsMinVersion string
 
 // ServiceAccess defines model for ServiceAccess.
 type ServiceAccess struct {
@@ -5765,13 +5719,12 @@ type ServiceInput struct {
 	ProxyProtocol *bool `json:"proxy_protocol,omitempty"`
 
 	// PublicPort tcp/udp only: the public port; Traefik's entry point tcp-<port> / udp-<port> listens on it
-	PublicPort    *int                       `json:"public_port,omitempty"`
-	Routes        *[]ServiceRoute            `json:"routes,omitempty"`
-	Slug          string                     `json:"slug"`
-	Target        ServiceTarget              `json:"target"`
-	TlsMinVersion *ServiceInputTlsMinVersion `json:"tls_min_version,omitempty"`
-	TlsServerName *string                    `json:"tls_server_name,omitempty"`
-	TlsSkipVerify *bool                      `json:"tls_skip_verify,omitempty"`
+	PublicPort    *int            `json:"public_port,omitempty"`
+	Routes        *[]ServiceRoute `json:"routes,omitempty"`
+	Slug          string          `json:"slug"`
+	Target        ServiceTarget   `json:"target"`
+	TlsServerName *string         `json:"tls_server_name,omitempty"`
+	TlsSkipVerify *bool           `json:"tls_skip_verify,omitempty"`
 
 	// Traffic What the upstream receives (04 §1.1a); absent keeps the current options
 	Traffic *ServiceTraffic `json:"traffic,omitempty"`
@@ -5782,9 +5735,6 @@ type ServiceInputDomainMode string
 
 // ServiceInputKind defines model for ServiceInput.Kind.
 type ServiceInputKind string
-
-// ServiceInputTlsMinVersion defines model for ServiceInput.TlsMinVersion.
-type ServiceInputTlsMinVersion string
 
 // ServiceList defines model for ServiceList.
 type ServiceList struct {

@@ -213,8 +213,11 @@ func Render(o Options) ([]File, error) {
 	}
 
 	// hashi-certs.yaml carries every certificate's hash, so it changes whenever a certificate does; Traefik v3.7 reloads
-	// certificate files only then (testdata/contracts/traefik/README.md finding 1).
-	if err := dyn("hashi-certs.yaml", dynamicConfig{TLS: &tlsConfig{Certificates: tlsCerts}}, sums.String()); err != nil {
+	// certificate files only then (testdata/contracts/traefik/README.md finding 1). It is always written, so it also
+	// holds the one TLS option every router uses, HTTP and TCP alike: TLS 1.3 with post-quantum key exchange only
+	// (invariant 23, testdata/contracts/traefik/pq_tls). No router names another option.
+	if err := dyn("hashi-certs.yaml", dynamicConfig{TLS: &tlsConfig{Certificates: tlsCerts,
+		Options: map[string]tlsOption{TLSOptionDefault: PostQuantumTLS}}}, sums.String()); err != nil {
 		return nil, err
 	}
 	if err := dyn("00-hashi-core.yml", dynamicConfig{HTTP: &httpConfig{Middlewares: map[string]middleware{

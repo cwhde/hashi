@@ -211,7 +211,7 @@ func candidates() ([]candidate, error) {
 // fallback is the address to use when Hashi's name can't be looked up ("" for none).
 func send(ctx context.Context, c config, b beat, root *x509.CertPool, fallback string) (reply, *response, error) {
 	var out reply
-	res, err := roundTrip(ctx, request{Method: "POST", URL: c.URL + "/api/pulse/" + c.AgentID + "/heartbeat", Bearer: c.Token, Body: b.json(), Fallback: fallback, Resolver: c.resolver}, root)
+	res, err := roundTrip(ctx, request{Method: "POST", URL: c.URL + "/api/pulse/" + c.AgentID + "/heartbeat", Bearer: c.Token, Body: b.json(), Fallback: fallback, Resolver: c.resolver, PostQuantum: true}, root)
 	if err != nil {
 		return out, nil, err
 	}

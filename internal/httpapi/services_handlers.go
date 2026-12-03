@@ -56,7 +56,7 @@ func serviceBody(s services.Service) gen.Service {
 	return gen.Service{Id: s.ID, Name: s.Name, Slug: s.Slug, Kind: gen.ServiceKind(s.Kind), DomainMode: gen.ServiceDomainMode(s.DomainMode),
 		HostName: s.HostName, Enabled: s.Enabled, Origin: gen.ServiceOrigin(s.Origin), OwnerFeature: s.OwnerFeature,
 		Target: target(s.Target), TlsSkipVerify: s.TLSSkipVerify, TlsServerName: s.TLSServerName,
-		TlsMinVersion: gen.ServiceTlsMinVersion(s.TLSMinVersion), AdvancedRoutes: s.AdvancedRoutes, Routes: routes,
+		AdvancedRoutes: s.AdvancedRoutes, Routes: routes,
 		DashboardVisible: s.DashboardVisible, MonitoringVisible: s.MonitoringVisible, AdguardRewrite: s.AdGuardRewrite,
 		EntryHostId: strPtr(s.EntryHostID), PublicPort: intPtr(s.PublicPort), ProxyProtocol: boolPtr(s.ProxyProtocol),
 		InvalidReason: s.InvalidReason, CreatedAt: s.CreatedAt, UpdatedAt: s.UpdatedAt,
@@ -151,9 +151,6 @@ func serviceFromInput(in gen.ServiceInput) services.Service {
 		AdGuardRewrite: b(in.AdguardRewrite, true), EntryHostID: str(in.EntryHostId), ProxyProtocol: b(in.ProxyProtocol, false)}
 	if in.PublicPort != nil {
 		s.PublicPort = *in.PublicPort
-	}
-	if in.TlsMinVersion != nil {
-		s.TLSMinVersion = string(*in.TlsMinVersion)
 	}
 	if in.Traffic != nil {
 		s.Traffic = trafficFromBody(*in.Traffic)

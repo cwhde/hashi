@@ -17,12 +17,12 @@ import (
 // sshdImage is the same Alpine release as the S4 dev edge; OpenSSH comes from its package repository.
 const sshdImage = "alpine:3.23"
 
-func startSSHD(t *testing.T, port int, authorizedKey string) itest.Container {
+func startSSHD(t *testing.T, port int, authorizedKey string, opts ...string) itest.Container {
 	t.Helper()
 	script := "apk add -q openssh-server openssh-sftp-server >/dev/null && ssh-keygen -A >/dev/null && " +
 		"echo \"root:$ITEST_PW\" | chpasswd && mkdir -p /root/.ssh && printf '%s\\n' \"$AUTHORIZED\" > /root/.ssh/authorized_keys && " +
 		"chmod 700 /root/.ssh && chmod 600 /root/.ssh/authorized_keys && " +
-		"exec /usr/sbin/sshd -D -e -p " + strconv.Itoa(port) + " -o PermitRootLogin=yes -o PasswordAuthentication=yes"
+		"exec /usr/sbin/sshd -D -e -p " + strconv.Itoa(port) + " -o PermitRootLogin=yes -o PasswordAuthentication=yes " + strings.Join(opts, " ")
 	c := itest.Run(t, port, []string{"-e", "AUTHORIZED=" + authorizedKey, "-e", "ITEST_PW=" + testPassword}, sshdImage, "sh", "-c", script)
 	itest.WaitFor(t, 90*time.Second, "sshd", func() bool { return itest.SSHBanner(c.Addr) })
 	return c
@@ -119,5 +119,22 @@ func TestRealSSHD(t *testing.T) {
 	serve()
 	if _, err := cli3.DialLoopback(28080); err != nil {
 		t.Fatalf("tunnel after allowing forwarding: %v", err)
+	}
+}
+
+// TestInvariant_23_SSHRefusesClassicalKex: against a server that offers only classical key exchange, Hashi neither
+// reads its host key nor logs in. TestRealSSHD, against a default OpenSSH, proves the ML-KEM exchange works.
+func TestInvariant_23_SSHRefusesClassicalKex(t *testing.T) {
+	priv, line, err := sshx.GenerateKey("hashi@itest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := startSSHD(t, 22023, line, "-o KexAlgorithms=curve25519-sha256,ecdh-sha2-nistp256")
+	ctx := context.Background()
+	if _, err := sshx.Scan(ctx, c.Addr, 10*time.Second); err == nil || !strings.Contains(err.Error(), "key exchange") {
+		t.Fatalf("scan of a classical-only server: err = %v", err)
+	}
+	if _, err := sshx.Dial(ctx, sshx.Config{Addr: c.Addr, Pinned: sshx.HostKey{Key: []byte("x")}, Auth: sshx.Auth{User: "root", PrivateKey: priv}}); err == nil {
+		t.Fatal("dial of a classical-only server succeeded")
 	}
 }

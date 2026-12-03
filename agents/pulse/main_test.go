@@ -5,6 +5,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"debug/elf"
@@ -470,5 +471,37 @@ func TestFailedUpdateIsTriedAgainLater(t *testing.T) {
 	beatOnce(t.Context(), &c, &st, "h")
 	if tries != 2 {
 		t.Fatalf("a failed update must be tried again after %s: %d tries", updateRetry, tries)
+	}
+}
+
+// TestInvariant_23_AgentRefusesClassicalServer: requests to Hashi and its releases only complete with ML-KEM; the
+// address check to a third party still works with a classical server.
+func TestInvariant_23_AgentRefusesClassicalServer(t *testing.T) {
+	serve := func(curves []tls.CurveID) (*httptest.Server, *x509.CertPool) {
+		srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) }))
+		srv.TLS = &tls.Config{CurvePreferences: curves}
+		srv.StartTLS()
+		t.Cleanup(srv.Close)
+		pool := x509.NewCertPool()
+		pool.AddCert(srv.Certificate())
+		return srv, pool
+	}
+	try := func(srv *httptest.Server, pool *x509.CertPool, pq bool) error {
+		conn, _, err := open(t.Context(), request{Method: "GET", URL: srv.URL, PostQuantum: pq}, pool)
+		if err == nil {
+			_ = conn.Close()
+		}
+		return err
+	}
+	classical, cp := serve([]tls.CurveID{tls.X25519, tls.CurveP256})
+	if err := try(classical, cp, true); err == nil {
+		t.Error("a request to Hashi completed over a classical key exchange")
+	}
+	if err := try(classical, cp, false); err != nil {
+		t.Errorf("third-party request: %v", err)
+	}
+	pq, pp := serve(nil)
+	if err := try(pq, pp, true); err != nil {
+		t.Errorf("post-quantum server: %v", err)
 	}
 }

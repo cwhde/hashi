@@ -7,6 +7,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
@@ -134,6 +135,25 @@ func TestIntegrationApplyVerifyFallback(t *testing.T) {
 		if chk.Err != nil {
 			t.Fatalf("served certificate: %v", chk.Err)
 		}
+	}
+	// Invariant 23 on the real Traefik: Go's default client gets ML-KEM; classical-only and TLS 1.2 clients are refused.
+	hs := func(cfg *tls.Config) (tls.CurveID, error) {
+		cfg.InsecureSkipVerify, cfg.ServerName = true, "example.com" //nolint:gosec // only the key exchange is checked
+		conn, err := tls.DialWithDialer(&net.Dialer{Timeout: 5 * time.Second}, "tcp", tlsAddr, cfg)
+		if err != nil {
+			return 0, err
+		}
+		defer func() { _ = conn.Close() }()
+		return conn.ConnectionState().CurveID, nil
+	}
+	if id, err := hs(&tls.Config{}); err != nil || id != tls.X25519MLKEM768 {
+		t.Fatalf("post-quantum client: %v %v", id, err)
+	}
+	if _, err := hs(&tls.Config{CurvePreferences: []tls.CurveID{tls.X25519, tls.CurveP256}}); err == nil {
+		t.Fatal("a classical-only client was served")
+	}
+	if _, err := hs(&tls.Config{MaxVersion: tls.VersionTLS12}); err == nil {
+		t.Fatal("a TLS 1.2 client was served")
 	}
 	crt2, key2 := selfSigned(t, "example.test")
 	opts.Certs = []traefik.Cert{{Name: "example.test", CertPEM: crt2, KeyPEM: secrets.New(key2)}}

@@ -107,7 +107,7 @@ func TestIntegrationServices(t *testing.T) {
 						`^/u/([0-9]+)`, "/user/$1"),
 				}},
 			{Name: "Grpc", Slug: "grpc", Kind: services.KindH2C, HostName: "grpc.example.test", Enabled: true,
-				Origin: services.OriginUser, Target: target(9002), TLSMinVersion: services.TLS12},
+				Origin: services.OriginUser, Target: target(9002)},
 			{Name: "Secure", Slug: "secure", Kind: services.KindHTTPS, HostName: "secure.example.test", Enabled: true,
 				Origin: services.OriginUser, Target: target(9003), TLSSkipVerify: true},
 			{Name: "Off", Slug: "off", Kind: services.KindHTTP, HostName: "off.example.test", Enabled: false,

@@ -5296,8 +5296,6 @@ export interface components {
             target: components["schemas"]["ServiceTarget"];
             tls_skip_verify?: boolean;
             tls_server_name?: string;
-            /** @enum {string} */
-            tls_min_version?: "" | "VersionTLS12" | "VersionTLS13";
             advanced_routes?: boolean;
             /** @description tcp/udp only: the public port; Traefik's entry point tcp-<port> / udp-<port> listens on it */
             public_port?: number;
@@ -5334,8 +5332,6 @@ export interface components {
             target: components["schemas"]["ServiceTarget"];
             tls_skip_verify: boolean;
             tls_server_name: string;
-            /** @enum {string} */
-            tls_min_version: "" | "VersionTLS12" | "VersionTLS13";
             advanced_routes: boolean;
             /** @description tcp/udp only: the public port; Traefik's entry point tcp-<port> / udp-<port> listens on it */
             public_port?: number;

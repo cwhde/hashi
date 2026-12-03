@@ -98,6 +98,10 @@ func (a Auth) methods() ([]ssh.AuthMethod, error) {
 	return out, nil
 }
 
+// PostQuantumKex is the only key exchange Hashi offers (invariant 23): a host whose OpenSSH has no ML-KEM hybrid is
+// refused at the handshake instead of being reached over a classical exchange.
+var PostQuantumKex = []string{ssh.KeyExchangeMLKEM768X25519}
+
 // Addr joins host and port, bracketing IPv6 literals.
 func Addr(host string, port int) string { return net.JoinHostPort(host, strconv.Itoa(port)) }
 
@@ -115,6 +119,7 @@ func Scan(ctx context.Context, addr string, timeout time.Duration) (HostKey, err
 		},
 		Timeout: timeout,
 	}
+	cfg.KeyExchanges = PostQuantumKex
 	conn, err := dialTCP(ctx, addr, timeout)
 	if err != nil {
 		return HostKey{}, err
@@ -183,6 +188,7 @@ func Dial(ctx context.Context, c Config) (*Client, error) {
 		HostKeyAlgorithms: []string{pinned.Type()},
 		Timeout:           timeout,
 	}
+	cfg.KeyExchanges = PostQuantumKex
 	conn, err := dialTCP(ctx, c.Addr, timeout)
 	if err != nil {
 		return nil, err

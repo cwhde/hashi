@@ -59,12 +59,6 @@ const (
 	RewriteStripPrefix   = "strip_prefix"
 )
 
-// Minimum TLS versions served to clients.
-const (
-	TLS12 = "VersionTLS12"
-	TLS13 = "VersionTLS13"
-)
-
 // OwnerSetup owns the Hashi admin system service (02 §1.6).
 const OwnerSetup = "setup"
 
@@ -118,7 +112,6 @@ type Service struct {
 	Target            Target
 	TLSSkipVerify     bool
 	TLSServerName     string
-	TLSMinVersion     string
 	AdvancedRoutes    bool
 	DashboardVisible  bool
 	MonitoringVisible bool
@@ -243,7 +236,7 @@ func insert(ctx context.Context, q *db.Queries, s Service, now time.Time) error 
 	if err := q.InsertService(ctx, db.InsertServiceParams{ID: s.ID, Name: s.Name, Slug: s.Slug, Kind: s.Kind,
 		DomainMode: s.DomainMode, HostName: s.HostName, Enabled: b2i(s.Enabled), Origin: s.Origin, OwnerFeature: s.OwnerFeature,
 		TargetAddress: s.Target.Address, TargetPort: int64(s.Target.Port), TlsSkipVerify: b2i(s.TLSSkipVerify),
-		TlsServerName: s.TLSServerName, TlsMinVersion: s.TLSMinVersion, AdvancedRoutes: b2i(s.AdvancedRoutes),
+		TlsServerName: s.TLSServerName, TlsMinVersion: "", AdvancedRoutes: b2i(s.AdvancedRoutes),
 		DashboardVisible: b2i(s.DashboardVisible), MonitoringVisible: b2i(s.MonitoringVisible),
 		AdguardRewrite: b2i(s.AdGuardRewrite), TargetSetID: nullStr(s.Target.SetID), EntryHostID: nullStr(s.EntryHostID),
 		PublicPort: nullPort(s.PublicPort), ProxyProtocol: b2i(s.ProxyProtocol), TrafficJson: trafficJSON(s.Traffic),
@@ -301,7 +294,7 @@ func update(ctx context.Context, q *db.Queries, s Service, now time.Time) error 
 	ms := now.UnixMilli()
 	if err := q.UpdateService(ctx, db.UpdateServiceParams{Name: s.Name, Slug: s.Slug, Kind: s.Kind, DomainMode: s.DomainMode,
 		HostName: s.HostName, TargetAddress: s.Target.Address, TargetPort: int64(s.Target.Port),
-		TlsSkipVerify: b2i(s.TLSSkipVerify), TlsServerName: s.TLSServerName, TlsMinVersion: s.TLSMinVersion,
+		TlsSkipVerify: b2i(s.TLSSkipVerify), TlsServerName: s.TLSServerName, TlsMinVersion: "",
 		AdvancedRoutes: b2i(s.AdvancedRoutes), DashboardVisible: b2i(s.DashboardVisible),
 		MonitoringVisible: b2i(s.MonitoringVisible), AdguardRewrite: b2i(s.AdGuardRewrite),
 		TargetSetID: nullStr(s.Target.SetID), EntryHostID: nullStr(s.EntryHostID), PublicPort: nullPort(s.PublicPort),
@@ -529,7 +522,7 @@ func fromRow(r db.Service, routes []db.ServiceRoute) (Service, error) {
 		Enabled: r.Enabled == 1, Origin: r.Origin, OwnerFeature: r.OwnerFeature,
 		Target:      Target{Address: r.TargetAddress, SetID: r.TargetSetID.String, Port: int(r.TargetPort)},
 		EntryHostID: r.EntryHostID.String, PublicPort: int(r.PublicPort.Int64), ProxyProtocol: r.ProxyProtocol == 1,
-		TLSSkipVerify: r.TlsSkipVerify == 1, TLSServerName: r.TlsServerName, TLSMinVersion: r.TlsMinVersion,
+		TLSSkipVerify: r.TlsSkipVerify == 1, TLSServerName: r.TlsServerName,
 		AdvancedRoutes: r.AdvancedRoutes == 1, DashboardVisible: r.DashboardVisible == 1,
 		MonitoringVisible: r.MonitoringVisible == 1, AdGuardRewrite: r.AdguardRewrite == 1,
 		CreatedAt: time.UnixMilli(r.CreatedAt).UTC(), UpdatedAt: time.UnixMilli(r.UpdatedAt).UTC()}
@@ -777,7 +770,7 @@ func Consumers(ctx context.Context, q *db.Queries, id string) ([]ipsets.Consumer
 func sameOwned(cur, s Service) bool {
 	return s.Name == cur.Name && s.Slug == cur.Slug && s.Kind == cur.Kind && s.HostName == cur.HostName &&
 		s.Target == cur.Target && s.TLSSkipVerify == cur.TLSSkipVerify && s.TLSServerName == cur.TLSServerName &&
-		s.TLSMinVersion == cur.TLSMinVersion && s.AdvancedRoutes == cur.AdvancedRoutes && s.EntryHostID == cur.EntryHostID &&
+		s.AdvancedRoutes == cur.AdvancedRoutes && s.EntryHostID == cur.EntryHostID &&
 		s.PublicPort == cur.PublicPort && s.ProxyProtocol == cur.ProxyProtocol && len(s.Routes) == len(cur.Routes) &&
 		len(s.Middlewares) == 0
 }

@@ -167,7 +167,6 @@
 			};
 			if (isStream(body.kind)) {
 				body.advanced_routes = false;
-				body.tls_min_version = '';
 			}
 			// Upstream TLS options belong to https only; their fields are hidden for the other kinds.
 			if (body.kind !== 'https') {
@@ -372,30 +371,13 @@
 					<div class="space-y-1.5">
 						<Label for="h">Domain</Label><Input id="h" bind:value={edit.host_name} />
 					</div>
-					<MoreOptions changed={edit.tls_min_version ? 1 : 0}>
+					<MoreOptions>
 						<div class="space-y-1.5">
 							<Label for="sl">Short name</Label><Input
 								id="sl"
 								bind:value={edit.slug}
 								class="font-mono"
 							/>
-						</div>
-						<div class="space-y-1.5">
-							<Label for="svc-tls-min">Minimum TLS version for visitors</Label>
-							<Select.Root type="single" bind:value={edit.tls_min_version}>
-								<Select.Trigger id="svc-tls-min" class="w-full"
-									>{edit.tls_min_version === 'VersionTLS13'
-										? 'TLS 1.3'
-										: edit.tls_min_version === 'VersionTLS12'
-											? 'TLS 1.2'
-											: 'Traefik default'}</Select.Trigger
-								>
-								<Select.Content>
-									<Select.Item value="">Traefik default</Select.Item>
-									<Select.Item value="VersionTLS12">TLS 1.2</Select.Item>
-									<Select.Item value="VersionTLS13">TLS 1.3</Select.Item>
-								</Select.Content>
-							</Select.Root>
 						</div>
 					</MoreOptions>
 				</fieldset>

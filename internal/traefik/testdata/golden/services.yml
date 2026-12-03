@@ -11,8 +11,7 @@ http:
         - hashi-auth-open
       service: svc-grpc
       priority: 10
-      tls:
-        options: hashi-tls12
+      tls: {}
     svc-grpc-r-01jr0000000000000000000001:
       rule: Host(`grpc.example.com`) && PathPrefix(`/api`)
       entryPoints:
@@ -24,8 +23,7 @@ http:
         - svc-grpc-r-01jr0000000000000000000001
       service: svc-grpc-r-01jr0000000000000000000001
       priority: 1030
-      tls:
-        options: hashi-tls12
+      tls: {}
     svc-grpc-r-01jr0000000000000000000002:
       rule: Host(`grpc.example.com`) && PathPrefix(`/old`)
       entryPoints:
@@ -37,8 +35,7 @@ http:
         - svc-grpc-r-01jr0000000000000000000002
       service: svc-grpc-r-01jr0000000000000000000002
       priority: 1020
-      tls:
-        options: hashi-tls12
+      tls: {}
     svc-grpc-r-01jr0000000000000000000003:
       rule: Host(`grpc.example.com`) && Path(`/health`)
       entryPoints:
@@ -50,8 +47,7 @@ http:
         - svc-grpc-r-01jr0000000000000000000003
       service: svc-grpc-r-01jr0000000000000000000003
       priority: 1010
-      tls:
-        options: hashi-tls12
+      tls: {}
     svc-grpc-r-01jr0000000000000000000004:
       rule: Host(`grpc.example.com`) && PathRegexp(`^/u/[0-9]+`)
       entryPoints:
@@ -63,8 +59,7 @@ http:
         - svc-grpc-r-01jr0000000000000000000004
       service: svc-grpc-r-01jr0000000000000000000004
       priority: 1040
-      tls:
-        options: hashi-tls12
+      tls: {}
     svc-hashi-admin:
       rule: Host(`dev.hashi.example.com`)
       entryPoints:
@@ -87,8 +82,7 @@ http:
         - hashi-auth-open
       service: svc-media
       priority: 10
-      tls:
-        options: hashi-tls13
+      tls: {}
     svc-search:
       rule: Host(`search.example.com`)
       entryPoints:
@@ -157,9 +151,3 @@ http:
     svc-media:
       serverName: media.internal.example
       insecureSkipVerify: true
-tls:
-  options:
-    hashi-tls12:
-      minVersion: VersionTLS12
-    hashi-tls13:
-      minVersion: VersionTLS13

@@ -42,7 +42,7 @@ func update(ctx context.Context, base, version, self string) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	name := "hashi-pulse-" + runtime.GOARCH
-	sigRes, err := roundTrip(ctx, request{Method: "GET", URL: base + "/" + name + ".sig"}, nil)
+	sigRes, err := roundTrip(ctx, request{Method: "GET", URL: base + "/" + name + ".sig", PostQuantum: true}, nil)
 	if err != nil {
 		return err
 	}
@@ -103,7 +103,7 @@ func releasePublicKey() ed25519.PublicKey {
 
 // download streams a file from url into w. Release files come with their length.
 func download(ctx context.Context, url string, w io.Writer) error {
-	conn, _, err := open(ctx, request{Method: "GET", URL: url}, nil)
+	conn, _, err := open(ctx, request{Method: "GET", URL: url, PostQuantum: true}, nil)
 	if err != nil {
 		return err
 	}
