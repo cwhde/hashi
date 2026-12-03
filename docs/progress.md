@@ -28,7 +28,7 @@ Commits go to `main` in between; one tag `v1.4.0` at the end, one deploy. Order:
 | 6 | Monitor check: alert when a public site stops negotiating ML-KEM | 216 | Needs 4 live to mean anything |
 | 7 | Pulse updates signed Ed25519 + ML-DSA (Go's `crypto/mldsa`); 1.4 agents require both from then on, 1.3 agents still update to 1.4 on Ed25519 | 214 | Needs a new key in the keychain and the Gitea secret (owner's OK); release pipeline change, so late |
 | 8 | Lockdown Level 1, then Level 2, with the top-bar switch | 06 §19 | Biggest; uses 1's top bar and SSO |
-| 9 | Full checks, release `v1.4.0`, deploy (owner's OK), gates on prod | | |
+| 9 | Full checks, release `v1.4.0`, deploy (owner's OK), gates on prod. Gate: every Pulse agent that reports today reports again on 1.4 after its update (encryption and signing change under it); a one-time manual fix per agent is acceptable if later updates then work by themselves. Two agents are still on 1.2.0 today: check why first. | | |
 
 ## Current: 0.13 bug round (before 1.0)
 
