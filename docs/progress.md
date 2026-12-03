@@ -30,6 +30,13 @@ Commits go to `main` in between; one tag `v1.4.0` at the end, one deploy. Order:
 | 8 | Lockdown Level 1, then Level 2, with the top-bar switch | 06 §19 | Biggest; uses 1's top bar and SSO |
 | 9 | Full checks, release `v1.4.0`, deploy (owner's OK), gates on prod. Gate: every Pulse agent that reports today reports again on 1.4 after its update (encryption and signing change under it); a one-time manual fix per agent is acceptable if later updates then work by themselves. Two agents are still on 1.2.0 today: check why first. | | |
 
+Step 3 found (2026-12-03, both Traefik access logs, 02:00 to 07:20 UTC, about 170k requests, read-only): TLS 1.2 only
+from outside crawlers and scanners on the Gitea and root sites (612 requests, 3 crawler addresses); none of ours. Access
+logs don't record the key exchange, so TLS 1.3 without ML-KEM can't be seen there. The machine clients behind TLS 1.3
+are Go programs (Pulse, act_runner, Telegraf to influx, Nezha agents, NetBird, Arcane agents, Hashi's checks); Go
+offers `X25519MLKEM768` by default since 1.24, and none of Hashi's own TLS configs narrows the list. Deploy gate: each
+of these still connects after step 4 (influx writes, CI runs, agents report, NetBird peers up, Nezha servers listed).
+
 ## Current: 0.13 bug round (before 1.0)
 
 Decided with the owner 2026-11-16: one round fixes **every** bug in `docs/bugs.md` (82 open, features included),
