@@ -42,12 +42,9 @@ Read only the file for the area you are working on, plus this index.
 5. **An operations tool, not a demo.** Dense, scannable, predictable, recoverable workflows.
 6. **Honest about risk.** Anything that can replace configs, open ports, delete records or block traffic is previewed with its exact effect before apply.
 7. **Proven against reality.** A feature is not done until it has worked against the real system it manages (see 11-delivery.md).
-8. **Post-quantum only.** Any key exchange or signature that isn't post-quantum counts as broken. Where Hashi picks
-   the cryptography it uses post-quantum or hybrid schemes: ML-KEM hybrids for key exchange (TLS `X25519MLKEM768`,
-   SSH `mlkem768x25519-sha256` / `sntrup761x25519-sha512`), ML-DSA for signatures (next to Ed25519 while old clients
-   exist, both required). Peers that offer only classical schemes are refused, not served on a fallback. Where an
-   outside system can't do it yet (browsers' certificates, passkeys, a host's OpenSSH), the gap is an entry in
-   `docs/bugs.md` until it can. Symmetric crypto and hashes (AES-256, SHA-256 and up) stay as they are.
+8. **Post-quantum only.** Classical key exchange and signatures count as broken (invariant 23). Since the joint
+   statement of 2026-12-02 (Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, Oracle, backing CISA's
+   call to move to NIST's post-quantum standards as soon as possible) this is a must, not a preference.
 
 ## Invariants (non-negotiable)
 
@@ -83,6 +80,15 @@ These hold in every slice. Each has at least one automated test named `TestInvar
     a failed resolution never deletes or empties anything.
 22. IP set and rule set references form acyclic graphs; every evaluation is deterministic (flattened priority order,
     first match wins; longest prefix, tie → block).
+23. Post-quantum only. Every connection Hashi serves, and every connection between Hashi's own parts (admin and
+    public ports, Traefik entry points, Pulse agents, SSH to hosts), uses a post-quantum or hybrid key exchange (TLS 1.3
+    with `X25519MLKEM768`; SSH `mlkem768x25519-sha256` or `sntrup761x25519-sha512`) and refuses peers that offer none;
+    there is no classical fallback. Hashi signs with ML-DSA (next to Ed25519 while old verifiers exist, both required).
+    Outbound connections to systems Hashi doesn't run (provider APIs, SMTP, AdGuard, monitored sites) strongly prefer
+    post-quantum and fall back only because the other side can't; that connection then shows it, quietly. Where an
+    outside system can't do it at all yet (WebPKI certificates, passkeys, a host's OpenSSH), the gap is an entry in
+    `docs/bugs.md` until it can. Symmetric crypto and hashes (AES-256, SHA-256 and up) stay. The `TestInvariant_23_*`
+    tests arrive with bug 217.
 
 ## Glossary
 
