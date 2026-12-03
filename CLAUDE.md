@@ -64,6 +64,9 @@ Go backend + embedded SvelteKit SPA + SQLite, one container. Pulse agent in `age
 
 ## Code
 
+- Crypto: post-quantum only (`docs/spec/README.md` principle 8). Never add a classical-only key exchange or signature
+  or a quiet fallback to one; a gap the outside world forces goes into `docs/bugs.md`.
+
 - Go: stdlib-first, `log/slog` with the redacting handler, secrets only as `secrets.Value`, errors wrapped with context,
   no global state except in `internal/app` wiring. Renderers marshal structs; never string-template YAML or shell from user input.
 - Web: Svelte 5 runes, shadcn-svelte/Bits UI only, semantic tokens only (no hex in components), API types from the generated client.
