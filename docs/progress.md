@@ -1386,6 +1386,8 @@ Decisions made in S0:
 
 ## Agenda with the user
 
+- Idea 2026-12-03 (owner): lockdown switch, two levels, no per-service exceptions, threat scenarios and tests in
+  06 §19, top-bar control in 10b §2. Not planned into a slice yet.
 - Decided 2026-11-23 (owner): the CAPTCHA challenge page gets prototype 3 ("Notice": site, address and time in a side band,
   heading "Security check", one plain reason line, the Cap widget styled in the install's theme with accent check and
   error marks, favicon in the accent). A service that challenges everyone shows no reason, like a check with none. No
