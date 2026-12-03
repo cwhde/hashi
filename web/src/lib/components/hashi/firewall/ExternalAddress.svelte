@@ -1,6 +1,6 @@
 <script lang="ts">
 	// A host behind a router (05 §1.1 external_nat): its public address is typed in or follows a Pulse agent on its
-	// network (bug 23), and its internal addresses come from the same agent.
+	// network (bug 23), and its internal addresses come from the same agent. Its networks place services behind it (bug 219).
 	import Choice from '#lib/components/hashi/Choice.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -8,7 +8,7 @@
 	import { Label } from '#lib/components/ui/label/index.ts';
 	import Mono from '#lib/components/hashi/Mono.svelte';
 	import { pulseAgents } from '#lib/pulseAgents.svelte.ts';
-	import { firewallInput, type FirewallHost, type FirewallInput } from '#lib/firewall.ts';
+	import { firewallInput, lines, type FirewallHost, type FirewallInput } from '#lib/firewall.ts';
 
 	type Props = { host: FirewallHost; busy: boolean; save: (b: FirewallInput) => Promise<void> };
 	let { host, busy, save }: Props = $props();
@@ -16,15 +16,19 @@
 
 	let agent = $state(untrack(() => host.address_agent_id ?? ''));
 	let typed = $state(untrack(() => host.public_ip_override));
+	let subnets = $state(untrack(() => host.subnets.join(', ')));
 	const changed = $derived(
-		agent !== (host.address_agent_id ?? '') || (!agent && typed.trim() !== host.public_ip_override)
+		agent !== (host.address_agent_id ?? '') ||
+			(!agent && typed.trim() !== host.public_ip_override) ||
+			lines(subnets).join(',') !== host.subnets.join(',')
 	);
 	function submit(e: Event) {
 		e.preventDefault();
 		return save({
 			...firewallInput(host),
 			address_agent_id: agent || undefined,
-			public_ip_override: agent ? '' : typed.trim()
+			public_ip_override: agent ? '' : typed.trim(),
+			subnets: lines(subnets)
 		});
 	}
 </script>
@@ -55,6 +59,10 @@
 			<Input id="xa-pub" bind:value={typed} class="h-10 font-mono" />
 		</div>
 	{/if}
+	<div class="space-y-1.5">
+		<Label for="xa-sub">Networks behind this host</Label>
+		<Input id="xa-sub" bind:value={subnets} class="h-10 font-mono" />
+	</div>
 	<p>
 		Router forwards to <Mono>{host.internal_traefik_ip || 'its Traefik'}</Mono>.
 	</p>

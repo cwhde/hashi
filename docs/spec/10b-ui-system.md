@@ -47,7 +47,7 @@ first paint. `dark:` variants follow `data-mode`, not the OS.
   and Traefik hosts, agents, connections, scripts, checks, plans, activity); every page, every tab (an object's tab by
   object and tab name, "gitea waf"); every setting by its label, opening Settings scrolled to it. Each result opens the
   exact place (`?find=`, `?tab=`). Pages, tabs and settings are matched in the browser, objects by `GET /api/search`) · **pending changes** count (always visible,
-  amber when anything waits) · vault state · lockdown (06 §19: an icon with a menu like the theme's, Off / Level 1 / Level 2; Level 2 greyed out on a connection from a public source; amber at Level 1, red at Level 2) · theme · account (session expiry and bound IP).
+  amber when anything waits; its label only on wide screens) · vault state (icon only) · lockdown (06 §19: an icon with a menu like the theme's, Off / Level 1 / Level 2; Level 2 greyed out on a connection from a public source; amber at Level 1, red at Level 2) · theme · account (session expiry and bound IP).
 - Vault locked: an amber banner under the top bar on every page, with Unlock.
 
 ## 3. Page inventory

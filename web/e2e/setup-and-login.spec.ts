@@ -1068,6 +1068,13 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await expect(off).toHaveCount(0);
 	await expect(page.getByText('root@198.18.3.9:22 · behind a router')).toHaveCount(0);
 	expect((await homeA()).host).toBe('');
+	// Bug 219: a host behind a router edits its networks too; they place services behind it for DNS rewrites.
+	await page.goto(`${state.baseURL}/firewall/${(await homeA()).id}`);
+	await page.getByLabel('Networks behind this host').fill('10.33.0.0/22');
+	await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+	await expect
+		.poll(async () => ((await homeA()) as unknown as { subnets: string[] }).subnets)
+		.toEqual(['10.33.0.0/22']);
 	// Edge protection settings live in Settings; the Security page only shows what happened (10c §1, bug 36).
 	await page.goto(`${state.baseURL}/security`);
 	await page.getByRole('link', { name: 'Edge protection settings' }).click();

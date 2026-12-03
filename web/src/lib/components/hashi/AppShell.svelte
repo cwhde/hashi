@@ -217,7 +217,7 @@
 
 			<button
 				onclick={() => (searchOpen = true)}
-				class="hidden h-8 w-64 items-center gap-2 rounded-[10px] border bg-surface px-2.5 text-md text-muted-foreground hover:text-foreground lg:flex"
+				class="hidden h-8 w-40 items-center gap-2 rounded-[10px] border bg-surface px-2.5 text-md text-muted-foreground hover:text-foreground lg:flex"
 			>
 				<Search class="size-4" />
 				<span class="flex-1 text-left">Search</span>
@@ -241,7 +241,7 @@
 					)}
 				>
 					<GitPullRequestArrow class="size-4" />
-					<span class="tnum">{pendingPlans.count}</span><span class="sr-only sm:not-sr-only"
+					<span class="tnum">{pendingPlans.count}</span><span class="sr-only xl:not-sr-only"
 						>{pendingPlans.count === 1 ? 'pending change' : 'pending changes'}</span
 					>
 				</a>{:else if !live}<a
@@ -249,24 +249,24 @@
 					class="flex h-8 items-center gap-1.5 rounded-[10px] border border-warn/30 bg-warn/10 px-2.5 text-md font-medium text-warn-text hover:bg-warn/15"
 				>
 					<GitPullRequestArrow class="size-4" />
-					<span class="tnum">2</span><span class="sr-only sm:not-sr-only">pending changes</span>
+					<span class="tnum">2</span><span class="sr-only xl:not-sr-only">pending changes</span>
 				</a>{/if}
 
 			{#if !live || vault?.locked === false}
 				<span
-					class="hidden h-8 items-center gap-1.5 rounded-[10px] px-2 text-sm text-muted-foreground xl:flex"
+					class="flex size-8 items-center justify-center rounded-[10px]"
 					title="Vault unlocked · {vault?.mode ?? 'service'} mode"
 				>
-					<LockOpen class="size-4 text-ok-text" />Vault unlocked
+					<LockOpen class="size-4 text-ok-text" /><span class="sr-only">Vault unlocked</span>
 				</span>
 			{:else if vault?.locked}
 				<button
 					type="button"
-					class="flex h-8 items-center gap-1.5 rounded-[10px] px-2 text-sm font-medium text-warn-text hover:bg-surface-2"
+					class="flex size-8 items-center justify-center rounded-[10px] text-warn-text hover:bg-surface-2"
 					title="Vault locked · strict mode"
 					onclick={() => (unlockOpen = true)}
 				>
-					<Lock class="size-4" /><span class="sr-only sm:not-sr-only">Vault locked</span>
+					<Lock class="size-4" /><span class="sr-only">Vault locked</span>
 				</button>
 			{/if}
 
