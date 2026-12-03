@@ -64,7 +64,7 @@ Go backend + embedded SvelteKit SPA + SQLite, one container. Pulse agent in `age
 
 ## Code
 
-- Crypto: post-quantum only (`docs/spec/README.md` principle 8). Never add a classical-only key exchange or signature
+- Crypto: post-quantum only (`docs/spec/README.md` invariant 23). Never add a classical-only key exchange or signature
   or a quiet fallback to one; a gap the outside world forces goes into `docs/bugs.md`.
 
 - Go: stdlib-first, `log/slog` with the redacting handler, secrets only as `secrets.Value`, errors wrapped with context,
