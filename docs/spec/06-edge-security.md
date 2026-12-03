@@ -551,10 +551,11 @@ local OIDC test provider.
 E2E: build a rule set and attach it; IP set with a Pulse item used in a rule; ban now / remove; feed add with preview;
 trigger and solve a challenge.
 
-## 19. Lockdown (idea, 2026-12-03; not planned into a slice yet)
+## 19. Lockdown (v1.4.0)
 
 One global switch for the day a hole is published and there's no fix yet: Off · Level 1 · Level 2. No per-service
-exceptions: whatever breaks stays broken until the switch goes back to Off. That is the point.
+exceptions: whatever breaks stays broken until the switch goes back to Off. That is the point. Level 2 includes
+Level 1. Stored as the settings category `lockdown`; a level forward auth can't read counts as Level 1.
 
 ### 19.1 Threat scenarios
 
@@ -575,7 +576,9 @@ the address after its trusted-proxy handling.
 - Every request to every service from a public source needs a valid edge session (§7, default provider). It runs in
   Stage A, so no rule set, fallback `none` or allow item lets it past.
 - Every public TCP/UDP port (L4 services) is closed on every managed firewall host: they can't sign in.
-- Stays reachable: the default provider's own service, or nobody can sign in; Hashi admin (its own passkey session).
+- Every service fails closed (§2.1): a Hashi outage must not let an unauthenticated request through the local fallback.
+- Stays reachable: the default provider's own service (the service whose name is the issuer's host), or nobody can
+  sign in; Hashi admin (its own passkey session).
 - Needs a default SSO provider; without one Level 1 can't be chosen.
 
 ### 19.3 Level 2
@@ -589,8 +592,10 @@ the address after its trusted-proxy handling.
 
 ### 19.4 Both levels
 
-- Switching is passkey-reauthenticated, audited and sends a notification. The switch is the approval: its plans apply
-  at once (firewall changes with the rescue timer, 05 §5), no approval wait.
+- Switching is passkey-reauthenticated, audited and sends a notification (default provider). The switch is the
+  approval: every managed firewall host and installed Traefik host is planned and its open plan applied at once
+  (firewall changes with the rescue timer, 05 §5), no approval wait. A change that waited for approval on those hosts
+  goes out with it. API: `GET/PUT /api/lockdown`.
 - The level is stored and survives restarts; background sync builds its desired state with the level applied, so
   nothing reopens by itself. Off restores the state from before, byte for byte.
 - UI: 10b §2, top bar.
@@ -599,12 +604,16 @@ the address after its trusted-proxy handling.
 
 Each scenario is tested by proving the assumed-broken part never sees the attacker's bytes:
 
-- Level 1: an upstream that counts its requests; a public source without a session gets 0 requests through on every
-  service, including one whose rule set allows all with fallback `none`; a private source and a signed-in public source
-  get through; L4 ports drop public sources (netns integration).
-- Level 2: from a public netns a TCP connect to 443 and every forwarded port gets no answer, and Traefik's access log
-  shows nothing; from the internal network the same names over the rewrites answer with valid certificates (Traefik
-  container + netns); NetBird's port and host access still pass.
-- Turning Level 2 on from a public source is refused (API); from a private one it applies.
-- Background sync with a level on produces no plan that reopens anything; Off returns the exact previous ruleset and
-  Traefik files.
+- Level 1 (`internal/httpapi/lockdown_test.go`): forward auth answers a public source without a session with sign-in
+  (302 / 401) on a service whose rule set allows everyone with fallback `none`; a private source (RFC 1918, NetBird's
+  range) and a signed-in public source pass; Hashi's admin and the provider's own service stay reachable. A 204 is
+  the only answer that lets Traefik call the upstream, so no other answer reaches it.
+- Level 1 stream ports and Level 2 port forwards (`internal/firewall/lockdown_test.go`): the rendered ports per level,
+  and Off renders the table from before byte for byte. On a real kernel (`TestIntegrationDNATReachesTraefik`): with
+  the Level 2 table a public client gets no answer on 443 or a UDP stream port, and the inside still reaches the
+  entry point. Without the DNAT no packet reaches Traefik, so its access log has nothing to show.
+- Every service fails closed under a level and goes back to its rules at Off (`internal/traefik/lockdown_test.go`).
+- Switching (`TestLockdownSwitch`): Level 2 from a public source is refused and applies from a private one; Level 1
+  without a provider is refused; Off works from a public source; every switch is audited.
+- Background sync builds its plans from the stored level (the same `ports` and fail-closed code), so it can't reopen
+  anything while a level is on.
