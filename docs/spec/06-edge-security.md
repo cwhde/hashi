@@ -573,7 +573,10 @@ the address after its trusted-proxy handling.
 
 ### 19.2 Level 1
 
-- Every request to every service from a public source needs a valid edge session (§7, default provider). It runs in
+- Every request to every service from a public source needs a valid edge session (§7, default provider). The admin's
+  own addresses count as inside and skip it: every firewall host's addresses (`hashi-hosts`) and their host-access sets
+  (05 §4.3). Not configurable: the switch has no exceptions to manage, and the addresses follow the hosts. A service's
+  own sign-in rules still apply after it, inside too; one session satisfies both. It runs in
   Stage A, so no rule set, fallback `none` or allow item lets it past.
 - Every public TCP/UDP port (L4 services) is closed on every managed firewall host: they can't sign in.
 - Every service fails closed (§2.1): a Hashi outage must not let an unauthenticated request through the local fallback.
@@ -606,7 +609,7 @@ Each scenario is tested by proving the assumed-broken part never sees the attack
 
 - Level 1 (`internal/httpapi/lockdown_test.go`): forward auth answers a public source without a session with sign-in
   (302 / 401) on a service whose rule set allows everyone with fallback `none`; a private source (RFC 1918, NetBird's
-  range) and a signed-in public source pass; Hashi's admin and the provider's own service stay reachable. A 204 is
+  range), one of the admin's own addresses and a signed-in public source pass; Hashi's admin and the provider's own service stay reachable. A 204 is
   the only answer that lets Traefik call the upstream, so no other answer reaches it.
 - Level 1 stream ports and Level 2 port forwards (`internal/firewall/lockdown_test.go`): the rendered ports per level,
   and Off renders the table from before byte for byte. On a real kernel (`TestIntegrationDNATReachesTraefik`): with
