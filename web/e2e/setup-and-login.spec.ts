@@ -304,13 +304,13 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	// "Import all shown" sets every importable row the filter shows; nothing is sent until Save decisions.
 	const importFilter = page.getByRole('tabpanel').getByLabel('Filter records');
 	await importFilter.fill('svc29');
-	await page.getByRole('button', { name: 'Import all shown (1)' }).click();
+	await page.getByRole('button', { name: 'Import shown (1)' }).click();
 	const svc29 = page.getByRole('radiogroup', { name: 'Decision for svc29 CNAME' });
 	await expect(svc29.getByRole('radio', { name: 'Import' })).toHaveAttribute(
 		'aria-checked',
 		'true'
 	);
-	await expect(page.getByRole('button', { name: 'Import all shown (0)' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Import shown (0)' })).toBeDisabled();
 	await svc29.getByRole('radio', { name: 'Leave' }).click();
 	await importFilter.fill('');
 	await page.getByRole('tab', { name: 'Import' }).click();
@@ -464,16 +464,16 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	await page.getByRole('button', { name: 'Add set' }).click();
 	await page.getByLabel('Name', { exact: true }).fill('office');
 	await page.getByRole('radio', { name: 'IP set' }).click();
-	await page.getByLabel('IP set').click();
+	await page.getByRole('button', { name: 'IP set', exact: true }).click();
 	// Bug 152: the picker's search field has a name.
-	await expect(page.getByLabel('Search sets')).toBeVisible();
+	await expect(page.getByLabel('Find a set')).toBeVisible();
 	await page.getByRole('option', { name: /^home/ }).click();
 	await page.getByRole('button', { name: 'Create set' }).click();
 	await expect(page.getByRole('heading', { name: 'office' })).toBeVisible();
 	await page.goto(homeURL);
 	await page.getByRole('button', { name: 'Add item' }).first().click();
 	await page.getByRole('radio', { name: 'IP set' }).click();
-	await page.getByLabel('IP set').click();
+	await page.getByRole('button', { name: 'IP set', exact: true }).click();
 	await page.getByRole('option', { name: /^office/ }).click();
 	await page.getByRole('button', { name: 'Add item' }).last().click();
 	await expect(page.getByRole('alert')).toContainText('home → office → home');
