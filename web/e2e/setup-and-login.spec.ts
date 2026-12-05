@@ -230,9 +230,17 @@ test('setup with a passkey, then sign in with it', async ({ page, request }) => 
 	// dev server, so the test catches the link and sends the proof the way Hashi's Traefik would (dev edge token).
 	await expect(page.getByRole('heading', { name: 'Open Hashi over HTTPS' })).toBeVisible();
 	await page.route('https://dev.hashi.example.com/**', (route) => route.fulfill({ status: 204 }));
-	const started = page.waitForResponse((r) => r.url().endsWith('/api/setup/https/start'));
+	// The page navigates as soon as this answer arrives, and a busy CI runner then drops the body before
+	// response.json() reads it (it hung until the test timeout). The test fetches the answer itself instead.
+	let link = '';
+	await page.route('**/api/setup/https/start', async (route) => {
+		const res = await route.fetch();
+		link = ((await res.json()) as { url: string }).url;
+		await route.fulfill({ response: res });
+	});
 	await page.getByRole('button', { name: 'Open https://dev.hashi.example.com' }).click();
-	const link = ((await (await started).json()) as { url: string }).url;
+	await expect.poll(() => link).not.toBe('');
+	await page.unroute('**/api/setup/https/start');
 	expect(link).toMatch(/^https:\/\/dev\.hashi\.example\.com\/setup#https=/);
 	const nonce = link.split('#https=')[1];
 	const edge = {
