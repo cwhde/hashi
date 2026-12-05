@@ -14,6 +14,8 @@ import (
 	"io"
 	"io/fs"
 	"net"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -26,15 +28,43 @@ import (
 
 // Edge is one fake host. Every address reaches the same host.
 type Edge struct {
-	mu    sync.Mutex
-	probe string
-	key   sshx.HostKey
-	files map[string][]byte
-	up    bool
+	mu        sync.Mutex
+	probe     string
+	key       sshx.HostKey
+	rawKey    []byte
+	files     map[string][]byte
+	up        bool
+	stateFile string
+}
+
+type edgeState struct {
+	RawKey []byte            `json:"raw_key"`
+	Files  map[string][]byte `json:"files"`
+	Up     bool              `json:"up"`
 }
 
 // NewEdge returns a host whose OS probe prints probe (a testdata/contracts/os fixture).
 func NewEdge(probe string) (*Edge, error) {
+	return NewEdgeWithState(probe, "")
+}
+
+// NewEdgeWithState returns a fake host whose SSH key, files, and running state persist to stateFile (when non-empty).
+func NewEdgeWithState(probe, stateFile string) (*Edge, error) {
+	if stateFile != "" {
+		if data, err := os.ReadFile(stateFile); err == nil { //nolint:gosec // dev-only state path in cfg.DataDir
+			var st edgeState
+			if err := json.Unmarshal(data, &st); err == nil && len(st.RawKey) > 0 {
+				hk, err := sshx.ParseHostKey(st.RawKey)
+				if err != nil {
+					return nil, err
+				}
+				if st.Files == nil {
+					st.Files = map[string][]byte{}
+				}
+				return &Edge{probe: probe, key: hk, rawKey: st.RawKey, files: st.Files, up: st.Up, stateFile: stateFile}, nil
+			}
+		}
+	}
 	pub, _, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		return nil, err
@@ -43,11 +73,29 @@ func NewEdge(probe string) (*Edge, error) {
 	if err != nil {
 		return nil, err
 	}
-	hk, err := sshx.ParseHostKey(sp.Marshal())
+	raw := sp.Marshal()
+	hk, err := sshx.ParseHostKey(raw)
 	if err != nil {
 		return nil, err
 	}
-	return &Edge{probe: probe, key: hk, files: map[string][]byte{}}, nil
+	e := &Edge{probe: probe, key: hk, rawKey: raw, files: map[string][]byte{}, stateFile: stateFile}
+	e.saveLocked()
+	return e, nil
+}
+
+func (e *Edge) saveLocked() {
+	if e.stateFile == "" {
+		return
+	}
+	b, err := json.Marshal(edgeState{RawKey: e.rawKey, Files: e.files, Up: e.up})
+	if err != nil {
+		return
+	}
+	_ = os.MkdirAll(filepath.Dir(e.stateFile), 0o700)
+	tmp := e.stateFile + ".tmp"
+	if os.WriteFile(tmp, b, 0o600) == nil {
+		_ = os.Rename(tmp, e.stateFile)
+	}
 }
 
 // Scan returns the host key, like sshx.Scan.
@@ -112,10 +160,12 @@ func (c conn) Run(_ context.Context, cmd string, _ io.Reader) (sshx.Result, erro
 		return sshx.Result{}, nil // directories are created on demand
 	case strings.Contains(cmd, "systemctl") || strings.Contains(cmd, "rc-service"):
 		e.up = true
+		e.saveLocked()
 	case strings.HasPrefix(cmd, "cp -p "):
 		f := strings.Fields(strings.TrimPrefix(cmd, "cp -p "))
 		if b, ok := e.files[strings.Trim(f[0], "'")]; ok {
 			e.files[strings.Trim(f[1], "'")] = append([]byte(nil), b...)
+			e.saveLocked()
 		}
 	}
 	return sshx.Result{}, nil
@@ -138,6 +188,7 @@ func (c conn) WriteFileAtomic(p string, data []byte, _ fs.FileMode) (bool, error
 		return false, nil
 	}
 	c.e.files[p] = append([]byte(nil), data...)
+	c.e.saveLocked()
 	return true, nil
 }
 

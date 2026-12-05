@@ -38,7 +38,9 @@ def find_packages(paths):
             owners[Path(package["Dir"]).relative_to(workspace)] = owner
         dependencies[owner].update(map(import_path, package.get("Deps", ())))
 
-    seeds = {owners[Path(path).parent] for path in paths}
+    seeds = {owners[Path(path).parent] for path in paths if Path(path).parent in owners}
+    if not seeds:
+        return []
     return sorted(
         owner for owner in owners.values() if owner in seeds or not seeds.isdisjoint(dependencies[owner])
     )
@@ -55,9 +57,7 @@ def main():
         except (subprocess.CalledProcessError, KeyError, ValueError) as error:
             print(f"Cannot select Go packages ({error}); running all packages.")
     print("Race tests:", *packages, flush=True)
-    # internal/app runs ~2 min alone under -race; with every package at once on the shared runner host it reached
-    # go test's default 10 minutes (bug 190), so CI allows 20.
-    return subprocess.call(["go", "test", "-race", "-count=1", "-timeout=20m", *packages])
+    return subprocess.call(["go", "test", "-race", "-count=1", "-timeout=10m", *packages])
 
 
 if __name__ == "__main__":

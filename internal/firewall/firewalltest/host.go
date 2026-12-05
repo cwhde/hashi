@@ -7,9 +7,12 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"io"
 	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -24,16 +27,44 @@ import (
 
 // Host is one fake firewall host; every address reaches it.
 type Host struct {
-	mu     sync.Mutex
-	probe  string
-	key    sshx.HostKey
-	files  map[string][]byte
-	loaded []byte // the table nft last loaded
-	ran    []string
+	mu        sync.Mutex
+	probe     string
+	key       sshx.HostKey
+	rawKey    []byte
+	files     map[string][]byte
+	loaded    []byte // the table nft last loaded
+	ran       []string
+	stateFile string
+}
+
+type hostState struct {
+	RawKey []byte            `json:"raw_key"`
+	Files  map[string][]byte `json:"files"`
+	Loaded []byte            `json:"loaded,omitempty"`
 }
 
 // NewHost returns a host whose probe prints probe (a testdata/contracts/firewall fixture).
 func NewHost(probe string) (*Host, error) {
+	return NewHostWithState(probe, "")
+}
+
+// NewHostWithState returns a fake host whose SSH key, files, and loaded nft table persist to stateFile (when non-empty).
+func NewHostWithState(probe, stateFile string) (*Host, error) {
+	if stateFile != "" {
+		if data, err := os.ReadFile(stateFile); err == nil { //nolint:gosec // dev-only state path in cfg.DataDir
+			var st hostState
+			if err := json.Unmarshal(data, &st); err == nil && len(st.RawKey) > 0 {
+				hk, err := sshx.ParseHostKey(st.RawKey)
+				if err != nil {
+					return nil, err
+				}
+				if st.Files == nil {
+					st.Files = map[string][]byte{}
+				}
+				return &Host{probe: probe, key: hk, rawKey: st.RawKey, files: st.Files, loaded: st.Loaded, stateFile: stateFile}, nil
+			}
+		}
+	}
 	pub, _, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		return nil, err
@@ -42,11 +73,29 @@ func NewHost(probe string) (*Host, error) {
 	if err != nil {
 		return nil, err
 	}
-	hk, err := sshx.ParseHostKey(sp.Marshal())
+	raw := sp.Marshal()
+	hk, err := sshx.ParseHostKey(raw)
 	if err != nil {
 		return nil, err
 	}
-	return &Host{probe: probe, key: hk, files: map[string][]byte{}}, nil
+	h := &Host{probe: probe, key: hk, rawKey: raw, files: map[string][]byte{}, stateFile: stateFile}
+	h.saveLocked()
+	return h, nil
+}
+
+func (h *Host) saveLocked() {
+	if h.stateFile == "" {
+		return
+	}
+	b, err := json.Marshal(hostState{RawKey: h.rawKey, Files: h.files, Loaded: h.loaded})
+	if err != nil {
+		return
+	}
+	_ = os.MkdirAll(filepath.Dir(h.stateFile), 0o700)
+	tmp := h.stateFile + ".tmp"
+	if os.WriteFile(tmp, b, 0o600) == nil {
+		_ = os.Rename(tmp, h.stateFile)
+	}
 }
 
 // Scan returns the host key, like sshx.Scan.
@@ -114,6 +163,7 @@ func (c conn) Run(_ context.Context, cmd string, _ io.Reader) (sshx.Result, erro
 		return sshx.Result{Stdout: h.loaded}, nil // a rendered batch reads like a listing for Verify
 	case strings.HasSuffix(cmd, " -j -f "+firewall.TableFile):
 		h.loaded = h.files[firewall.TableFile]
+		h.saveLocked()
 		return ok("")
 	case strings.HasPrefix(cmd, "systemctl is-enabled "+scripts.UnitPrefix):
 		return ok("enabled\n")
@@ -123,6 +173,7 @@ func (c conn) Run(_ context.Context, cmd string, _ io.Reader) (sshx.Result, erro
 		for _, f := range strings.Split(strings.TrimPrefix(cmd, "rm -f "), " ") {
 			delete(h.files, strings.Trim(strings.ReplaceAll(f, `'\''`, "'"), "'"))
 		}
+		h.saveLocked()
 		return ok("")
 	case strings.HasPrefix(cmd, "find "+scripts.Spool+" "):
 		var out []string
@@ -148,6 +199,7 @@ func (h *Host) Put(p string, data []byte) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.files[p] = append([]byte(nil), data...)
+	h.saveLocked()
 }
 
 // File reads a file on the host; ok is false when it is missing.
@@ -175,6 +227,7 @@ func (c conn) WriteFileAtomic(p string, data []byte, _ fs.FileMode) (bool, error
 	c.h.mu.Lock()
 	defer c.h.mu.Unlock()
 	c.h.files[p] = append([]byte(nil), data...)
+	c.h.saveLocked()
 	return true, nil
 }
 

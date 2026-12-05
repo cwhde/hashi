@@ -13,8 +13,8 @@ argument-hint: "[slice id, optional]"
    `contract-capture` skill first, or ask the user for access. Never write an adapter from memory.
 4. Plan the thinnest end-to-end path that would satisfy the gate: DB → API (`api/openapi.yaml` first, `make generate`)
    → logic → UI → real system. Write the plan as a checklist into `docs/progress.md` under the slice. Group the checklist into one or two PRs (11-delivery.md §2 rule 7).
-5. Implement one checklist item at a time. After each: `make check`. Commit with a conventional message. Iterate locally and push only when the full local run is green (AGENTS.md, "Local first").
-6. When the checklist is done: deploy (ask the user to run `/deploy`), then execute the prod-proof gate with the user.
+5. Implement one checklist item at a time. Run targeted tests as you iterate, and `make check` before pushing. Commit with a conventional message.
+6. When the checklist is done: deploy (if the user already asked to deploy, run `/deploy` directly; otherwise ask), then execute the prod-proof gate with the user.
    Record date, version and evidence (command output, screenshots) in the slice's row.
 7. Run the `review` skill on the slice's diff. Fix only reproduced/invariant findings; park the rest under "Unverified".
 8. Update `docs/progress.md`: status, what's next, anything learned that changes the spec (spec edits in a separate `docs(spec):` commit).

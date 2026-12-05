@@ -33,10 +33,14 @@ web/.svelte-kit/
 web/build/
 web/test-results/
 web/playwright-report/
+web/e2e/.state.json
+web/e2e/.seed-state.json
 *.tsbuildinfo
 .eslintcache
 
 # Logs / OS / editors
+__pycache__/
+*.pyc
 logs/
 *.log
 .DS_Store

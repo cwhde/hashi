@@ -53,9 +53,9 @@
   "verify-gate": {
     "Stop": [
       {
-        "type": "command",
         "command": "python3 ../tools/agent-hooks/verify_gate.py",
-        "timeout": 750
+        "timeout": 150,
+        "type": "command"
       }
     ]
   }

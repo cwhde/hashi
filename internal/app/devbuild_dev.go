@@ -69,7 +69,7 @@ func devEdge(cfg Config, tm *traefik.Manager, cm *certs.Manager) error {
 	if err != nil {
 		return fmt.Errorf("dev edge probe fixture: %w", err)
 	}
-	edge, err := traefiktest.NewEdge(string(probe))
+	edge, err := traefiktest.NewEdgeWithState(string(probe), filepath.Join(cfg.DataDir, "dev-edge.json"))
 	if err != nil {
 		return err
 	}
@@ -91,7 +91,7 @@ func devFirewall(cfg Config, fm *firewall.Manager) error {
 	if err != nil {
 		return fmt.Errorf("dev firewall probe fixture: %w", err)
 	}
-	host, err := firewalltest.NewHost(string(probe))
+	host, err := firewalltest.NewHostWithState(string(probe), filepath.Join(cfg.DataDir, "dev-firewall.json"))
 	if err != nil {
 		return err
 	}

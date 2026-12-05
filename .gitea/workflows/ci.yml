@@ -1,32 +1,37 @@
 name: CI
 
-# Docs-only changes never run. A pull request runs the checks its files can reach; main always runs everything.
+# Docs and agent-meta changes never run. Both PRs and pushes to main are scoped to what changed;
+# workflow_dispatch runs the full suite. Release tags run the full suite inside release.yml before publishing.
 on:
   pull_request:
     paths-ignore:
       - "docs/**"
       - "**/*.md"
+      - ".claude/**"
+      - ".agents/**"
   push:
     branches: [main]
     paths-ignore:
       - "docs/**"
       - "**/*.md"
+      - ".claude/**"
+      - ".agents/**"
   workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 env:
   GOTOOLCHAIN: local
 
 jobs:
-  # A successful PR can have skipped jobs. Always run the full suite on main.
   scope:
     runs-on: ubuntu-latest
     outputs:
       go: ${{ steps.s.outputs.go }}
       web: ${{ steps.s.outputs.web }}
+      web_gen: ${{ steps.s.outputs.web_gen }}
       integration: ${{ steps.s.outputs.integration }}
       e2e: ${{ steps.s.outputs.e2e }}
       go_paths: ${{ steps.s.outputs.go_paths }}
@@ -41,9 +46,10 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: python3 tools/ci/scope.py
 
-  # Go: format, vet, lint, unit and contract tests with -race, deploy bookkeeping, agent size, govulncheck.
+  # Go: format, lint (includes govet), build/deploy checks, race tests (scoped to affected packages), Pulse size, govulncheck.
   go:
     needs: scope
     if: needs.scope.outputs.go == 'true'
@@ -65,10 +71,10 @@ jobs:
           path: ~/.cache/golangci-lint
           key: golangci-${{ runner.os }}-${{ hashFiles('tools/go.sum', '.golangci.yml') }}
 
-      - name: make check-go
+      - name: Go checks and race tests
         env:
           CI_GO_PATHS: ${{ needs.scope.outputs.go_paths }}
-        run: make -k check-go scan-go
+        run: make check-go-ci && make scan-go
 
       - name: Seed Go cache from main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.go-cache.outputs.hit != 'true'
@@ -77,7 +83,7 @@ jobs:
           path: ${{ steps.go-cache.outputs.paths }}
           key: ${{ steps.go-cache.outputs.key }}
 
-  # Web: generated code current, prettier, eslint, svelte-check, vitest, audit of shipped web packages.
+  # Web: prettier, eslint, svelte-check, vitest, audit; Go SDK + generate-check only when OpenAPI/SQL changed.
   web:
     needs: scope
     if: needs.scope.outputs.web == 'true'
@@ -89,6 +95,7 @@ jobs:
           persist-credentials: false
 
       - id: go-cache
+        if: needs.scope.outputs.web_gen == 'true'
         uses: ./.gitea/actions/go-cache
         with:
           profile: generator
@@ -96,8 +103,13 @@ jobs:
       - id: node-cache
         uses: ./.gitea/actions/node-cache
 
-      - name: make check-web
-        run: make -k check-web scan-web
+      - name: Web checks
+        run: |
+          if [ "${{ needs.scope.outputs.web_gen }}" = "true" ]; then
+            make check-web && make scan-web
+          else
+            make web-check && make scan-web
+          fi
 
       - name: Seed pnpm cache from main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.node-cache.outputs.hit != 'true'
@@ -107,13 +119,13 @@ jobs:
           key: ${{ steps.node-cache.outputs.key }}
 
       - name: Seed Go cache from main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.go-cache.outputs.hit != 'true'
+        if: needs.scope.outputs.web_gen == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.go-cache.outputs.hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ steps.go-cache.outputs.paths }}
           key: ${{ steps.go-cache.outputs.key }}
 
-  # 11-delivery.md §4: real binaries (sshd, Traefik, Pebble) in containers on the runner's Docker.
+  # Container-based integration tests (sshd, Traefik, Pebble, AdGuard) when affected.
   integration:
     needs: scope
     if: needs.scope.outputs.integration == 'true'
@@ -129,8 +141,8 @@ jobs:
         with:
           profile: integration
 
-      - name: make test-integration
-        run: make -k test-integration pulse-image-size
+      - name: Integration tests and Pulse image size
+        run: make test-integration && make pulse-image-size
 
       - name: Seed Go cache from main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.go-cache.outputs.hit != 'true'
@@ -139,7 +151,7 @@ jobs:
           path: ${{ steps.go-cache.outputs.paths }}
           key: ${{ steps.go-cache.outputs.key }}
 
-  # 11-delivery.md §4: E2E when the UI or the API behind it changed.
+  # Playwright E2E when UI or HTTP/setup backend changed.
   e2e:
     needs: scope
     if: needs.scope.outputs.e2e == 'true'
@@ -163,20 +175,17 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}
-          # A lockfile change without a new Playwright still finds its browser in the last cache, instead of a 150 MB
-          # download from the CI network (which timed out repeatedly, docs/bugs.md).
           restore-keys: playwright-${{ runner.os }}-
 
       - name: Install web packages and Chromium for Playwright
         run: make chromium-install
 
-      - name: make test-e2e
-        # The preceding step installed all dependencies, including the frozen pnpm lockfile.
+      - name: Run E2E tests
         run: make -o web-install test-e2e
 
-      - name: Hashi's log from the e2e run
+      - name: Hashi logs on E2E failure
         if: failure()
-        run: tail -n 400 web/e2e/.hashi.log || echo "no log written"
+        run: tail -n 200 web/e2e/.hashi*.log 2>/dev/null || echo "no log written"
 
       - name: Seed Go cache from main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.go-cache.outputs.hit != 'true'

@@ -63,7 +63,7 @@ func TestAdminMuxServesPulseInstall(t *testing.T) {
 	}
 	for _, p := range []string{"/api/pulse/install", "/api/pulse/install.sh"} {
 		r := get(p)
-		if r.Code != 200 || !strings.HasPrefix(r.Body, "#!/bin/sh") || !strings.Contains(r.Body, pulse.ReleaseBase) || strings.Contains(r.Body, "@@") {
+		if r.Code != 200 || !strings.HasPrefix(r.Body, "#!/bin/sh") || !strings.Contains(r.Body, pulse.ReleaseBase()) || strings.Contains(r.Body, "@@") {
 			t.Fatalf("script %s: %d %q", p, r.Code, r.Body)
 		}
 	}

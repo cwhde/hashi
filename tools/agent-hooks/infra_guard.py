@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""PreToolUse(Bash) hook: force a human confirmation for state-changing commands on remote hosts.
+"""PreToolUse(Bash) hook: force human confirmation for destructive/mutating commands on remote hosts.
 
-Read-only inspection over SSH runs freely. Anything matching a mutating pattern inside an ssh/pct/qm
-command turns into a permission prompt, regardless of the session's permission mode.
+Read-only inspection over SSH (including `pct exec <id> -- docker ps/logs/cat/...`) runs freely.
+Compound commands are split on top-level shell separators (&&, ||, ;, newline) so a local command
+like `rm -rf /tmp/foo && ssh host 'hostname'` is not misclassified as a remote mutation.
 """
 import json
 import re
@@ -10,7 +11,7 @@ import sys
 
 REMOTE = re.compile(r"\b(ssh|scp|rsync|sftp|pct|qm|pvesh)\b")
 MUTATING = [
-    r"\biptables(-restore)?\b(?!.*\b(-L|-S|--list|-save)\b)",
+    r"\biptables(-restore)?\b(?!.*(?:\s-(?:L|S|-list)\b|-save\b))",
     r"\bip6?tables\s+-(F|X|D|I|A|P|R|N|Z)\b",
     r"\bipset\s+(flush|destroy|del|add|swap|restore|create)\b",
     r"\bnft\s+(flush|delete|add|insert|replace|-f)\b",
@@ -18,7 +19,10 @@ MUTATING = [
     r"\bsystemctl\s+(restart|stop|start|disable|enable|reload|mask|daemon-reload)\b",
     r"\brc-service\b.*\b(restart|stop|start)\b",
     r"\b(reboot|shutdown|poweroff|halt)\b",
-    r"\bpct\s+(stop|destroy|set|reboot|restore|start|create|exec)\b",
+    # Note: `pct exec` is intentionally excluded here so read-only commands inside an LXC
+    # (`pct exec 106 -- docker ps`, `docker logs`, `cat`, ...) run freely; mutating commands
+    # executed via `pct exec` are caught by the other patterns in this list.
+    r"\bpct\s+(stop|destroy|set|reboot|restore|start|create)\b",
     r"\bqm\s+(stop|destroy|set|reboot|restore|start|create)\b",
     r"\bdocker(\s+compose)?\s+.*\b(up|down|rm|stop|restart|kill|pull|prune)\b",
     r"\bnetbird\s+(down|up|service|routes)\b",
@@ -28,6 +32,59 @@ MUTATING = [
     r"\bsed\s+-i\b",
     r"\bcurl\b.*-X\s*(POST|PUT|PATCH|DELETE)",
 ]
+
+
+def split_top_level(command):
+    """Split a shell command on unquoted &&, ||, ;, or newline."""
+    segments = []
+    buf = []
+    quote = None
+    escaped = False
+    i = 0
+    n = len(command)
+    while i < n:
+        ch = command[i]
+        if escaped:
+            buf.append(ch)
+            escaped = False
+            i += 1
+            continue
+        if ch == "\\" and quote != "'":
+            buf.append(ch)
+            escaped = True
+            i += 1
+            continue
+        if quote:
+            buf.append(ch)
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            buf.append(ch)
+            i += 1
+            continue
+        if ch in (";", "\n"):
+            seg = "".join(buf).strip()
+            if seg:
+                segments.append(seg)
+            buf = []
+            i += 1
+            continue
+        if command[i:i + 2] in ("&&", "||"):
+            seg = "".join(buf).strip()
+            if seg:
+                segments.append(seg)
+            buf = []
+            i += 2
+            continue
+        buf.append(ch)
+        i += 1
+    seg = "".join(buf).strip()
+    if seg:
+        segments.append(seg)
+    return segments
 
 
 def is_antigravity(data):
@@ -54,21 +111,28 @@ def emit_ask(agy, reason):
         }))
 
 
+def check_command(command):
+    """Return matched mutation pattern if any remote segment contains a mutating operation, else None."""
+    for seg in split_top_level(command):
+        if not REMOTE.search(seg):
+            continue
+        for pat in MUTATING:
+            if re.search(pat, seg):
+                return pat
+    return None
+
+
 def main():
     data = json.load(sys.stdin)
     agy = is_antigravity(data)
     command = extract_command(data)
-    if not REMOTE.search(command):
-        if agy:
-            print("{}")
+    matched = check_command(command)
+    if matched:
+        emit_ask(
+            agy,
+            "Remote state change (matched %s). Production infrastructure: confirm this exact command." % matched,
+        )
         return 0
-    for pat in MUTATING:
-        if re.search(pat, command):
-            emit_ask(
-                agy,
-                "Remote state change (matched %s). Production infrastructure: confirm this exact command." % pat,
-            )
-            return 0
     if agy:
         print("{}")
     return 0

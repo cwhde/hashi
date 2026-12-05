@@ -1,18 +1,109 @@
 name: Release
 
-# Multi-arch images to git.juzo.io/juzo/hashi on v* tags (11-delivery.md §6.1). Deploys use version tags, so an image
-# per push to main was never used; run it by hand for an image of another commit.
+# Multi-arch images + signed Pulse binaries on v* tags (or manual dispatch).
+# Full CI verification (go -race, web, integration, e2e) runs first; nothing is built or published if any check fails.
+# pulse.ReleaseTag is injected at build time via -ldflags from the v* tag (no manual bump commit needed).
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
+  GOTOOLCHAIN: local
   REGISTRY: git.juzo.io
   IMAGE_NAME: juzo/hashi
 
 jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          filter: blob:none
+          persist-credentials: false
+
+      - uses: ./.gitea/actions/go-cache
+        with:
+          profile: race
+
+      - name: Cache golangci-lint analysis
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/golangci-lint
+          key: golangci-${{ runner.os }}-${{ hashFiles('tools/go.sum', '.golangci.yml') }}
+
+      - name: Full Go checks and race tests
+        run: make check-go-ci && make scan-go
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          filter: blob:none
+          persist-credentials: false
+
+      - uses: ./.gitea/actions/go-cache
+        with:
+          profile: generator
+
+      - uses: ./.gitea/actions/node-cache
+
+      - name: Full web checks and generated-code diff
+        run: make check-web && make scan-web
+
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          filter: blob:none
+          persist-credentials: false
+
+      - uses: ./.gitea/actions/go-cache
+        with:
+          profile: integration
+
+      - name: Integration tests and Pulse image size
+        run: make test-integration && make pulse-image-size
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          filter: blob:none
+          persist-credentials: false
+
+      - uses: ./.gitea/actions/go-cache
+        with:
+          profile: dev
+
+      - uses: ./.gitea/actions/node-cache
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}
+          restore-keys: playwright-${{ runner.os }}-
+
+      - name: Install web packages and Chromium for Playwright
+        run: make chromium-install
+
+      - name: Run E2E tests
+        run: make -o web-install test-e2e
+
+      - name: Hashi logs on E2E failure
+        if: failure()
+        run: tail -n 200 web/e2e/.hashi*.log 2>/dev/null || echo "no log written"
+
   image:
+    needs: [go, web, integration, e2e]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -33,10 +124,6 @@ jobs:
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
             type=sha,prefix=,format=short
             type=semver,pattern={{version}}
-
-      - name: A version tag must be the release Hashi installs from
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: grep -q 'ReleaseTag = "${{ github.ref_name }}"' internal/pulse/release.go
 
       - name: Short SHA
         id: sha
@@ -61,7 +148,6 @@ jobs:
         id: pulsemeta
         with:
           images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/hashi-pulse
-          # latest follows version tags, not main: Docker agents on :latest run a released agent (ADR 0003).
           tags: |
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
             type=sha,prefix=,format=short
@@ -86,7 +172,7 @@ jobs:
               --ignore-unfixed --exit-code 1 "$REGISTRY/${{ github.repository_owner }}/$img:${GITHUB_SHA::7}"
           done
 
-  # On a tag: Pulse binaries with checksums on a Gitea release (08 §6). 
+  # On a tag: Pulse binaries with Ed25519 + ML-DSA-65 signatures on a Gitea release (08 §6).
   pulse-release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: image
@@ -96,11 +182,9 @@ jobs:
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: go.mod
-      - name: The tag must be the release Hashi installs from
-        run: grep -q 'ReleaseTag = "${{ github.ref_name }}"' internal/pulse/release.go
       - name: Build
         run: make pulse-dist VERSION=${{ github.ref_name }}
-      - name: Sign (ADR 0003, invariant 23); fails without both keys or when they don't match the agent's, so no unsigned release goes out
+      - name: Sign (ADR 0003, invariant 23)
         env:
           PULSE_SIGNING_KEY: ${{ secrets.PULSE_SIGNING_KEY }}
           PULSE_SIGNING_KEY_MLDSA: ${{ secrets.PULSE_SIGNING_KEY_MLDSA }}

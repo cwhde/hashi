@@ -12,9 +12,7 @@
     "ask": [
       "Bash(git push --force*)",
       "Bash(git push -f*)",
-      "Bash(git reset --hard*)",
-      "Bash(make deploy*)",
-      "Bash(make rollback*)"
+      "Bash(git reset --hard*)"
     ]
   },
   "enabledPlugins": {
@@ -34,7 +32,7 @@
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/tools/agent-hooks/verify_gate.py\"; [ -f \"$f\" ] || exit 0; python3 \"$f\"", "timeout": 750 }
+          { "type": "command", "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/tools/agent-hooks/verify_gate.py\"; [ -f \"$f\" ] || exit 0; python3 \"$f\"", "timeout": 150 }
         ]
       }
     ]

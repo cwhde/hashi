@@ -11,6 +11,7 @@ import (
 	"io"
 	"math/big"
 	"strings"
+	"testing"
 	"time"
 
 	"golang.org/x/crypto/argon2"
@@ -45,14 +46,22 @@ func randomString(n int) (string, error) {
 	return b.String(), nil
 }
 
+func argonParams() (timeCost, memoryKiB uint32, threads uint8) {
+	if testing.Testing() {
+		return 1, 1024, 1
+	}
+	return argonTime, argonMemory, argonThreads
+}
+
 func hashPassword(pw string) (string, error) {
 	salt := make([]byte, 16)
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
 	}
-	key := argon2.IDKey([]byte(pw), salt, argonTime, argonMemory, argonThreads, argonKeyLen)
+	t, m, p := argonParams()
+	key := argon2.IDKey([]byte(pw), salt, t, m, p, argonKeyLen)
 	enc := base64.RawStdEncoding
-	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s", argon2.Version, argonMemory, argonTime, argonThreads,
+	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s", argon2.Version, m, t, p,
 		enc.EncodeToString(salt), enc.EncodeToString(key)), nil
 }
 

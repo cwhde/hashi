@@ -86,8 +86,7 @@ unowned records untouched; identical Traefik file not rewritten; firewall does n
 preserved and access survives apply; manual allow beats dynamic bans; unresolved targets keep applied state; Pulse IPs matching hosts produce CNAMEs; secrets redacted in logs and API responses;
 passive sync runs without a session; high-risk passive plans wait for approval.
 
-`make check` = format check + lint + unit + contract + generate-diff + web check/lint/unit. It must run in < 3 minutes
-locally; it is what the agent's Stop hook runs.
+`make check` = format check + lint + cached non-race unit/contract tests + web check/lint/unit + generate-diff (target: < 30 seconds locally). The agent's Stop hook (`verify_gate.py`) runs only fast scoped checks on dirty files. CI runs full `-race` tests.
 
 ## 5. Contract capture
 
@@ -107,14 +106,11 @@ Tokens, IDs that embed account data, IPs and domains are replaced deterministica
 
 ### 6.1 Workflows
 
-- `ci.yml` skips docs-only changes. It runs the full suite on `main` and on manual dispatch; PR runs give scoped
-  feedback. Go race tests include changed packages and their transitive importers, including test-only imports. Shared
-  inputs and uncertain diffs run all checks. The full suite includes `make check`, Docker integration tests, browser E2E
-  and Pulse vet/test/build. A red `main` run is the signal to fix before the next release.
-- Scans (threat model §7): `make scan` (govulncheck, `pnpm audit --prod`) runs in `ci.yml` after `make check`; the
+- `ci.yml` skips docs-only changes and cancels superseded runs on both PRs and `main`. `tools/ci/scope.py` scopes checks on both PRs and `main` pushes based on changed files; shared inputs, workflow/build changes, and manual dispatch run the full suite. Go CI runs `-race` on affected packages and their transitive importers.
+- Scans (threat model §7): `make scan` (govulncheck, `pnpm audit --prod`) runs in `ci.yml`; the
   release job scans both pushed images with Trivy and fails on a fixable HIGH or CRITICAL finding. Secrets are kept out
-  by the local secret guard (pre-commit and pre-push). The separate `security.yml` planned here was never needed.
-- `release.yml` — on `v*` tags (and by hand for any commit): multi-arch images `git.juzo.io/juzo/hashi` and `git.juzo.io/juzo/hashi-pulse` (linux/amd64 + linux/arm64), tags `latest` (newest version tag), short SHA, semver; Pulse binaries + SHA-256 checksums attached to tag releases.
+  by the local secret guard (pre-commit and pre-push).
+- `release.yml` — on `v*` tags (and `workflow_dispatch`): runs the full CI verification suite (`go` with `-race`, `web`, `integration`, `e2e`) first and **only** builds/publishes multi-arch images (`git.juzo.io/juzo/hashi` and `git.juzo.io/juzo/hashi-pulse`, `linux/amd64` + `linux/arm64`) and Pulse release binaries once every check passes. `internal/pulse.ReleaseTag` is injected at build time via `-ldflags` from the `v*` tag (no manual `chore(release)` commit needed).
 
 Versions: `v0.<slice>.<patch>`: the middle number is the slice that passed its gate, so `v0.8.0` when S8 passes, up to
 `v0.11.x`; S12 is `v0.12.x`, and `v1.0.0` comes after the bug round that follows S12 (the owner, 2026-11-12). The last number counts fixes after it. While a slice's gate is open, `v0.8.0-beta.1`, `-beta.2`, …

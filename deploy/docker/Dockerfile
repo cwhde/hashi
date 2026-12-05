@@ -19,8 +19,9 @@ COPY internal/ internal/
 COPY --from=web /src/internal/web/dist/ internal/web/dist/
 ARG TARGETOS TARGETARCH VERSION=dev COMMIT=unknown
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    PULSE_LD=""; case "${VERSION}" in v*) PULSE_LD=" -X git.juzo.io/juzo/hashi/internal/pulse.ReleaseTag=${VERSION}" ;; esac; \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
-      -ldflags "-s -w -X git.juzo.io/juzo/hashi/internal/app.Version=${VERSION} -X git.juzo.io/juzo/hashi/internal/app.Commit=${COMMIT}" \
+      -ldflags "-s -w -X git.juzo.io/juzo/hashi/internal/app.Version=${VERSION} -X git.juzo.io/juzo/hashi/internal/app.Commit=${COMMIT}${PULSE_LD}" \
       -o /out/hashi ./cmd/hashi \
  && mkdir -p /out/data
 

@@ -7,33 +7,37 @@ SHELL := /bin/bash
 TOOL      := go tool -modfile=tools/go.mod
 VERSION   ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 COMMIT    ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
-LDFLAGS   := -s -w -X git.juzo.io/juzo/hashi/internal/app.Version=$(VERSION) -X git.juzo.io/juzo/hashi/internal/app.Commit=$(COMMIT)
+LDFLAGS   := -s -w -X git.juzo.io/juzo/hashi/internal/app.Version=$(VERSION) -X git.juzo.io/juzo/hashi/internal/app.Commit=$(COMMIT)$(if $(filter v%,$(VERSION)), -X git.juzo.io/juzo/hashi/internal/pulse.ReleaseTag=$(VERSION),)
 
-.PHONY: chromium-install web-lint web-types web-test help-text-summary check-go check-web scan scan-go scan-web pulse-sign pulse-sleeper pulse-image-size pulse-size pulse-dist test-integration test-e2e contract-capture contract-drift deploy-test build-config-check help image deploy rollback smoke check fmt-check lint test generate generate-check web-install web-check help-text build-web build dev clean
+.PHONY: chromium-install web-lint web-types web-test help-text-summary check-go check-go-ci check-web scan scan-go scan-web pulse-sign pulse-sleeper pulse-image-size pulse-size pulse-dist test-race test-integration test-e2e contract-capture contract-drift deploy-test build-config-check help image deploy rollback smoke check fmt-check lint test generate generate-check web-install web-check help-text build-web build dev clean
 
 help: ## list targets
 	@awk 'BEGIN{FS=":.*## "} /^[a-z-]+:.*## /{printf "  %-18s %s\n",$$1,$$2}' $(MAKEFILE_LIST)
 
-check: check-go check-web ## everything CI runs on every change
+check: check-go check-web ## fast local verification (cached Go tests without -race + web checks)
 
-check-go: fmt-check lint test build-config-check deploy-test pulse-size ## the Go half of check (CI runs it when Go, API or deploy files change)
+check-go: fmt-check build-config-check deploy-test lint test ## local Go checks (fast, cached, non-race)
 
-check-web: generate-check web-check ## the web half of check, with the generated-code check that needs both toolchains
+check-go-ci: fmt-check build-config-check deploy-test lint test-race pulse-size ## CI Go checks (full -race + Pulse size)
+
+check-web: web-check generate-check ## web lint, types, unit tests, and generated-code freshness
 
 fmt-check: ## fail if any Go file is not gofmt-ed
 	@out="$$(gofmt -l $$(git ls-files -co --exclude-standard '*.go'))"; \
 	  if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
 
-lint: ## go vet + golangci-lint (pinned in tools/go.mod) + the agent installer
-	go vet ./...
+lint: ## golangci-lint (includes govet, pinned in tools/go.mod) + the agent installer
 	shellcheck internal/pulse/install.sh
 	$(TOOL) golangci-lint run ./...
 
-test: ## unit + contract tests
+test: ## fast cached unit + contract tests (local default; CI runs test-race)
+	go test ./...
+
+test-race: ## unit + contract tests with Go's race detector (CI and explicit local check)
 	@if [ -n "$${CI_GO_PATHS:-}" ]; then \
 	  python3 tools/ci/go-test.py; \
 	else \
-	  go test -race -count=1 -timeout=20m ./...; \
+	  go test -race -count=1 -timeout=15m ./...; \
 	fi
 
 generate: ## regenerate sqlc and OpenAPI code

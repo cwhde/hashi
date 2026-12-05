@@ -568,7 +568,7 @@ func TestReleaseContract(t *testing.T) {
 			t.Fatalf("%s missing: %v", arch, names)
 		}
 	}
-	if !strings.Contains(string(InstallScript), `"$from/hashi-pulse-$arch"`) || !strings.Contains(string(Script()), ReleaseBase) {
+	if !strings.Contains(string(InstallScript), `"$from/hashi-pulse-$arch"`) || !strings.Contains(string(Script()), ReleaseBase()) {
 		t.Fatal("the installer must fetch those names from this release")
 	}
 }
@@ -598,7 +598,7 @@ func TestReplyNamesUpdate(t *testing.T) {
 		}
 		return r
 	}
-	if r := beat(false); r.Version != ReleaseTag || r.UpdateFrom != ReleaseBase {
+	if r := beat(false); r.Version != ReleaseTag || r.UpdateFrom != ReleaseBase() {
 		t.Fatalf("%+v", r)
 	}
 	if r := beat(true); r.Version != ReleaseTag || r.UpdateFrom != "" {

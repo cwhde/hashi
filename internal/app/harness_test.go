@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"git.juzo.io/juzo/hashi/internal/logring"
+	"git.juzo.io/juzo/hashi/internal/store/storetest"
 	"git.juzo.io/juzo/hashi/internal/vault"
 )
 
@@ -65,6 +66,8 @@ func writeMasterKey(t *testing.T, dir string) string {
 
 func start(t *testing.T, cfg Config) *instance {
 	t.Helper()
+	// Pre-seed a migrated DB when starting fresh so Run's Migrate() is a no-op instead of replaying 39 migrations under -race.
+	storetest.Seed(t, cfg.DBPath())
 	in := &instance{t: t, dataDir: cfg.DataDir, stdout: &syncBuffer{}, logs: &syncBuffer{}}
 	cfg.Stdout = in.stdout
 	cfg.Logs = logring.New(100)

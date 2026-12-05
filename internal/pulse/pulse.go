@@ -309,7 +309,7 @@ func (s *Service) Heartbeat(ctx context.Context, id, token string, b Beat, sourc
 	}
 	r := Reply{CheckPublicIP: row.TrustReportedIp == 1 && !publicRoutable(source.Unmap()), IntervalSeconds: cfg.HeartbeatIntervalSeconds, Version: ReleaseTag}
 	if cfg.AutoUpdate && install != "docker" { // a container is updated by replacing its image (ADR 0003)
-		r.UpdateFrom = ReleaseBase
+		r.UpdateFrom = ReleaseBase()
 	}
 	return r, nil
 }

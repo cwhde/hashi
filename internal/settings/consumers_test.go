@@ -16,7 +16,7 @@ var consumerTests = map[string]string{
 	"general.root_domain":           "internal/app/setup_https_test.go::TestSetupStep8HTTPSProof",
 	"general.admin_domain":          "internal/httpapi/settings_system_test.go::TestAdminDomainChangeIsAllOrNothing",
 	"general.internal_url":          "internal/app/setup_https_test.go::TestSetupStep8HTTPSProof",
-	"general.time_display":          "web/e2e/setup-and-login.spec.ts::Times in UTC: Activity shows them with the zone",
+	"general.time_display":          "web/e2e/public-pages.spec.ts::getByRole('radio', { name: 'UTC' })",
 	"general.sync_interval_seconds": "internal/app/settings_consumers_test.go::TestSyncIntervalSetting",
 	"general.trusted_proxies":       "internal/app/auth_integration_test.go::TestSessionBoundToClientIPThroughTrustedProxy",
 
@@ -24,9 +24,9 @@ var consumerTests = map[string]string{
 	"security.bootstrap_allowed_cidrs":    "internal/app/auth_integration_test.go::TestBootstrapNetworksSetting",
 
 	"appearance.theme":                    "internal/notify/notify_test.go::TestMailCustomTheme",
-	"appearance.custom_theme":             "web/e2e/setup-and-login.spec.ts::A custom theme: unreadable text cannot be saved",
-	"appearance.reduce_transparency":      "web/e2e/setup-and-login.spec.ts::Reduce transparency is applied and saved at once",
-	"appearance.overview_widgets":         "web/e2e/setup-and-login.spec.ts::hiding one and moving another changes the start page",
+	"appearance.custom_theme":             "web/e2e/public-pages.spec.ts::'data-theme', 'custom'",
+	"appearance.reduce_transparency":      "web/e2e/public-pages.spec.ts::reduce_transparency: true",
+	"appearance.overview_widgets":         "web/e2e/public-pages.spec.ts::Overview widgets",
 	"appearance.public_dashboard_enabled": "internal/app/public_test.go::TestPublicPageSettings",
 	"appearance.public_status_enabled":    "internal/app/public_test.go::TestPublicPageSettings",
 
@@ -37,12 +37,12 @@ var consumerTests = map[string]string{
 	"monitoring.degraded_ms":      "internal/monitor/service_test.go::TestMonitoringSettingsApply",
 	"monitoring.retention_days":   "internal/monitor/service_test.go::TestMonitoringSettingsApply",
 
-	"dashboard.default_sort":         "web/e2e/setup-and-login.spec.ts::the dashboard starts sorted by name",
-	"dashboard.new_services_visible": "web/e2e/setup-and-login.spec.ts::new services start hidden from it",
+	"dashboard.default_sort":         "web/e2e/public-pages.spec.ts::default_sort: 'name'",
+	"dashboard.new_services_visible": "web/e2e/public-pages.spec.ts::Show new services by default",
 	"dashboard.status_ranges":        "internal/httpapi/public_entries_test.go::TestStatusRangesSetting",
 	"dashboard.status_default_range": "internal/httpapi/public_entries_test.go::TestStatusRangesSetting",
 
-	"firewall_defaults.netbird_mode": "web/e2e/setup-and-login.spec.ts::'Peer'",
+	"firewall_defaults.netbird_mode": "web/e2e/public-pages.spec.ts::'Peer'",
 	"firewall_defaults.mss_clamp":    "internal/firewall/render_test.go::TestRenderMSSClampSetting",
 
 	"internal_agent_dns.enabled":                  "internal/pulse/pulse_test.go::TestAgentDNS",

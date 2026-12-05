@@ -7,66 +7,51 @@ Go backend + embedded SvelteKit SPA + SQLite, one container. Pulse agent in `age
 ## Where things are
 
 - Spec: `docs/spec/README.md` (index + invariants). Read only the area file you work on. UI pages follow
-  `docs/spec/10b-ui-system.md` and the rules in `docs/spec/10c-ui-rules.md` (checklist §7 for every page change);
-  each page's approved mock is under `web/src/routes/design/`.
-- Where we are: `docs/progress.md` — read it first in every session, update it last.
+  `docs/spec/10b-ui-system.md` and `docs/spec/10c-ui-rules.md`; approved mocks live under `web/src/routes/design/`.
+- Status & log: `docs/progress.md` — read it when you need current context, update it after meaningful releases/changes.
 - Known bugs we aren't fixing yet: `docs/bugs.md`. When the user reports one, add it there rough, don't fix it unasked.
-- Decisions: `docs/adr/`. `docs/archive/` holds raw historical input (e.g. the user's security-model draft): never read
-  it for implementation; the spec and ADRs are the only source.
+- Decisions: `docs/adr/`. `docs/archive/` is historical input only — never read it for implementation.
 - Real infrastructure facts: `CLAUDE.local.md` or `AGENTS.local.md` (gitignored, not in the public repo).
 
 ## Commands
 
-- `make check` — fmt, lint, unit + contract tests, generated-code diff, web checks. Run before saying anything is done.
+- `make check` — fast local check (fmt, golangci-lint, cached non-race Go unit tests, web lint/types/tests, generated-code diff).
+- `make test` — cached Go unit + contract tests (no `-race`, runs in seconds). Iterate with `go test ./internal/<pkg>` while editing.
+- `make test-race` — full Go tests with `-race` (CI runs this automatically; run locally only when investigating concurrency).
 - `make generate` — after editing `api/openapi.yaml` or any `.sql` query.
-- `make test-integration` — container-based tests (Traefik, sshd, iptables netns, AdGuard).
+- `make test-integration` — container-based tests (Traefik, sshd, Pebble, AdGuard).
+- `make test-e2e` — Playwright tests against a `-tags dev` binary (you can run a single spec file with `cd web && pnpm exec playwright test e2e/<file>.spec.ts`).
 - `make contract-capture PROVIDER=x` — record real API responses (read-only) into `testdata/contracts/`.
 - `make dev` — backend + Vite dev server with fake providers.
-(`make check`, `generate`, `dev`, `build`, `image`, `deploy`, `rollback`, `smoke` exist; `test-integration` and
-`contract-capture` arrive with the slices that first need them.)
+- `make deploy ENV=prod TAG=<tag>` / `make rollback ENV=prod` / `make smoke ENV=prod`.
 
-## How we work (the reasons are in docs/spec/11-delivery.md)
+## How we work
 
-- One slice at a time. A slice is done only after it worked against the real system and the evidence is in `docs/progress.md`.
-- Never write an adapter, CLI invocation or file format from memory. Capture it from the real system first, or stop and ask.
-- Bug fix = reproduction first (failing test or recorded real failure). Two failed attempts on the same failure → stop,
-  write hypothesis + evidence under "Blocked" in progress.md, ask.
-- Reviews check the diff against the spec section's acceptance criteria, skip style, max 10 findings. Unreproduced
-  findings go to "Unverified", not into code. Never start an audit series.
-- PRs are coherent and reviewable: usually one or two per slice, split along natural seams, rough guide ~1,500
-  hand-written lines. No stacked micro-PRs (each one costs a CI run). Docs and small fixes go straight to `main`.
-- If the spec is wrong, fix the spec in its own `docs(spec):` commit with the reason. Don't silently diverge.
-- Local first. Iterate on the laptop: change, run the affected tests, repeat. Before a push run `make check`, the affected
-  `make test-integration` packages and `make test-e2e`. Prove behaviour against the dev targets with a local build before asking
-  for a deploy. Group fixes into one push; never push to see if something works. CI and the release build stay the final
-  confirmation and the only way to an image: a CI failure means the local run missed something, so close that gap too.
-- Conventional commits; migrations ship with the model change; OpenAPI and generated clients ship together.
-
+- **Local first, fast iteration:** Run targeted tests (`go test ./internal/<pkg>`, single Playwright spec, etc.) while iterating, then `make check` once before pushing. Don't re-run the entire suite on every small edit. The Stop hook (`verify_gate.py`) runs only fast scoped checks on dirty files.
+- **No invented interfaces:** Never write an external adapter, CLI invocation, or file format from memory. Capture it from the real system first (`testdata/contracts/`), or stop and ask.
+- **Bug fix discipline:** Reproduce first (failing test or recorded real failure). Two failed attempts on the same failure → stop, record hypothesis + evidence under "Blocked" in `docs/progress.md`, and ask.
+- **Reviews:** Check the diff against the spec's acceptance criteria, skip style, max 10 findings. Unreproduced findings go to "Unverified", not into code. Never start an audit series.
+- **Commits & pushes:** Conventional commits; migrations ship with the model change; OpenAPI and generated clients ship together. Group fixes into one push; never push just to see if it compiles. Small fixes and docs go straight to `main`; larger feature slices use coherent PRs (~1,500 hand-written lines guide).
+- **Releases & deploys:** `pulse.ReleaseTag` is injected automatically from the `v*` tag via `-ldflags` during release builds — **no manual `chore(release)` bump commit is needed**. Push code to `main`, then tag & push `vX.Y.Z`. `release.yml` gates image/Pulse publishing on full CI passing.
+- **Follow explicit user intent:** If the user explicitly asks you to push, release, deploy, or apply a specific change in their prompt, **do it directly without asking for confirmation again**. Only ask before deploying or mutating production when the user has *not* already requested it.
+- **Spec changes:** If implementation reveals the spec is wrong, update the spec in a `docs(spec):` commit with the reason.
 
 ## Skills
 
-- Project skills in `.agents/skills/` (symlinked at `.claude/skills/`): `slice` (drives the work), `contract-capture`, `review`, `debug`, `infra-safety`, `deploy`.
-- Plugins enabled for this repo: `frontend-design` (use for every UI page/component, within the tokens in
-  `docs/spec/10-ui.md`) and `superpowers` (brainstorming, plans, TDD, systematic debugging, verification). Superpowers
-  skills are tools inside the slice process; where they conflict, `docs/spec/11-delivery.md` wins (plans live in
-  `docs/progress.md`, not separate plan files).
+- Project skills in `.agents/skills/` (symlinked at `.claude/skills/`): `slice`, `contract-capture`, `review`, `debug`, `infra-safety`, `deploy`.
+- Plugins enabled: `frontend-design` (for UI pages/components within `docs/spec/10-ui.md` tokens) and `superpowers`.
 
 ## Safety
 
-- The repo is public. No tokens, real hostnames/IPs, production configs or unsanitized fixtures in commits.
-  The secret guard reads the gitignored `testdata/contracts/denylist.txt`; in a fresh checkout run
-  `python3 tools/agent-hooks/secret_guard.py install` so git's own pre-commit and pre-push hooks run it too.
-- These rules are for you, the coding agent. Deployed Hashi runs its remote commands unattended by design (plan → apply → verify).
-- Production hosts: read-only commands unless the user approved the exact change in this session. Never flush
-  iptables/nft chains, never touch NetBird rules, never restart Proxmox, Traefik or DNS services without approval.
-  Use the `infra-safety` skill before running anything on a remote host.
-- Hashi's own invariants (NS/SOA untouchable, owned-objects-only, plan→apply→verify) are in `docs/spec/README.md` and have tests named `TestInvariant_*`. Never weaken those tests.
+- **Public repo:** No tokens, real hostnames/IPs, production configs, or unsanitized fixtures in commits.
+  `secret_guard.py` reads gitignored `testdata/contracts/denylist.txt`; install git hooks in fresh checkouts with
+  `python3 tools/agent-hooks/secret_guard.py install`.
+- **Production hosts:** Read-only commands (including `pct exec <id> -- docker ps/logs/cat/...`) run freely.
+  Destructive/mutating remote commands (firewall/nft edits, service restarts, host reboots, package installs, container stops/restarts) require explicit user approval in the session (`infra_guard.py` guards these). Never flush foreign iptables/nft chains, never touch NetBird rules, and never reboot Proxmox hosts without approval.
+- **Invariants:** Hashi's safety invariants (`docs/spec/README.md`, `TestInvariant_*`) must never be weakened or skipped.
 
 ## Code
 
-- Crypto: post-quantum only (`docs/spec/README.md` invariant 23). Never add a classical-only key exchange or signature
-  or a quiet fallback to one; a gap the outside world forces goes into `docs/bugs.md`.
-
-- Go: stdlib-first, `log/slog` with the redacting handler, secrets only as `secrets.Value`, errors wrapped with context,
-  no global state except in `internal/app` wiring. Renderers marshal structs; never string-template YAML or shell from user input.
-- Web: Svelte 5 runes, shadcn-svelte/Bits UI only, semantic tokens only (no hex in components), API types from the generated client.
+- **Crypto:** Post-quantum only (`docs/spec/README.md` invariant 23). Never add a classical-only key exchange or signature or a quiet fallback to one; outside-world gaps go into `docs/bugs.md`.
+- **Go:** stdlib-first, `log/slog` with the redacting handler, secrets only as `secrets.Value`, errors wrapped with context, no global state except `internal/app` wiring. Renderers marshal structs; never string-template YAML or shell from user input.
+- **Web:** Svelte 5 runes, shadcn-svelte/Bits UI only, semantic tokens only (no hex in components), API types from the generated client.

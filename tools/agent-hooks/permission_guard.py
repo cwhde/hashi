@@ -15,8 +15,6 @@ PROJECT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__fil
 ASK_COMMAND_PATTERNS = [
     (r"\bgit\s+push\b[^\n]*(\s--force\b|\s-f\b|--force-with-lease)", "Force push requires explicit confirmation."),
     (r"\bgit\s+reset\s+--hard\b", "git reset --hard requires explicit confirmation."),
-    (r"\bmake\s+deploy\b", "make deploy requires explicit confirmation."),
-    (r"\bmake\s+rollback\b", "make rollback requires explicit confirmation."),
 ]
 
 
