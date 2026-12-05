@@ -5,6 +5,9 @@ package certs
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
@@ -21,6 +24,7 @@ import (
 	"git.juzo.io/juzo/hashi/internal/audit"
 	"git.juzo.io/juzo/hashi/internal/itest"
 	"git.juzo.io/juzo/hashi/internal/secrets"
+	"git.juzo.io/juzo/hashi/internal/store/db"
 	hsync "git.juzo.io/juzo/hashi/internal/sync"
 )
 
@@ -115,6 +119,15 @@ func TestIntegrationIssueAndRenewWithPebble(t *testing.T) {
 		return WaitTXT(ctx, servers, fqdn, value, 200*time.Millisecond)
 	}
 	eng := hsync.New(f.st, f.audit, m.Subsystems()...)
+	// The account registers with a P-256 key, as before 2026-12; the client moves it to P-384 at the CA.
+	m.accountKey = func() (*ecdsa.PrivateKey, secrets.Value, error) {
+		k, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		if err != nil {
+			return nil, secrets.Value{}, err
+		}
+		der, _ := x509.MarshalPKCS8PrivateKey(k)
+		return k, secrets.New(string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))), nil
+	}
 
 	// Setup step 4: the provider is stored and the account registers with EAB.
 	a, err := m.Configure(ctx, "setup", "", ProviderInput{Directory: "custom", DirectoryURL: dir, Email: "admin@example.com",
@@ -158,6 +171,14 @@ func TestIntegrationIssueAndRenewWithPebble(t *testing.T) {
 	if acct.AccountUri == "" || !acct.AccountKeySecretID.Valid || acct.Health != "healthy" {
 		t.Errorf("account: uri %q health %s", acct.AccountUri, acct.Health)
 	}
+	if v, err := m.secret(ctx, acct.AccountKeySecretID.String); err != nil {
+		t.Errorf("account key: %v", err)
+	} else if k, err := ParseKey(v); err != nil || k.Curve != elliptic.P384() {
+		t.Errorf("account key not moved to P-384: %v", err)
+	}
+	if n, _ := f.st.R.ListSecrets(ctx); countPurpose(n, AccountKeyPurpose) != 1 {
+		t.Errorf("old account keys left behind")
+	}
 	t.Logf("issued by %q until %s; job: %s", first.Issuer, time.UnixMilli(first.NotAfter.Int64).UTC(), sum)
 
 	if sum, err := m.Renew(eng, nil)(ctx); err != nil || !strings.Contains(sum, "certificates current") {
@@ -178,3 +199,13 @@ func TestIntegrationIssueAndRenewWithPebble(t *testing.T) {
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+func countPurpose(recs []db.SecretRecord, purpose string) int {
+	n := 0
+	for _, r := range recs {
+		if r.Purpose == purpose {
+			n++
+		}
+	}
+	return n
+}

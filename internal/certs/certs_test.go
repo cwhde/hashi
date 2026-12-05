@@ -1,9 +1,12 @@
 package certs
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/pem"
 	"math/big"
 	"slices"
 	"testing"
@@ -45,6 +48,9 @@ func TestFromChainAndKeys(t *testing.T) {
 	back, err := ParseKey(pemKey)
 	if err != nil || !back.Equal(key) {
 		t.Fatalf("key round trip: %v", err)
+	}
+	if key.Curve != elliptic.P384() {
+		t.Fatalf("new keys must be P-384, got %s", key.Curve.Params().Name)
 	}
 	tpl := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "example.com"},
 		Issuer: pkix.Name{CommonName: "Test CA"}, DNSNames: []string{"example.com", "*.example.com"},
@@ -90,5 +96,33 @@ func TestDesiredDeeperWildcards(t *testing.T) {
 	}
 	if !Covers(want, []string{"*.example.com"}) || Covers([]string{"example.com"}, []string{"*.example.com"}) {
 		t.Error("Covers")
+	}
+}
+
+// selfSigned returns a PEM certificate with a key on curve c.
+func selfSigned(t *testing.T, c elliptic.Curve) string {
+	t.Helper()
+	k, err := ecdsa.GenerateKey(c, rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tpl := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "example.com"},
+		NotBefore: time.Unix(1_800_000_000, 0), NotAfter: time.Unix(1_807_776_000, 0)}
+	der, err := x509.CreateCertificate(rand.Reader, tpl, tpl, &k.PublicKey, k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
+}
+
+func TestWeakKey(t *testing.T) {
+	if !WeakKey(selfSigned(t, elliptic.P256())) {
+		t.Error("P-256 leaf not weak")
+	}
+	if WeakKey(selfSigned(t, elliptic.P384())) {
+		t.Error("P-384 leaf weak")
+	}
+	if WeakKey("PEM") || WeakKey("") {
+		t.Error("unreadable PEM counted as weak")
 	}
 }

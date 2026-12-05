@@ -3,6 +3,18 @@
 The single place that says where the project stands. Updated at the end of every working session.
 Rules: docs/spec/11-delivery.md §2.
 
+## Certificate keys off P-256 (2026-12-05)
+
+After the NSA advisory (2026-12-02, P-256 no longer on its list) and Chrome's push to move leaf keys off P-256, the live
+certificate still had a P-256 key. `certs.NewKey` now makes P-384 keys. The certificate job renews any stored
+certificate whose leaf key is under P-384 ("renew: upgrade P-256 key to P-384"), and an ACME account key under P-384 is
+moved to a new P-384 key through the CA's key change (RFC 8555 §7.3.5; new key stored before the CA is asked). Both
+happen by themselves after the deploy. Tests: `TestFromChainAndKeys` (fails on P-256), `TestWeakKey`,
+`TestPlanIssuesRenewsAndForces`; Pebble `TestIntegrationIssueAndRenewWithPebble` registers with a P-256 account key and
+proves the key change and issuing after it. New user-facing text (plan note, log lines) written by Gemini 4 Neon
+(Medium). Gate after deploy: served certificate `NIST CURVE: P-384`, Activity log "ACME account key changed to P-384".
+Left: bug 226 (ML-DSA certificates).
+
 ## CI speed work (2026-11-21)
 
 - Gitea run 1227 passed with Go and integration skipped. Its identical-tree merge (run 1228) skipped every check.

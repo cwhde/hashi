@@ -51,6 +51,15 @@ func NewClient(httpClient *http.Client, acct Account) *Client {
 	return &Client{c: c, acct: acct}
 }
 
+// RolloverKey moves the account to newKey (RFC 8555 §7.3.5, the directory's keyChange URL).
+func (c *Client) RolloverKey(ctx context.Context, newKey crypto.Signer) error {
+	if err := c.c.AccountKeyRollover(ctx, newKey); err != nil {
+		return fmt.Errorf("change ACME account key: %w", err)
+	}
+	c.acct.Key = newKey
+	return nil
+}
+
 // Register creates the account (with EAB when a key ID is set) or finds the existing one for this key, and returns
 // its URL.
 func (c *Client) Register(ctx context.Context) (string, error) {

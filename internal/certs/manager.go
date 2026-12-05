@@ -3,6 +3,7 @@ package certs
 import (
 	"context"
 	"crypto"
+	"crypto/ecdsa"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -79,12 +80,16 @@ type Manager struct {
 	wait func(ctx context.Context, servers []string, fqdn, value string) error
 	// newClient opens the ACME client: NewClient, or the dev build's local CA.
 	newClient ClientFactory
+	// accountKey makes a new ACME account key: NewKey (a test registers with an old P-256 key to prove the rollover).
+	accountKey func() (*ecdsa.PrivateKey, secrets.Value, error)
 }
 
 // ACMEClient is what the manager needs from an ACME client (*Client).
 type ACMEClient interface {
 	Register(ctx context.Context) (string, error)
 	Issue(ctx context.Context, solver Solver, names []string, opt IssueOptions) (Issued, error)
+	// RolloverKey moves the account to newKey (RFC 8555 §7.3.5) and signs with it from then on.
+	RolloverKey(ctx context.Context, newKey crypto.Signer) error
 }
 
 // ClientFactory opens an ACME client for an account.
@@ -99,7 +104,8 @@ func NewManager(st *store.Store, v *vault.Vault, a *audit.Log, solver SolverSour
 		wait: func(ctx context.Context, servers []string, fqdn, value string) error {
 			return WaitTXT(ctx, servers, fqdn, value, 5*time.Second)
 		},
-		newClient: func(h *http.Client, a Account) ACMEClient { return NewClient(h, a) }}
+		newClient:  func(h *http.Client, a Account) ACMEClient { return NewClient(h, a) },
+		accountKey: NewKey}
 }
 
 // Subsystems returns the sync subsystems to register with the engine.
@@ -202,6 +208,8 @@ func (s certSub) Plan(ctx context.Context, target string) (hsync.Draft, error) {
 			item.Note = "renew now (requested)"
 		case Due(now, na):
 			item.Note = "renew: less than 30 days left"
+		case WeakKey(r.CertPem):
+			item.Note = "renew: upgrade P-256 key to P-384"
 		default:
 			continue
 		}
@@ -311,7 +319,7 @@ func (m *Manager) client(ctx context.Context, a db.AcmeAccount) (ACMEClient, err
 	}
 	now := m.now().UnixMilli()
 	if !a.AccountKeySecretID.Valid {
-		_, pemKey, err := NewKey()
+		_, pemKey, err := m.accountKey()
 		if err != nil {
 			return nil, err
 		}
@@ -350,7 +358,46 @@ func (m *Manager) client(ctx context.Context, a db.AcmeAccount) (ACMEClient, err
 			return nil, err
 		}
 	}
+	if key.Curve.Params().BitSize < 384 {
+		m.rollover(ctx, c, a)
+	}
 	return c, nil
+}
+
+// rollover replaces an account key smaller than P-384 (made before 2026-12) through the CA's key change. The new key
+// is stored before the CA is asked, so it is never lost once the CA knows it. On a failure the old key stays in use
+// and the next run tries again; issuing does not wait for it.
+func (m *Manager) rollover(ctx context.Context, c ACMEClient, a db.AcmeAccount) {
+	key, pemKey, err := NewKey()
+	if err != nil {
+		m.log.Warn("ACME account key generation failed", "err", err)
+		return
+	}
+	rec, err := m.vault.Seal(vault.Service, AccountKeyPurpose, pemKey)
+	if err == nil {
+		err = m.st.Q.InsertSecret(ctx, rec)
+	}
+	if err != nil {
+		m.log.Warn("ACME account key store failed", "err", err)
+		return
+	}
+	if err := c.RolloverKey(ctx, key); err != nil {
+		_ = m.st.Q.DeleteSecret(ctx, rec.ID)
+		m.log.Warn("ACME account key change rejected by CA; keeping P-256", "err", err)
+		return
+	}
+	old := a.AccountKeySecretID.String
+	a.AccountKeySecretID, a.UpdatedAt = sql.NullString{String: rec.ID, Valid: true}, m.now().UnixMilli()
+	if err := m.st.Tx(ctx, func(q *db.Queries) error {
+		if err := q.UpsertACMEAccount(ctx, accountParams(a)); err != nil {
+			return err
+		}
+		return q.DeleteSecret(ctx, old)
+	}); err != nil {
+		m.log.Error("ACME account key changed at CA, not saved; point account to secret "+rec.ID, "err", err)
+		return
+	}
+	m.log.Info("ACME account key changed to P-384", "account", a.AccountUri)
 }
 
 func accountParams(a db.AcmeAccount) db.UpsertACMEAccountParams {

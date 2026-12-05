@@ -163,9 +163,11 @@ func FromChain(chain [][]byte, key secrets.Value) (Issued, error) {
 		NotBefore: leaf.NotBefore, NotAfter: leaf.NotAfter, Fingerprint: Fingerprint(chain[0])}, nil
 }
 
-// NewKey creates an ECDSA P-256 key (account and certificate keys) as a PKCS#8 PEM.
+// NewKey creates an ECDSA P-384 key (account and certificate keys) as a PKCS#8 PEM. Not P-256: the NSA's
+// 2026-12 advisory accepts only P-384 or larger for ECDSA, and Chrome asks leaf keys to leave P-256. No public CA
+// issues ML-DSA certificates yet (docs/bugs.md).
 func NewKey() (*ecdsa.PrivateKey, secrets.Value, error) {
-	k, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	k, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
 		return nil, secrets.Value{}, err
 	}
@@ -174,6 +176,22 @@ func NewKey() (*ecdsa.PrivateKey, secrets.Value, error) {
 		return nil, secrets.Value{}, err
 	}
 	return k, secrets.New(string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))), nil
+}
+
+// WeakKey reports whether the leaf of a stored certificate chain has an ECDSA key smaller than P-384 (what NewKey
+// made before 2026-12). Such a certificate is renewed at once. Unreadable PEM is not weak: it is left to the expiry
+// check.
+func WeakKey(certPEM string) bool {
+	b, _ := pem.Decode([]byte(certPEM))
+	if b == nil || b.Type != "CERTIFICATE" {
+		return false
+	}
+	leaf, err := x509.ParseCertificate(b.Bytes)
+	if err != nil {
+		return false
+	}
+	k, ok := leaf.PublicKey.(*ecdsa.PublicKey)
+	return ok && k.Curve.Params().BitSize < 384
 }
 
 // ParseKey reads a PKCS#8 PEM ECDSA key made by NewKey.

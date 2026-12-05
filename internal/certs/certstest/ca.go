@@ -5,6 +5,7 @@ package certstest
 
 import (
 	"context"
+	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -63,6 +64,8 @@ func (c client) Register(context.Context) (string, error) {
 	}
 	return "https://ca.dev.invalid/acct/1", nil
 }
+
+func (c client) RolloverKey(context.Context, crypto.Signer) error { return nil }
 
 func (c client) Issue(ctx context.Context, solver certs.Solver, names []string, _ certs.IssueOptions) (certs.Issued, error) {
 	var presented [][2]string

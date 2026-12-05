@@ -3,6 +3,7 @@ package certs
 import (
 	"bytes"
 	"context"
+	"crypto/elliptic"
 	"database/sql"
 	"errors"
 	"log/slog"
@@ -118,9 +119,10 @@ func TestPlanIssuesRenewsAndForces(t *testing.T) {
 	rec, _ := f.vault.Seal(vault.Service, KeyPurpose, key)
 	_ = f.st.Q.InsertSecret(ctx, rec)
 	_ = f.st.Q.InsertCertificate(ctx, db.InsertCertificateParams{ID: "cert1", Name: "example.com", NamesJson: `["example.com","*.example.com"]`})
+	certPEM := "PEM"
 	issued := func(notAfter time.Time, names string) {
 		if err := f.st.Q.SetCertificateIssued(ctx, db.SetCertificateIssuedParams{NamesJson: names,
-			KeySecretID: sql.NullString{String: rec.ID, Valid: true}, CertPem: "PEM", Fingerprint: "ab",
+			KeySecretID: sql.NullString{String: rec.ID, Valid: true}, CertPem: certPEM, Fingerprint: "ab",
 			NotAfter: sql.NullInt64{Int64: notAfter.UnixMilli(), Valid: true}, LastRenewalResult: "issued", ID: "cert1"}); err != nil {
 			t.Fatal(err)
 		}
@@ -136,6 +138,18 @@ func TestPlanIssuesRenewsAndForces(t *testing.T) {
 	if d, _ := sub.Plan(ctx, "acme1"); len(d.Items) != 1 || d.Items[0].Action != hsync.ActionUpdate || !strings.Contains(d.Items[0].Note, "30 days") {
 		t.Errorf("due: %s", itemsNotes(d.Items))
 	}
+	// A valid certificate with a P-256 key (made before 2026-12) is replaced at once; P-384 is left alone.
+	certPEM = selfSigned(t, elliptic.P256())
+	issued(now.Add(80*24*time.Hour), `["example.com","*.example.com"]`)
+	if d, _ := sub.Plan(ctx, "acme1"); len(d.Items) != 1 || !strings.Contains(d.Items[0].Note, "P-256") {
+		t.Errorf("P-256 key: %s", itemsNotes(d.Items))
+	}
+	certPEM = selfSigned(t, elliptic.P384())
+	issued(now.Add(80*24*time.Hour), `["example.com","*.example.com"]`)
+	if d, _ := sub.Plan(ctx, "acme1"); len(d.Items) != 0 {
+		t.Errorf("P-384 key: %s", itemsNotes(d.Items))
+	}
+	certPEM = "PEM"
 	issued(now.Add(80*24*time.Hour), `["example.com"]`)
 	if d, _ := sub.Plan(ctx, "acme1"); len(d.Items) != 1 || !strings.Contains(d.Items[0].Note, "names") {
 		t.Errorf("names changed: %s", itemsNotes(d.Items))
